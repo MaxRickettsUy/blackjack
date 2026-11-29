@@ -1,5 +1,6 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -8,6 +9,8 @@ import { Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3100);
+// 0.0.0.0 lets phones and other computers on the same network open the game.
+const HOST = process.env.HOST ?? '0.0.0.0';
 const DEV = process.env.NODE_ENV !== 'production';
 const DATA_FILE = path.join(root, 'data', 'rooms.json');
 const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
@@ -210,8 +213,16 @@ wss.on('connection', (ws) => {
 });
 
 load();
-server.listen(PORT, () => {
-  console.log(`Hole Card is open at http://localhost:${PORT}${DEV ? ' (dev)' : ''}`);
+server.listen(PORT, HOST, () => {
+  console.log(`Hole Card is open${DEV ? ' (dev)' : ''}`);
+  console.log(`  This computer: http://localhost:${PORT}`);
+  if (HOST === '0.0.0.0' || HOST === '::') {
+    for (const addrs of Object.values(networkInterfaces())) {
+      for (const a of addrs ?? []) {
+        if (a.family === 'IPv4' && !a.internal) console.log(`  Your network:  http://${a.address}:${PORT}`);
+      }
+    }
+  }
 });
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {

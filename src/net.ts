@@ -16,7 +16,12 @@ function store(key: string, value?: string): string | null {
 /** A per-browser secret that ties this device to its seat and bankroll. */
 function token(): string {
   let t = store(TOKEN_KEY);
-  if (!t || t.length < 16) t = store(TOKEN_KEY, crypto.randomUUID().replace(/-/g, ''))!;
+  if (!t || t.length < 16) {
+    // Not crypto.randomUUID(): browsers only offer it on HTTPS or localhost, and the game is
+    // usually opened over plain http on the local network. getRandomValues works everywhere.
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    t = store(TOKEN_KEY, Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''))!;
+  }
   return t;
 }
 

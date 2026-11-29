@@ -50,7 +50,19 @@ function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; m
   );
 }
 
-export function Sidebar({ table, me, onLeave }: { table: TableView; me: string | null; onLeave: () => void }) {
+export function Sidebar({
+  table,
+  me,
+  onLeave,
+  open,
+  onClose,
+}: {
+  table: TableView;
+  me: string | null;
+  onLeave: () => void;
+  open: boolean;
+  onClose: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   const ranked = [...table.players].sort((a, b) => b.bankroll - a.bankroll);
   const invite = `${location.origin}/t/${table.code}`;
@@ -66,7 +78,13 @@ export function Sidebar({ table, me, onLeave }: { table: TableView; me: string |
   };
 
   return (
-    <aside class="sidebar">
+    <aside class={`sidebar${open ? ' open' : ''}`} aria-label="Table details">
+      <div class="sheet-head">
+        <span class="sheet-grip" aria-hidden="true" />
+        <button class="btn ghost small sheet-close" onClick={onClose}>
+          Close
+        </button>
+      </div>
       <div class="invite">
         <div>
           <span class="invite-label">Table code</span>

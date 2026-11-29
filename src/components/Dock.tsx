@@ -184,13 +184,18 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
               {hand.soft && hand.total < 21 ? `soft ${hand.total}` : hand.total} against {table.dealer.total}
             </span>
           </span>
-          {hints && advice && <span class="hint">Basic strategy says {advice}.</span>}
+          <span class="hint-line">
+            <button class={`hint-toggle${hints ? ' on' : ''}`} onClick={toggleHints} aria-pressed={hints}>
+              Hints {hints ? 'on' : 'off'}
+            </button>
+            {hints && advice && <span class="hint">Basic strategy says {advice}.</span>}
+          </span>
         </div>
         <div class="dock-buttons actions">
           {ACTIONS.filter((a) => a.action !== 'surrender' || myTurn.options.surrender).map((a) => (
             <button
               key={a.action}
-              class={`btn action ${a.action === 'hit' || a.action === 'stand' ? 'primary' : 'ghost'}${hints && advice === a.action ? ' advised' : ''}`}
+              class={`btn action act-${a.action} ${a.action === 'hit' || a.action === 'stand' ? 'primary' : 'ghost'}${hints && advice === a.action ? ' advised' : ''}`}
               disabled={!myTurn.options[a.action]}
               onClick={() => send({ t: 'action', action: a.action })}
             >
@@ -252,9 +257,6 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
   return (
     <section class="dock" aria-label="Your controls">
       {body}
-      <button class={`hint-toggle${hints ? ' on' : ''}`} onClick={toggleHints} aria-pressed={hints}>
-        Strategy hints {hints ? 'on' : 'off'}
-      </button>
     </section>
   );
 }

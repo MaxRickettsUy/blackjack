@@ -47,7 +47,8 @@ shared/
 src/
   net.ts     socket connection with automatic reconnect
   strategy.ts basic strategy for the hints
-  components/ Table (the felt, scaled to fit), Card, Chip, Dock (your controls), Sidebar, Lobby
+  components/ Table (wide screens: the full felt, scaled to fit), CompactTable (phones),
+             Card, Chip, Dock (your controls), Sidebar (a pull-up sheet below 961px), Lobby
 ```
 
 The server holds the only copy of the game. Clients send intents (`bet`, `ready`, `action`, `insurance`) and render what comes back.

@@ -19,6 +19,14 @@ function App() {
   const conn = useConnection();
   const [code, setCode] = useState(codeFromPath);
   const [toast, setToast] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false);
+
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet]);
 
   // Returning to an invite link with a saved name sits you straight back down.
   useEffect(() => {
@@ -73,6 +81,12 @@ function App() {
             <span class="topbar-value">{money(me.bankroll)}</span>
           </span>
         )}
+        <button class="table-btn" onClick={() => setSheet(true)} aria-expanded={sheet}>
+          <span class="table-btn-code">{table.code}</span>
+          <span class="table-btn-count">
+            {table.players.length} {table.players.length === 1 ? 'player' : 'players'}
+          </span>
+        </button>
       </header>
       <main class="room">
         <div class="table-col">
@@ -85,10 +99,14 @@ function App() {
             </section>
           )}
         </div>
+        {sheet && <div class="sheet-backdrop" onClick={() => setSheet(false)} />}
         <Sidebar
           table={table}
           me={conn.playerId}
+          open={sheet}
+          onClose={() => setSheet(false)}
           onLeave={() => {
+            setSheet(false);
             conn.leave();
             setCode(null);
           }}

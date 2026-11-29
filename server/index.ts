@@ -1,0 +1,222 @@
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocket, WebSocketServer } from 'ws';
+import type { ClientMessage, ServerMessage } from '../shared/types.ts';
+import { Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.PORT ?? 3100);
+const DEV = process.env.NODE_ENV !== 'production';
+const DATA_FILE = path.join(root, 'data', 'rooms.json');
+const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
+
+// ─── Rooms and persistence ───────────────────────────────────────────────
+
+const rooms = new Map<string, Room>();
+const sockets = new Map<Room, Set<WebSocket>>();
+
+function broadcast(room: Room) {
+  const set = sockets.get(room);
+  if (set?.size) {
+    const msg = JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage);
+    for (const ws of set) if (ws.readyState === WebSocket.OPEN) ws.send(msg);
+  }
+  scheduleSave();
+}
+
+let saveTimer: NodeJS.Timeout | null = null;
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(save, 1500);
+}
+function save() {
+  saveTimer = null;
+  const data = [...rooms.values()].map((r) => r.snapshot());
+  mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+  writeFileSync(DATA_FILE, JSON.stringify(data));
+}
+
+function load() {
+  if (!existsSync(DATA_FILE)) return;
+  try {
+    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as RoomSnapshot[];
+    for (const s of data) rooms.set(s.code, Room.restore(s, broadcast));
+    console.log(`Restored ${rooms.size} table(s) from ${path.relative(root, DATA_FILE)}`);
+  } catch (e) {
+    console.error('Could not read saved tables, starting fresh:', e);
+  }
+}
+
+setInterval(() => {
+  for (const [code, room] of rooms) {
+    if (room.connectedCount === 0 && Date.now() - room.lastActive > IDLE_ROOM_MS) {
+      room.destroy();
+      rooms.delete(code);
+      sockets.delete(room);
+      scheduleSave();
+    }
+  }
+}, 10 * 60 * 1000).unref();
+
+// ─── HTTP ────────────────────────────────────────────────────────────────
+
+let handler: http.RequestListener;
+const server = http.createServer((req, res) => handler(req, res));
+
+if (DEV) {
+  const { createServer } = await import('vite');
+  const vite = await createServer({
+    root,
+    appType: 'spa',
+    server: { middlewareMode: true, hmr: { server } },
+  });
+  handler = (req, res) => vite.middlewares(req, res);
+} else {
+  const dist = path.join(root, 'dist');
+  if (!existsSync(dist)) throw new Error('No build found. Run `pnpm build` first.');
+  const types: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript',
+    '.css': 'text/css',
+    '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+    '.webmanifest': 'application/manifest+json',
+  };
+  handler = (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://x');
+    let file = path.join(dist, path.normalize(decodeURIComponent(url.pathname)));
+    if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = path.join(dist, 'index.html');
+    const ext = path.extname(file);
+    res.writeHead(200, {
+      'content-type': types[ext] ?? 'application/octet-stream',
+      'cache-control': file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
+    });
+    createReadStream(file).pipe(res);
+  };
+}
+
+// ─── WebSocket ───────────────────────────────────────────────────────────
+
+const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+
+server.on('upgrade', (req, socket, head) => {
+  if (req.url !== '/ws') return; // leave Vite's HMR socket alone
+  wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+});
+
+const alive = new WeakSet<WebSocket>();
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!alive.has(ws)) {
+      ws.terminate();
+      continue;
+    }
+    alive.delete(ws);
+    ws.ping();
+  }
+}, 25_000).unref();
+
+wss.on('connection', (ws) => {
+  alive.add(ws);
+  ws.on('pong', () => alive.add(ws));
+
+  let room: Room | null = null;
+  let token: string | null = null;
+  const send = (m: ServerMessage) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
+
+  const detach = () => {
+    if (room && token) {
+      sockets.get(room)?.delete(ws);
+      room.disconnect(token);
+    }
+    room = null;
+  };
+
+  ws.on('message', async (raw) => {
+    let msg: ClientMessage;
+    try {
+      msg = JSON.parse(String(raw));
+    } catch {
+      return;
+    }
+    try {
+      if (msg.t === 'join') {
+        const name = String(msg.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 18);
+        if (!name) return send({ t: 'error', message: 'Enter a name to sit down.' });
+        if (typeof msg.token !== 'string' || msg.token.length < 16 || msg.token.length > 64)
+          return send({ t: 'error', message: 'Reload the page and try again.', fatal: true });
+        detach();
+        let target: Room;
+        if (msg.code) {
+          const code = String(msg.code).toUpperCase().trim();
+          const found = rooms.get(code);
+          if (!found)
+            return send({ t: 'error', message: `There's no table with the code ${code}. Check the code, or open a new table.`, fatal: true });
+          target = found;
+        } else {
+          target = new Room(newCode((c) => rooms.has(c)), broadcast);
+          rooms.set(target.code, target);
+        }
+        const player = target.join(msg.token, name);
+        room = target;
+        token = msg.token;
+        if (!sockets.has(room)) sockets.set(room, new Set());
+        sockets.get(room)!.add(ws);
+        send({ t: 'welcome', code: room.code, playerId: player.id });
+        room.connect(token);
+        return;
+      }
+
+      if (!room || !token) return send({ t: 'error', message: 'Join a table first.' });
+      switch (msg.t) {
+        case 'bet':
+          room.setBet(token, Number(msg.amount));
+          break;
+        case 'ready':
+          room.setReady(token, Boolean(msg.ready));
+          break;
+        case 'action':
+          if (!['hit', 'stand', 'double', 'split', 'surrender'].includes(msg.action)) return;
+          await room.act(token, msg.action);
+          break;
+        case 'insurance':
+          room.insurance(token, Boolean(msg.take));
+          break;
+        case 'rebuy':
+          room.rebuy(token);
+          break;
+        case 'leave':
+          room.leave(token);
+          sockets.get(room)?.delete(ws);
+          room.disconnect(token);
+          room = null;
+          send({ t: 'left' });
+          break;
+      }
+    } catch (e) {
+      if (isGameError(e)) send({ t: 'error', message: e.message, fatal: msg.t === 'join' });
+      else {
+        console.error(e);
+        send({ t: 'error', message: 'Something went wrong on the server.' });
+      }
+    }
+  });
+
+  ws.on('close', detach);
+});
+
+load();
+server.listen(PORT, () => {
+  console.log(`Hole Card is open at http://localhost:${PORT}${DEV ? ' (dev)' : ''}`);
+});
+
+for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(sig, () => {
+    save();
+    process.exit(0);
+  });
+}

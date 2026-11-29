@@ -1,0 +1,803 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import type {
+  Action,
+  ActionOptions,
+  Card,
+  HandStatus,
+  HandView,
+  LogEntry,
+  Outcome,
+  Phase,
+  PlayerStats,
+  PlayerView,
+  PublicCard,
+  Rules,
+  TableView,
+} from '../shared/types.ts';
+import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
+
+export const RULES: Rules = {
+  decks: 6,
+  minBet: 10,
+  maxBet: 5000,
+  startingBankroll: 1000,
+  seats: 5,
+};
+
+const TIMING = {
+  deal: 380, // between cards on the deal
+  dealer: 750, // between dealer draws
+  betCountdown: 20_000, // after the first player is ready
+  turn: 30_000,
+  turnAway: 6_000, // when the player whose turn it is has disconnected
+  insurance: 12_000,
+  settle: 5_500,
+};
+
+const MAX_HANDS = 4;
+const HISTORY = 80;
+const LOG = 40;
+
+class GameError extends Error {}
+
+interface Hand {
+  id: string;
+  cards: Card[];
+  bet: number;
+  status: HandStatus;
+  fromSplit: boolean;
+  splitAces: boolean;
+  outcome: Outcome | null;
+  net: number | null;
+}
+
+export interface Player {
+  token: string;
+  id: string;
+  name: string;
+  seat: number | null;
+  bankroll: number;
+  sockets: number;
+  bet: number;
+  ready: boolean;
+  insurance: number | null;
+  insuranceDecided: boolean;
+  hands: Hand[];
+  inRound: boolean;
+  leaving: boolean;
+  lastNet: number | null;
+  history: number[];
+  stats: PlayerStats;
+}
+
+/** What survives a server restart: who sat where and how much money they have. */
+export interface RoomSnapshot {
+  code: string;
+  round: number;
+  players: {
+    token: string;
+    id: string;
+    name: string;
+    seat: number | null;
+    bankroll: number;
+    bet: number;
+    history: number[];
+    stats: PlayerStats;
+  }[];
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const id = () => randomBytes(6).toString('base64url');
+
+export class Room {
+  readonly players = new Map<string, Player>();
+  phase: Phase = 'betting';
+  round = 0;
+  lastActive = Date.now();
+
+  private shoe = new Shoe(RULES.decks);
+  private shuffledRound = 0;
+  private dealer: Card[] = [];
+  private holeRevealed = false;
+  private turn: { token: string; hand: number } | null = null;
+  private deadline: number | null = null;
+  private timer: NodeJS.Timeout | null = null;
+  private busy = false;
+  private insuranceDone: (() => void) | null = null;
+  private log: LogEntry[] = [];
+  private logSeq = 0;
+
+  constructor(
+    readonly code: string,
+    private readonly onChange: (room: Room) => void,
+  ) {}
+
+  // ─── Seating ───────────────────────────────────────────────────────────
+
+  join(token: string, name: string): Player {
+    let p = this.players.get(token);
+    if (p) {
+      p.name = name;
+      p.leaving = false;
+    } else {
+      p = {
+        token,
+        id: id(),
+        name,
+        seat: null,
+        bankroll: RULES.startingBankroll,
+        sockets: 0,
+        bet: 0,
+        ready: false,
+        insurance: null,
+        insuranceDecided: false,
+        hands: [],
+        inRound: false,
+        leaving: false,
+        lastNet: null,
+        history: [RULES.startingBankroll],
+        stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 },
+      };
+    }
+    if (p.seat === null) {
+      let taken = new Set([...this.players.values()].map((q) => q.seat));
+      let free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
+      if (free.length === 0) {
+        // Give a seat held by someone who has gone away to the newcomer. Their bankroll is kept.
+        const away = [...this.players.values()].find((q) => q.seat !== null && q.sockets === 0 && !q.inRound);
+        if (away) {
+          away.seat = null;
+          away.ready = false;
+          taken = new Set([...this.players.values()].map((q) => q.seat));
+          free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
+        }
+      }
+      if (free.length === 0) throw new GameError('This table is full. Every seat is taken.');
+      // Fill from the middle out, so a small table sits close together.
+      const order = [2, 1, 3, 0, 4].filter((s) => s < RULES.seats);
+      p.seat = order.find((s) => free.includes(s)) ?? free[0];
+      if (!this.players.has(token)) this.players.set(token, p);
+      this.addLog(`${name} sat down`, 'info');
+    }
+    this.touch();
+    return p;
+  }
+
+  connect(token: string) {
+    const p = this.players.get(token);
+    if (!p) return;
+    p.sockets++;
+    this.emit();
+  }
+
+  disconnect(token: string) {
+    const p = this.players.get(token);
+    if (!p) return;
+    p.sockets = Math.max(0, p.sockets - 1);
+    if (p.sockets === 0) {
+      if (this.turn?.token === token && this.deadline && !this.busy) {
+        this.setDeadline(Math.min(this.deadline - Date.now(), TIMING.turnAway), () => this.autoStand());
+      }
+      if (this.phase === 'betting') this.maybeStart();
+      if (this.phase === 'insurance') this.checkInsurance();
+    }
+    this.emit();
+  }
+
+  leave(token: string) {
+    const p = this.mustGet(token);
+    this.addLog(`${p.name} left the table`, 'info');
+    if (p.inRound) {
+      // Keep the hands in play until settlement; stand whatever is still live.
+      p.leaving = true;
+      p.ready = false;
+      if (this.phase === 'insurance' && !p.insuranceDecided) this.decideInsurance(p, false);
+      if (this.turn?.token === token && !this.busy) this.autoStand();
+    } else {
+      p.seat = null;
+      p.ready = false;
+      p.bet = 0;
+      if (this.phase === 'betting') this.maybeStart();
+    }
+    this.emit();
+  }
+
+  get connectedCount() {
+    let n = 0;
+    for (const p of this.players.values()) if (p.sockets > 0) n++;
+    return n;
+  }
+
+  // ─── Betting ───────────────────────────────────────────────────────────
+
+  setBet(token: string, amount: number) {
+    const p = this.seated(token);
+    if (this.phase !== 'betting') throw new GameError('Bets are closed until this round ends.');
+    if (!Number.isFinite(amount) || amount < 0 || amount % 1 !== 0) throw new GameError('Bets are whole dollars.');
+    if (amount > RULES.maxBet) throw new GameError(`The table maximum is $${RULES.maxBet.toLocaleString()}.`);
+    if (amount > p.bankroll) throw new GameError("You don't have that much in your bankroll.");
+    p.bet = amount;
+    if (amount < RULES.minBet) p.ready = false;
+    this.maybeStart();
+    this.emit();
+  }
+
+  setReady(token: string, ready: boolean) {
+    const p = this.seated(token);
+    if (this.phase !== 'betting') throw new GameError('This round has already been dealt.');
+    if (ready && p.bet < RULES.minBet) throw new GameError(`Place at least $${RULES.minBet} to be dealt in.`);
+    if (ready && p.bet > p.bankroll) throw new GameError("You don't have that much in your bankroll.");
+    p.ready = ready;
+    this.maybeStart();
+    this.emit();
+  }
+
+  rebuy(token: string) {
+    const p = this.seated(token);
+    if (p.inRound) throw new GameError('Wait for this round to finish.');
+    if (p.bankroll >= RULES.minBet) throw new GameError('You can rebuy once your bankroll drops below the minimum bet.');
+    p.bankroll += RULES.startingBankroll;
+    p.stats.rebuys++;
+    p.history.push(p.bankroll);
+    this.addLog(`${p.name} rebought for $${RULES.startingBankroll.toLocaleString()}`, 'info');
+    this.emit();
+  }
+
+  private maybeStart() {
+    if (this.phase !== 'betting' || this.busy) return;
+    const seated = this.seatedPlayers();
+    const ready = seated.filter((p) => p.ready);
+    const waiting = seated.filter((p) => !p.ready && p.sockets > 0);
+    if (ready.length === 0) {
+      this.clearTimer();
+      return;
+    }
+    if (waiting.length === 0) {
+      void this.startRound();
+      return;
+    }
+    if (!this.deadline) this.setDeadline(TIMING.betCountdown, () => void this.startRound());
+  }
+
+  // ─── The round ─────────────────────────────────────────────────────────
+
+  private async startRound() {
+    if (this.phase !== 'betting' || this.busy) return;
+    const players = this.seatedPlayers().filter((p) => p.ready && p.bet >= RULES.minBet && p.bet <= p.bankroll);
+    if (players.length === 0) return;
+    this.clearTimer();
+    this.busy = true;
+
+    if (this.shoe.pastCut) {
+      this.shoe = new Shoe(RULES.decks);
+      this.shuffledRound = this.round + 1;
+      this.addLog('The dealer shuffled a fresh shoe', 'info');
+    }
+    this.round++;
+    this.phase = 'dealing';
+    this.dealer = [];
+    this.holeRevealed = false;
+    for (const p of this.players.values()) {
+      p.ready = false;
+      p.hands = [];
+      p.lastNet = null;
+      p.insurance = null;
+      p.insuranceDecided = false;
+      p.inRound = false;
+    }
+    for (const p of players) {
+      p.bankroll -= p.bet;
+      p.hands = [this.newHand(p.bet)];
+      p.inRound = true;
+    }
+    this.emit();
+    await sleep(TIMING.deal);
+
+    for (let pass = 0; pass < 2; pass++) {
+      for (const p of players) {
+        p.hands[0].cards.push(this.shoe.draw());
+        this.emit();
+        await sleep(TIMING.deal);
+      }
+      this.dealer.push(this.shoe.draw());
+      this.emit();
+      await sleep(TIMING.deal);
+    }
+    for (const p of players) {
+      if (isNatural(p.hands[0].cards)) p.hands[0].status = 'blackjack';
+    }
+
+    const up = this.dealer[0];
+    if (up.rank === 'A') {
+      this.phase = 'insurance';
+      for (const p of players) p.insurance = null;
+      const done = new Promise<void>((resolve) => (this.insuranceDone = resolve));
+      this.busy = false;
+      this.setDeadline(TIMING.insurance, () => this.closeInsurance());
+      this.checkInsurance();
+      this.emit();
+      await done;
+      this.busy = true;
+    }
+
+    if (cardValue(up.rank) >= 10 || up.rank === 'A') {
+      if (isNatural(this.dealer)) {
+        this.holeRevealed = true;
+        this.phase = 'dealer';
+        this.addLog('Dealer has blackjack', 'lose');
+        this.emit();
+        await sleep(TIMING.dealer * 1.4);
+        this.settle();
+        return;
+      }
+      if (up.rank === 'A') this.addLog('Dealer checked: no blackjack', 'info');
+    }
+
+    this.phase = 'playing';
+    this.busy = false;
+    await this.nextTurn(null);
+  }
+
+  private checkInsurance() {
+    if (this.phase !== 'insurance') return;
+    const pending = this.roundPlayers().filter((p) => !p.insuranceDecided && p.sockets > 0 && !p.leaving);
+    if (pending.length === 0) this.closeInsurance();
+  }
+
+  private closeInsurance() {
+    if (this.phase !== 'insurance') return;
+    for (const p of this.roundPlayers()) {
+      if (!p.insuranceDecided) {
+        p.insurance = 0;
+        p.insuranceDecided = true;
+      }
+    }
+    this.clearTimer();
+    const done = this.insuranceDone;
+    this.insuranceDone = null;
+    done?.();
+  }
+
+  insurance(token: string, take: boolean) {
+    const p = this.seated(token);
+    if (this.phase !== 'insurance' || !p.inRound) throw new GameError('Insurance is only offered when the dealer shows an ace.');
+    if (p.insuranceDecided) throw new GameError('You already decided on insurance.');
+    this.decideInsurance(p, take);
+    this.checkInsurance();
+    this.emit();
+  }
+
+  private decideInsurance(p: Player, take: boolean) {
+    const cost = p.hands[0].bet / 2;
+    if (take && p.bankroll < cost) throw new GameError(`Insurance costs $${fmt(cost)} and your bankroll is short.`);
+    p.insuranceDecided = true;
+    p.insurance = take ? cost : 0;
+    if (take) {
+      p.bankroll -= cost;
+      this.addLog(`${p.name} took insurance`, 'info');
+    }
+  }
+
+  /** Move to the next hand that still needs a decision, or to the dealer. */
+  private async nextTurn(from: { token: string; hand: number } | null) {
+    this.clearTimer();
+    const order = this.roundPlayers();
+    let started = from === null;
+    for (const p of order) {
+      for (let h = 0; h < p.hands.length; h++) {
+        if (!started) {
+          if (p.token === from!.token && h === from!.hand) started = true;
+          continue;
+        }
+        const hand = p.hands[h];
+        if (hand.status !== 'playing') continue;
+        this.turn = { token: p.token, hand: h };
+        // The second hand of a split gets its second card only when it's played.
+        if (hand.cards.length === 1) {
+          this.busy = true;
+          this.emit();
+          await sleep(TIMING.deal);
+          hand.cards.push(this.shoe.draw());
+          this.busy = false;
+          if (handValue(hand.cards).total === 21) {
+            hand.status = 'stood';
+            this.emit();
+            await sleep(TIMING.deal);
+            continue;
+          }
+        }
+        if (p.leaving) {
+          hand.status = 'stood';
+          continue;
+        }
+        this.setDeadline(p.sockets > 0 ? TIMING.turn : TIMING.turnAway, () => this.autoStand());
+        this.emit();
+        return;
+      }
+    }
+    this.turn = null;
+    await this.runDealer();
+  }
+
+  private autoStand() {
+    if (this.phase !== 'playing' || !this.turn || this.busy) return;
+    const p = this.players.get(this.turn.token);
+    if (!p) return;
+    const hand = p.hands[this.turn.hand];
+    if (hand.status === 'playing') {
+      hand.status = 'stood';
+      if (p.sockets > 0 && !p.leaving) this.addLog(`${p.name} ran out of time and stood`, 'info');
+    }
+    void this.nextTurn(this.turn);
+  }
+
+  private options(p: Player, hand: Hand): ActionOptions {
+    const two = hand.cards.length === 2;
+    return {
+      hit: !hand.splitAces,
+      stand: true,
+      double: two && !hand.splitAces && p.bankroll >= hand.bet,
+      split:
+        two &&
+        cardValue(hand.cards[0].rank) === cardValue(hand.cards[1].rank) &&
+        p.hands.length < MAX_HANDS &&
+        !hand.splitAces &&
+        p.bankroll >= hand.bet,
+      surrender: two && !hand.fromSplit && p.hands.length === 1,
+    };
+  }
+
+  async act(token: string, action: Action) {
+    const p = this.seated(token);
+    if (this.phase !== 'playing' || !this.turn || this.turn.token !== token) throw new GameError("It isn't your turn.");
+    if (this.busy) throw new GameError('Hold on, the dealer is still dealing.');
+    const at = this.turn;
+    const hand = p.hands[at.hand];
+    const can = this.options(p, hand);
+    if (!can[action]) throw new GameError(`You can't ${action} this hand.`);
+    this.clearTimer();
+    this.busy = true;
+    try {
+      switch (action) {
+        case 'hit': {
+          hand.cards.push(this.shoe.draw());
+          const { total } = handValue(hand.cards);
+          if (total > 21) hand.status = 'bust';
+          else if (total === 21) hand.status = 'stood';
+          break;
+        }
+        case 'stand':
+          hand.status = 'stood';
+          break;
+        case 'double': {
+          p.bankroll -= hand.bet;
+          hand.bet *= 2;
+          hand.cards.push(this.shoe.draw());
+          hand.status = handValue(hand.cards).total > 21 ? 'bust' : 'doubled';
+          this.addLog(`${p.name} doubled down`, 'info');
+          break;
+        }
+        case 'surrender':
+          hand.status = 'surrendered';
+          this.addLog(`${p.name} surrendered`, 'info');
+          break;
+        case 'split': {
+          const aces = hand.cards[0].rank === 'A';
+          p.bankroll -= hand.bet;
+          const second: Hand = { ...this.newHand(hand.bet), cards: [hand.cards[1]], fromSplit: true, splitAces: aces };
+          hand.cards = [hand.cards[0]];
+          hand.fromSplit = true;
+          hand.splitAces = aces;
+          p.hands.splice(at.hand + 1, 0, second);
+          this.addLog(`${p.name} split ${aces ? 'aces' : 'a pair'}`, 'info');
+          this.emit();
+          await sleep(TIMING.deal);
+          hand.cards.push(this.shoe.draw());
+          if (aces) {
+            // Split aces get one card each and no more.
+            this.emit();
+            await sleep(TIMING.deal);
+            second.cards.push(this.shoe.draw());
+            hand.status = 'stood';
+            second.status = 'stood';
+          } else if (handValue(hand.cards).total === 21) {
+            hand.status = 'stood';
+          }
+          break;
+        }
+      }
+      if (hand.status === 'playing' && p.leaving) hand.status = 'stood';
+      this.emit();
+      if (hand.status === 'playing') {
+        this.setDeadline(TIMING.turn, () => this.autoStand());
+        this.emit();
+        return;
+      }
+      await sleep(TIMING.deal);
+    } finally {
+      this.busy = false;
+    }
+    await this.nextTurn(at);
+  }
+
+  private async runDealer() {
+    this.busy = true;
+    this.phase = 'dealer';
+    this.holeRevealed = true;
+    this.emit();
+    await sleep(TIMING.dealer);
+    const live = this.roundPlayers().some((p) => p.hands.some((h) => h.status === 'stood' || h.status === 'doubled'));
+    if (live) {
+      // Dealer stands on all 17s, soft ones included.
+      while (handValue(this.dealer).total < 17) {
+        this.dealer.push(this.shoe.draw());
+        this.emit();
+        await sleep(TIMING.dealer);
+      }
+    }
+    this.settle();
+  }
+
+  private settle() {
+    this.phase = 'settling';
+    this.turn = null;
+    this.holeRevealed = true;
+    const dealer = handValue(this.dealer);
+    const dealerBJ = isNatural(this.dealer);
+    const dealerBust = dealer.total > 21;
+    if (dealerBust) this.addLog(`Dealer busts with ${dealer.total}`, 'win');
+    else if (!dealerBJ) this.addLog(`Dealer stands on ${dealer.total}`, 'info');
+
+    for (const p of this.roundPlayers()) {
+      let net = 0;
+      if (p.insurance && p.insurance > 0) {
+        if (dealerBJ) {
+          p.bankroll += p.insurance * 3;
+          net += p.insurance * 2;
+        } else net -= p.insurance;
+      }
+      for (const hand of p.hands) {
+        const { total } = handValue(hand.cards);
+        const natural = hand.status === 'blackjack';
+        let outcome: Outcome;
+        let back: number; // what goes back to the bankroll, stake included
+        if (hand.status === 'surrendered') [outcome, back] = ['surrender', hand.bet / 2];
+        else if (hand.status === 'bust') [outcome, back] = ['lose', 0];
+        else if (dealerBJ) [outcome, back] = natural ? ['push', hand.bet] : ['lose', 0];
+        else if (natural) [outcome, back] = ['blackjack', hand.bet * 2.5];
+        else if (dealerBust || total > dealer.total) [outcome, back] = ['win', hand.bet * 2];
+        else if (total === dealer.total) [outcome, back] = ['push', hand.bet];
+        else [outcome, back] = ['lose', 0];
+        hand.outcome = outcome;
+        hand.net = back - hand.bet;
+        p.bankroll += back;
+        net += hand.net;
+        p.stats.hands++;
+        if (outcome === 'win' || outcome === 'blackjack') p.stats.won++;
+        else if (outcome === 'push') p.stats.pushed++;
+        else p.stats.lost++;
+        if (outcome === 'blackjack') p.stats.blackjacks++;
+      }
+      p.lastNet = net;
+      p.stats.peak = Math.max(p.stats.peak, p.bankroll);
+      p.history.push(p.bankroll);
+      if (p.history.length > HISTORY) p.history.splice(0, p.history.length - HISTORY);
+      const bj = p.hands.some((h) => h.outcome === 'blackjack');
+      if (net > 0) this.addLog(`${p.name} ${bj ? 'hit blackjack and ' : ''}won $${fmt(net)}`, 'win');
+      else if (net < 0) this.addLog(`${p.name} lost $${fmt(-net)}`, 'lose');
+      else this.addLog(`${p.name} pushed`, 'push');
+    }
+    this.busy = false;
+    this.setDeadline(TIMING.settle, () => this.resetForBetting());
+    this.emit();
+  }
+
+  private resetForBetting() {
+    this.clearTimer();
+    this.phase = 'betting';
+    this.dealer = [];
+    this.holeRevealed = false;
+    this.turn = null;
+    for (const p of this.players.values()) {
+      p.hands = [];
+      p.inRound = false;
+      p.ready = false;
+      p.insurance = null;
+      p.insuranceDecided = false;
+      if (p.leaving) {
+        p.seat = null;
+        p.leaving = false;
+        p.bet = 0;
+      }
+      // The last bet stays in the circle, like at a real table, if it's still affordable.
+      if (p.bet > p.bankroll) p.bet = 0;
+    }
+    this.emit();
+  }
+
+  // ─── Helpers ───────────────────────────────────────────────────────────
+
+  private newHand(bet: number): Hand {
+    return { id: id(), cards: [], bet, status: 'playing', fromSplit: false, splitAces: false, outcome: null, net: null };
+  }
+
+  private seatedPlayers() {
+    return [...this.players.values()].filter((p) => p.seat !== null).sort((a, b) => a.seat! - b.seat!);
+  }
+
+  private roundPlayers() {
+    return this.seatedPlayers().filter((p) => p.inRound);
+  }
+
+  private mustGet(token: string) {
+    const p = this.players.get(token);
+    if (!p) throw new GameError('Join the table first.');
+    return p;
+  }
+
+  private seated(token: string) {
+    const p = this.mustGet(token);
+    if (p.seat === null) throw new GameError("You aren't seated at this table.");
+    return p;
+  }
+
+  private setDeadline(ms: number, fn: () => void) {
+    this.clearTimer();
+    this.deadline = Date.now() + ms;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.deadline = null;
+      fn();
+      this.emit();
+    }, ms);
+  }
+
+  private clearTimer() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.deadline = null;
+  }
+
+  private addLog(text: string, tone: LogEntry['tone']) {
+    this.log.push({ id: ++this.logSeq, at: Date.now(), text, tone });
+    if (this.log.length > LOG) this.log.shift();
+  }
+
+  private touch() {
+    this.lastActive = Date.now();
+  }
+
+  private emit() {
+    this.touch();
+    this.onChange(this);
+  }
+
+  destroy() {
+    this.clearTimer();
+  }
+
+  // ─── Views ─────────────────────────────────────────────────────────────
+
+  view(): TableView {
+    const visible: PublicCard[] = this.dealer.map((c, i) =>
+      i === 1 && !this.holeRevealed ? { id: c.id, hidden: true } : c,
+    );
+    const shown = this.holeRevealed ? this.dealer : this.dealer.slice(0, 1);
+    const dv = handValue(shown);
+    const turnPlayer = this.turn ? this.players.get(this.turn.token) : undefined;
+
+    return {
+      code: this.code,
+      phase: this.phase,
+      round: this.round,
+      players: this.seatedPlayers().map((p) => this.playerView(p)),
+      dealer: {
+        cards: visible,
+        total: shown.length ? dv.total : null,
+        soft: dv.soft,
+        blackjack: this.holeRevealed && isNatural(this.dealer),
+      },
+      turn:
+        this.turn && turnPlayer && this.phase === 'playing'
+          ? {
+              playerId: turnPlayer.id,
+              hand: this.turn.hand,
+              options: this.busy
+                ? { hit: false, stand: false, double: false, split: false, surrender: false }
+                : this.options(turnPlayer, turnPlayer.hands[this.turn.hand]),
+            }
+          : null,
+      deadline: this.deadline,
+      shoe: { remaining: this.shoe.remaining, total: this.shoe.total, shuffledRound: this.shuffledRound },
+      log: this.log,
+      rules: RULES,
+      now: Date.now(),
+    };
+  }
+
+  private playerView(p: Player): PlayerView {
+    return {
+      id: p.id,
+      name: p.name,
+      seat: p.seat,
+      bankroll: p.bankroll,
+      connected: p.sockets > 0,
+      bet: p.bet,
+      ready: p.ready,
+      insurance: p.insurance,
+      insuranceDecided: p.insuranceDecided,
+      hands: p.hands.map(
+        (h): HandView => ({
+          id: h.id,
+          cards: h.cards,
+          bet: h.bet,
+          ...handValue(h.cards),
+          status: h.status,
+          outcome: h.outcome,
+          net: h.net,
+        }),
+      ),
+      lastNet: p.lastNet,
+      history: p.history,
+      stats: p.stats,
+    };
+  }
+
+  snapshot(): RoomSnapshot {
+    return {
+      code: this.code,
+      round: this.round,
+      players: [...this.players.values()].map((p) => {
+        // Money on the table mid-round goes back to the player if the server restarts.
+        const staked = p.inRound && this.phase !== 'settling' ? p.hands.reduce((s, h) => s + h.bet, 0) + (p.insurance ?? 0) : 0;
+        return {
+          token: p.token,
+          id: p.id,
+          name: p.name,
+          seat: p.seat,
+          bankroll: p.bankroll + staked,
+          bet: p.bet,
+          history: p.history,
+          stats: p.stats,
+        };
+      }),
+    };
+  }
+
+  static restore(s: RoomSnapshot, onChange: (room: Room) => void): Room {
+    const room = new Room(s.code, onChange);
+    room.round = s.round;
+    for (const q of s.players) {
+      room.players.set(q.token, {
+        ...q,
+        bet: Math.min(q.bet, q.bankroll),
+        sockets: 0,
+        ready: false,
+        insurance: null,
+        insuranceDecided: false,
+        hands: [],
+        inRound: false,
+        leaving: false,
+        lastNet: null,
+      });
+    }
+    return room;
+  }
+}
+
+export function isGameError(e: unknown): e is Error {
+  return e instanceof GameError;
+}
+
+export function fmt(n: number) {
+  return n % 1 === 0 ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+export function newCode(taken: (code: string) => boolean): string {
+  for (;;) {
+    let code = '';
+    for (let i = 0; i < 4; i++) code += CODE_LETTERS[randomInt(CODE_LETTERS.length)];
+    if (!taken(code)) return code;
+  }
+}

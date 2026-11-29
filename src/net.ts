@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { ClientMessage, ServerMessage, TableView } from '../shared/types.ts';
+
+const TOKEN_KEY = 'holecard.token';
+const NAME_KEY = 'holecard.name';
+
+function store(key: string, value?: string): string | null {
+  try {
+    if (value !== undefined) localStorage.setItem(key, value);
+    return localStorage.getItem(key);
+  } catch {
+    return value ?? null;
+  }
+}
+
+/** A per-browser secret that ties this device to its seat and bankroll. */
+function token(): string {
+  let t = store(TOKEN_KEY);
+  if (!t || t.length < 16) t = store(TOKEN_KEY, crypto.randomUUID().replace(/-/g, ''))!;
+  return t;
+}
+
+export const savedName = () => store(NAME_KEY) ?? '';
+
+export type Status = 'idle' | 'connecting' | 'open' | 'reconnecting';
+
+export interface Connection {
+  status: Status;
+  table: TableView | null;
+  playerId: string | null;
+  error: { message: string; at: number } | null;
+  /** Server time minus local time, for countdowns. */
+  skew: number;
+  join(name: string, code?: string): void;
+  send(msg: ClientMessage): void;
+  leave(): void;
+}
+
+export function useConnection(): Connection {
+  const [status, setStatus] = useState<Status>('idle');
+  const [table, setTable] = useState<TableView | null>(null);
+  const [playerId, setPlayerId] = useState<string | null>(null);
+  const [error, setError] = useState<Connection['error']>(null);
+  const [skew, setSkew] = useState(0);
+  const ws = useRef<WebSocket | null>(null);
+  const wanted = useRef<{ name: string; code?: string } | null>(null);
+  const retry = useRef(0);
+  const retryTimer = useRef<number | undefined>(undefined);
+
+  const open = useCallback(() => {
+    if (!wanted.current) return;
+    ws.current?.close();
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const sock = new WebSocket(`${proto}://${location.host}/ws`);
+    ws.current = sock;
+    setStatus(retry.current ? 'reconnecting' : 'connecting');
+
+    sock.onopen = () => {
+      const w = wanted.current;
+      if (!w) return sock.close();
+      sock.send(JSON.stringify({ t: 'join', name: w.name, code: w.code, token: token() } satisfies ClientMessage));
+    };
+    sock.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data) as ServerMessage;
+      switch (msg.t) {
+        case 'welcome':
+          retry.current = 0;
+          setStatus('open');
+          setPlayerId(msg.playerId);
+          if (wanted.current) wanted.current.code = msg.code;
+          if (location.pathname !== `/t/${msg.code}`) history.replaceState(null, '', `/t/${msg.code}`);
+          break;
+        case 'state':
+          setSkew(msg.state.now - Date.now());
+          setTable(msg.state);
+          break;
+        case 'error':
+          setError({ message: msg.message, at: Date.now() });
+          if (msg.fatal) {
+            wanted.current = null;
+            setStatus('idle');
+            setTable(null);
+            sock.close();
+          }
+          break;
+        case 'left':
+          break;
+      }
+    };
+    sock.onclose = () => {
+      if (ws.current !== sock) return;
+      ws.current = null;
+      if (!wanted.current) return;
+      setStatus('reconnecting');
+      const delay = Math.min(8000, 400 * 2 ** retry.current++);
+      retryTimer.current = window.setTimeout(open, delay);
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      wanted.current = null;
+      clearTimeout(retryTimer.current);
+      ws.current?.close();
+    },
+    [],
+  );
+
+  // Come back quickly when a phone wakes up or the tab regains focus.
+  useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState === 'visible' && wanted.current && !ws.current) {
+        clearTimeout(retryTimer.current);
+        retry.current = 0;
+        open();
+      }
+    };
+    document.addEventListener('visibilitychange', wake);
+    return () => document.removeEventListener('visibilitychange', wake);
+  }, [open]);
+
+  const join = useCallback(
+    (name: string, code?: string) => {
+      store(NAME_KEY, name);
+      wanted.current = { name, code: code || undefined };
+      retry.current = 0;
+      setError(null);
+      open();
+    },
+    [open],
+  );
+
+  const send = useCallback((msg: ClientMessage) => {
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(msg));
+  }, []);
+
+  const leave = useCallback(() => {
+    send({ t: 'leave' });
+    wanted.current = null;
+    const sock = ws.current;
+    ws.current = null;
+    setTimeout(() => sock?.close(), 200);
+    setStatus('idle');
+    setTable(null);
+    setPlayerId(null);
+    history.pushState(null, '', '/');
+  }, [send]);
+
+  return { status, table, playerId, error, skew, join, send, leave };
+}

@@ -1,0 +1,53 @@
+# Hole Card
+
+Multiplayer blackjack in the browser. One person opens a table and shares the four-letter code or invite link. Up to five friends sit down, and each plays from their own running bankroll.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3100, with hot reload for the client
+```
+
+For production:
+
+```bash
+pnpm build
+pnpm start        # serves dist/ and the game socket on $PORT (default 3100)
+```
+
+To play with friends on other networks, deploy it to any host that runs a long-lived Node process with WebSockets (Fly.io, Render, Railway, a VPS). Serverless hosts like Vercel won't work, because the table lives in the server's memory.
+
+## How it plays
+
+- 6-deck shoe, reshuffled once the cut card comes out (about 75% penetration)
+- Dealer stands on all 17s and checks for blackjack under an ace or ten
+- Blackjack pays 3 to 2, insurance pays 2 to 1
+- Double on any two cards, including after a split. Split up to four hands. Split aces get one card each
+- Late surrender on your first two cards
+- Bets run from $10 to $5,000. Everyone starts with $1,000 and can rebuy once they drop below the minimum
+
+A round deals once every connected player has pressed **Deal me in**, or 20 seconds after the first one does. Anyone who hasn't bet by then sits that round out. You get 30 seconds per decision before you automatically stand.
+
+Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` deals, and `H` `S` `D` `P` `R` hit, stand, double, split and surrender. Turn on **Strategy hints** to see the basic-strategy play for each hand.
+
+## Bankrolls
+
+Your browser keeps a random token in localStorage, and the server uses it to recognise you. Close the tab or lose your connection and you'll come back to the same seat and bankroll. The server saves every table's players and bankrolls to `data/rooms.json`, so a restart doesn't wipe anyone out. If the server restarts mid-hand, the money on the table goes back to each player. Tables with nobody connected are forgotten after six hours.
+
+## Layout
+
+```
+server/
+  index.ts   HTTP (Vite middleware in dev, static dist/ in prod), WebSocket, persistence
+  room.ts    the table state machine: seating, betting, dealing, turns, settlement
+  cards.ts   shoe and hand values
+shared/
+  types.ts   wire protocol; the server sends the full table state after every change
+src/
+  net.ts     socket connection with automatic reconnect
+  strategy.ts basic strategy for the hints
+  components/ Table (the felt, scaled to fit), Card, Chip, Dock (your controls), Sidebar, Lobby
+```
+
+The server holds the only copy of the game. Clients send intents (`bet`, `ready`, `action`, `insurance`) and render what comes back.

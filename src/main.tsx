@@ -1,0 +1,106 @@
+import '@fontsource-variable/bodoni-moda/opsz.css';
+import '@fontsource-variable/bodoni-moda/opsz-italic.css';
+import '@fontsource-variable/hanken-grotesk';
+import './styles.css';
+
+import { render } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { settleCardsNow } from './components/Card.tsx';
+import { Dock } from './components/Dock.tsx';
+import { Lobby } from './components/Lobby.tsx';
+import { Sidebar } from './components/Sidebar.tsx';
+import { Table } from './components/Table.tsx';
+import { money } from './format.ts';
+import { savedName, useConnection } from './net.ts';
+
+const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
+
+function App() {
+  const conn = useConnection();
+  const [code, setCode] = useState(codeFromPath);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Returning to an invite link with a saved name sits you straight back down.
+  useEffect(() => {
+    const name = savedName();
+    if (code && name) conn.join(name, code);
+    const onPop = () => setCode(codeFromPath());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!conn.error || !conn.table) return;
+    setToast(conn.error.message);
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [conn.error]);
+
+  const joined = conn.table && conn.playerId;
+  // Cards already on the table when you sit down appear in place rather than flying in.
+  const wasJoined = useRef(false);
+  if (joined && !wasJoined.current) settleCardsNow();
+  wasJoined.current = !!joined;
+
+  useEffect(() => {
+    const me = conn.table?.players.find((p) => p.id === conn.playerId);
+    document.title = conn.table ? `Table ${conn.table.code}${me ? ` (${money(me.bankroll)})` : ''}` : 'Hole Card';
+  }, [conn.table, conn.playerId]);
+
+  if (!joined) {
+    return (
+      <Lobby
+        code={code}
+        initialName={savedName()}
+        busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
+        error={conn.error?.message ?? null}
+        onJoin={(name, c) => conn.join(name, c)}
+      />
+    );
+  }
+
+  const table = conn.table!;
+  const me = table.players.find((p) => p.id === conn.playerId);
+
+  return (
+    <div class="app">
+      <header class="topbar">
+        <span class="wordmark small">Hole Card</span>
+        {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
+        {me && (
+          <span class="topbar-bank">
+            <span class="topbar-label">Bankroll</span>
+            <span class="topbar-value">{money(me.bankroll)}</span>
+          </span>
+        )}
+      </header>
+      <main class="room">
+        <div class="table-col">
+          <Table table={table} me={conn.playerId} skew={conn.skew} />
+          {me ? (
+            <Dock table={table} me={me} send={conn.send} skew={conn.skew} />
+          ) : (
+            <section class="dock">
+              <p class="dock-note">You've left your seat.</p>
+            </section>
+          )}
+        </div>
+        <Sidebar
+          table={table}
+          me={conn.playerId}
+          onLeave={() => {
+            conn.leave();
+            setCode(null);
+          }}
+        />
+      </main>
+      {toast && (
+        <div class="toast" role="alert">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+render(<App />, document.getElementById('app')!);

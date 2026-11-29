@@ -1,0 +1,126 @@
+// Wire protocol shared by the server and the browser. The server is the only
+// source of truth: it sends the whole public table state after every change.
+
+export type Suit = 'S' | 'H' | 'D' | 'C';
+export type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K';
+
+export interface Card {
+  id: string;
+  rank: Rank;
+  suit: Suit;
+}
+
+/** The dealer's hole card before it's turned over. Same id as the real card, so it flips in place. */
+export interface HiddenCard {
+  id: string;
+  hidden: true;
+}
+
+export type PublicCard = Card | HiddenCard;
+
+export type HandStatus = 'playing' | 'stood' | 'bust' | 'blackjack' | 'doubled' | 'surrendered';
+export type Outcome = 'win' | 'lose' | 'push' | 'blackjack' | 'surrender';
+
+export interface HandView {
+  id: string;
+  cards: Card[];
+  bet: number;
+  total: number;
+  soft: boolean;
+  status: HandStatus;
+  outcome: Outcome | null;
+  /** Net result of this hand once settled (negative when lost). */
+  net: number | null;
+}
+
+export interface PlayerStats {
+  hands: number;
+  won: number;
+  lost: number;
+  pushed: number;
+  blackjacks: number;
+  peak: number;
+  rebuys: number;
+}
+
+export interface PlayerView {
+  id: string;
+  name: string;
+  seat: number | null;
+  bankroll: number;
+  connected: boolean;
+  /** Chips sitting in the betting circle (not yet taken from the bankroll). */
+  bet: number;
+  ready: boolean;
+  /** null: not offered or undecided; 0: declined; >0: amount staked. */
+  insurance: number | null;
+  insuranceDecided: boolean;
+  hands: HandView[];
+  /** Net result of the player's last round, shown until the next deal. */
+  lastNet: number | null;
+  /** Bankroll after each settled round, oldest first. */
+  history: number[];
+  stats: PlayerStats;
+}
+
+export type Phase = 'betting' | 'dealing' | 'insurance' | 'playing' | 'dealer' | 'settling';
+
+export interface ActionOptions {
+  hit: boolean;
+  stand: boolean;
+  double: boolean;
+  split: boolean;
+  surrender: boolean;
+}
+
+export interface LogEntry {
+  id: number;
+  at: number;
+  text: string;
+  tone: 'win' | 'lose' | 'push' | 'info';
+}
+
+export interface Rules {
+  decks: number;
+  minBet: number;
+  maxBet: number;
+  startingBankroll: number;
+  seats: number;
+}
+
+export interface TableView {
+  code: string;
+  phase: Phase;
+  round: number;
+  players: PlayerView[];
+  dealer: {
+    cards: PublicCard[];
+    total: number | null;
+    soft: boolean;
+    blackjack: boolean;
+  };
+  turn: { playerId: string; hand: number; options: ActionOptions } | null;
+  /** Epoch ms when the current countdown ends (deal start, insurance, turn, next round). */
+  deadline: number | null;
+  shoe: { remaining: number; total: number; shuffledRound: number };
+  log: LogEntry[];
+  rules: Rules;
+  now: number;
+}
+
+export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
+
+export type ClientMessage =
+  | { t: 'join'; code?: string; name: string; token: string }
+  | { t: 'bet'; amount: number }
+  | { t: 'ready'; ready: boolean }
+  | { t: 'action'; action: Action }
+  | { t: 'insurance'; take: boolean }
+  | { t: 'rebuy' }
+  | { t: 'leave' };
+
+export type ServerMessage =
+  | { t: 'welcome'; code: string; playerId: string }
+  | { t: 'state'; state: TableView }
+  | { t: 'error'; message: string; fatal?: boolean }
+  | { t: 'left' };

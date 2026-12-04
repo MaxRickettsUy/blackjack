@@ -104,17 +104,12 @@ function MySeat({ p, table, skew, send }: { p: PlayerView; table: TableView; ske
   // Shrink cards as hands multiply so four split hands still fit across a phone.
   const cw = n > 2 ? 46 : n === 2 ? 62 : 76;
   const dx = n > 2 ? 12 : n === 2 ? 18 : 24;
-  const state = turn ? 'Your move' : seatState(p, table);
+  // On your turn the buttons say it all; otherwise a word on what you're doing.
+  const state = turn ? (p.insurance ? `Insured ${money(p.insurance)}` : '') : seatState(p, table);
 
   return (
     <section class={`c-me${turn ? ' active' : ''}`} aria-label="Your seat">
       {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} />}
-      {turn && (
-        // Hit and stand sit right above your cards; the dock keeps the rarer moves.
-        <div class="c-me-actions">
-          <ActionButtons table={table} me={p} send={send} only={['hit', 'stand']} />
-        </div>
-      )}
       <div class={`c-hands n${Math.min(n, 3)}`}>
         {n === 0 ? (
           <span class="c-hands-empty">{table.phase === 'betting' ? 'Your cards land here' : 'Sitting this round out'}</span>
@@ -124,16 +119,27 @@ function MySeat({ p, table, skew, send }: { p: PlayerView; table: TableView; ske
           ))
         )}
       </div>
-      <div class="c-me-row">
-        <div class="c-ring">
+      <div class={`c-me-row${turn ? ' turn' : ''}`}>
+        {/* On your turn, hit and stand flank your wager; the dock keeps the rarer moves. */}
+        {turn && (
+          <div class="c-me-act">
+            <ActionButtons table={table} me={p} send={send} only={['hit']} />
+          </div>
+        )}
+        {/* The chips alone show the wager; the amount is in the dock and read out here. */}
+        <div class="c-ring" role="img" aria-label={stake ? `Your wager: ${money(stake)}` : 'No bet'}>
           <ChipStack amount={stake} size={28} />
         </div>
-        <span class="c-me-amount">{stake ? money(stake) : 'No bet'}</span>
         {state && (
           <span class="c-me-state">
             {state}
-            {p.insurance ? `, insured for ${money(p.insurance)}` : ''}
+            {!turn && p.insurance ? `, insured for ${money(p.insurance)}` : ''}
           </span>
+        )}
+        {turn && (
+          <div class="c-me-act">
+            <ActionButtons table={table} me={p} send={send} only={['stand']} />
+          </div>
         )}
       </div>
       {turn && table.deadline && <Countdown deadline={table.deadline} skew={skew} bar />}

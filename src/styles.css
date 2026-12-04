@@ -2081,30 +2081,45 @@ input {
   border-radius: 2px;
 }
 
+/* Your result sits just above your seat, clear of the cards. It can float over the row of other
+   players on a short screen, so it gets a dark backing to stay readable there. */
 .c-me .net-badge {
   left: 50%;
-  top: -16px;
-  bottom: auto;
+  top: auto;
+  bottom: calc(100% + 6px);
   z-index: 5;
   font-size: 22px;
+  line-height: 1.2;
+  padding: 1px 12px 2px;
+  border-radius: 14px;
+  background: rgb(18 8 6 / 0.72);
 }
 
-.c-me-actions {
-  display: flex;
-  gap: 8px;
+/* On your turn the row spans the seat and hit and stand share the room either side of the chips. */
+.c-me-row.turn {
   width: 100%;
+  justify-content: center;
+  height: 40px;
+  gap: 12px;
 }
 
-.c-me-actions .btn {
+.c-me-act {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 150px;
+  display: flex;
+}
+
+.c-me-act .btn {
   flex: 1;
-  height: 50px;
+  height: 40px;
   padding: 0 8px;
-  font-size: 17px;
+  font-size: 15px;
 }
 
-/* With hit and stand above your hand, the dock shows only double, split and surrender. */
-.table-col:has(.c-me-actions) .dock .act-hit,
-.table-col:has(.c-me-actions) .dock .act-stand {
+/* With hit and stand beside your wager, the dock shows only double, split and surrender. */
+.table-col:has(.c-me-act) .dock .act-hit,
+.table-col:has(.c-me-act) .dock .act-stand {
   display: none;
 }
 
@@ -2163,14 +2178,6 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.c-me-amount {
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 17px;
-  font-variation-settings: 'opsz' 24;
-  color: var(--brass-hi);
 }
 
 .c-me-state {
@@ -2274,6 +2281,9 @@ input {
 
 /* The smallest phones (320px) need a touch less type for all five actions and four bet buttons. */
 @media (max-width: 360px) {
+  .c-me-row.turn {
+    gap: 8px;
+  }
   .bet-buttons .btn {
     padding: 0 7px;
     font-size: 14px;

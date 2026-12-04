@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Action, ClientMessage, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { useBetSounds } from '../sound.ts';
 import { advise } from '../strategy.ts';
 import { Chip, DENOMINATIONS } from './Chip.tsx';
 import { Countdown } from './Countdown.tsx';
@@ -87,6 +88,7 @@ function names(list: PlayerView[]) {
 /** Everything the current player can do right now, at the foot of the table. */
 export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerView; send: (m: ClientMessage) => void; skew: number }) {
   const [hints, toggleHints] = useHints();
+  useBetSounds(table, me);
 
   const { rules } = table;
   const myTurn = table.turn?.playerId === me.id ? table.turn : null;

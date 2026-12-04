@@ -1,6 +1,85 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
+
+/**
+ * On a phone the sidebar is a bottom sheet: drag it down to close it. The drag starts from the
+ * grip, or from anywhere once the sheet (and any list under your finger) is scrolled to the top.
+ */
+function useDragToClose(ref: { current: HTMLElement | null }, open: boolean, onClose: () => void) {
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !open) return;
+    let startY = 0;
+    let startT = 0;
+    let dy = 0;
+    let armed = false; // could become a drag
+    let dragging = false;
+
+    const atTop = (target: EventTarget | null) => {
+      if (el.scrollTop > 0) return false;
+      for (let n = target as HTMLElement | null; n && n !== el; n = n.parentElement) {
+        if (n.scrollTop > 0) return false;
+      }
+      return true;
+    };
+
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || window.matchMedia('(min-width: 961px)').matches) return;
+      const t = e.target as HTMLElement;
+      armed = !!t.closest('.sheet-head') || atTop(t);
+      dragging = false;
+      startY = e.touches[0].clientY;
+      startT = e.timeStamp;
+      dy = 0;
+    };
+
+    const onMove = (e: TouchEvent) => {
+      if (!armed) return;
+      dy = e.touches[0].clientY - startY;
+      if (!dragging) {
+        if (dy < 0) {
+          armed = false; // scrolling up through the content, not a drag
+          return;
+        }
+        if (dy < 6) return;
+        dragging = true;
+        el.style.transition = 'none';
+      }
+      e.preventDefault();
+      el.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    };
+
+    const onEnd = (e: TouchEvent) => {
+      if (!dragging) {
+        armed = false;
+        return;
+      }
+      const speed = dy / Math.max(1, e.timeStamp - startT); // px per ms
+      const shut = dy > Math.min(140, el.offsetHeight * 0.3) || (dy > 30 && speed > 0.5);
+      el.style.transition = '';
+      el.style.transform = '';
+      armed = dragging = false;
+      if (shut) close.current();
+    };
+
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+      el.style.transition = '';
+      el.style.transform = '';
+    };
+  }, [open]);
+}
 
 function Sparkline({ values, start }: { values: number[]; start: number }) {
   if (values.length < 2) return <svg class="spark" viewBox="0 0 100 28" aria-hidden="true" />;
@@ -64,6 +143,8 @@ export function Sidebar({
   onClose: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const sheet = useRef<HTMLElement>(null);
+  useDragToClose(sheet, open, onClose);
   const ranked = [...table.players].sort((a, b) => b.bankroll - a.bankroll);
   const invite = `${location.origin}/t/${table.code}`;
 
@@ -78,7 +159,7 @@ export function Sidebar({
   };
 
   return (
-    <aside class={`sidebar${open ? ' open' : ''}`} aria-label="Table details">
+    <aside class={`sidebar${open ? ' open' : ''}`} aria-label="Table details" ref={sheet}>
       <div class="sheet-head">
         <span class="sheet-grip" aria-hidden="true" />
         <button class="btn ghost small sheet-close" onClick={onClose}>

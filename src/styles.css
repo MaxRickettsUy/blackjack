@@ -1438,6 +1438,7 @@ input {
   justify-content: center;
   align-items: center;
   min-height: 40px;
+  touch-action: none; /* the grip is for dragging the sheet down, not scrolling */
 }
 
 .sheet-grip {

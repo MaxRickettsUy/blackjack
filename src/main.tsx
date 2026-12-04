@@ -57,7 +57,7 @@ function App() {
   }, [conn.table, conn.playerId]);
 
   const [muted, toggleMute] = useMuted();
-  useTableSounds(joined ? conn.table : null);
+  useTableSounds(joined ? conn.table : null, conn.playerId);
 
   if (!joined) {
     return (

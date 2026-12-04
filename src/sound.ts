@@ -243,11 +243,23 @@ function countCards(table: TableView) {
   let hidden = 0;
   for (const c of table.dealer.cards) if ('hidden' in c) hidden++;
   for (const p of table.players) for (const h of p.hands) dealt += h.cards.length;
-  return { round: table.round, dealt, hidden };
+  return { round: table.round, phase: table.phase, dealt, hidden };
 }
 
-/** Plays a sound for each card that lands and for the hole card turning over. */
-export function useTableSounds(table: TableView | null) {
+/** Your winnings being pushed across: the full run of chips, twice for a blackjack. */
+export function playPayout(blackjack: boolean) {
+  if (!canPlay()) return;
+  const delay = 0.3; // just after the dealer's last card settles
+  if (!clip('chips', { delay })) {
+    playChip(delay);
+    playChip(delay + 0.08);
+    playChip(delay + 0.16);
+  }
+  if (blackjack) clip('chips', { delay: delay + 0.28, gain: 0.8, rate: 1.05 });
+}
+
+/** Plays a sound for each card that lands, the hole card turning over, and your winnings. */
+export function useTableSounds(table: TableView | null, me: string | null) {
   const prev = useRef<ReturnType<typeof countCards> | null>(null);
   useEffect(() => {
     if (!table) {
@@ -264,5 +276,10 @@ export function useTableSounds(table: TableView | null) {
     // A big jump is a reconnect catching up, not a deal.
     if (added > 0 && added <= 3) for (let i = 0; i < added; i++) playDeal(i * 0.09);
     if (now.round === was.round && now.hidden < was.hidden) playFlip();
+    // The round has just settled and you came out ahead.
+    if (now.phase === 'settling' && was.phase !== 'settling' && now.round === was.round) {
+      const mine = table.players.find((p) => p.id === me);
+      if (mine?.lastNet && mine.lastNet > 0) playPayout(mine.hands.some((h) => h.outcome === 'blackjack'));
+    }
   }, [table]);
 }

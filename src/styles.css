@@ -48,6 +48,11 @@ body {
   min-height: 100%;
 }
 
+/* No double-tap zoom, so tapping a chip twice quickly adds two chips. Pinch-zoom still works. */
+html {
+  touch-action: manipulation;
+}
+
 body {
   background: radial-gradient(ellipse 90% 60% at 50% -8%, var(--room-lamp), var(--room) 62%) fixed, var(--room);
   color: var(--text);
@@ -1290,6 +1295,10 @@ input {
   padding: 0 12px;
 }
 
+.lbl-short {
+  display: none;
+}
+
 .chip-rail {
   display: flex;
   justify-content: center;
@@ -2211,6 +2220,23 @@ input {
   .dock-buttons .btn {
     height: 44px;
   }
+  /* Betting: short labels, and each button sized to its label with the spare room shared out,
+     so Clear, ×2, Same $25 and Deal me in fit on one row. */
+  .lbl-long {
+    display: none;
+  }
+  .lbl-short {
+    display: inline;
+  }
+  .bet-buttons .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  .bet-buttons .btn.primary {
+    flex-grow: 2;
+  }
   /* Your seat already shows the hand and its total, so the dock keeps only the hint line. */
   .turn-title {
     display: none;
@@ -2246,8 +2272,12 @@ input {
   }
 }
 
-/* The smallest phones (320px) need a touch less type for all five actions. */
+/* The smallest phones (320px) need a touch less type for all five actions and four bet buttons. */
 @media (max-width: 360px) {
+  .bet-buttons .btn {
+    padding: 0 7px;
+    font-size: 14px;
+  }
   .actions .btn,
   .actions .act-hit,
   .actions .act-stand {

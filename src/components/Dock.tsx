@@ -85,6 +85,16 @@ function names(list: PlayerView[]) {
   return `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
 }
 
+/** A button label with a shorter form for phones, swapped by CSS. */
+function Label({ long, short }: { long: string; short: string }) {
+  return (
+    <>
+      <span class="lbl-long">{long}</span>
+      <span class="lbl-short">{short}</span>
+    </>
+  );
+}
+
 /** Everything the current player can do right now, at the foot of the table. */
 export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerView; send: (m: ClientMessage) => void; skew: number }) {
   const [hints, toggleHints] = useHints();
@@ -185,7 +195,8 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
           <span class="bet-label">Your bet</span>
           <span class="bet-value">{money(me.bet)}</span>
         </div>
-        <div class="dock-buttons">
+        {/* Phones get the short labels so all four fit on one row. */}
+        <div class="dock-buttons bet-buttons">
           <button class="btn ghost" disabled={!me.bet} onClick={() => send({ t: 'bet', amount: 0 })}>
             Clear
           </button>
@@ -193,16 +204,23 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
             class="btn ghost"
             disabled={!me.bet || me.bet * 2 > maxAffordable}
             onClick={() => send({ t: 'bet', amount: me.bet * 2 })}
+            aria-label="Double bet"
           >
-            Double bet
+            <Label long="Double bet" short="×2" />
           </button>
           {sameBet !== null && me.bet !== sameBet && (
             <button class="btn ghost" onClick={dealSame} title={`Deal me in for ${money(sameBet)} (Space)`}>
-              Same bet {money(sameBet)}
+              <Label long={`Same bet ${money(sameBet)}`} short={`Same ${money(sameBet)}`} />
             </button>
           )}
           <button class="btn primary" disabled={me.bet < rules.minBet} onClick={() => send({ t: 'ready', ready: true })}>
-            {me.bet < rules.minBet ? `Bet at least ${money(rules.minBet)}` : me.bet === sameBet ? 'Same bet' : 'Deal me in'}
+            {me.bet < rules.minBet ? (
+              <Label long={`Bet at least ${money(rules.minBet)}`} short={`Min ${money(rules.minBet)}`} />
+            ) : me.bet === sameBet ? (
+              'Same bet'
+            ) : (
+              'Deal me in'
+            )}
           </button>
         </div>
       </div>

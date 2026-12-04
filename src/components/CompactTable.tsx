@@ -2,13 +2,14 @@ import type { PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { ChipStack } from './Chip.tsx';
 import { Countdown } from './Countdown.tsx';
+import { ActionButtons } from './Dock.tsx';
 import { DealerHand, Hand, Message, NetBadge, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
  * thing on it, just above the controls; the dealer is at the top and everyone else shares one row.
  */
-export function CompactTable({ table, me, skew }: TableProps) {
+export function CompactTable({ table, me, skew, send }: TableProps) {
   const mine = table.players.find((p) => p.id === me) ?? null;
   const others = table.players.filter((p) => p.id !== me);
   const open = table.rules.seats - table.players.length;
@@ -41,7 +42,7 @@ export function CompactTable({ table, me, skew }: TableProps) {
         </p>
       )}
 
-      {mine && <MySeat p={mine} table={table} skew={skew} />}
+      {mine && <MySeat p={mine} table={table} skew={skew} send={send} />}
     </div>
   );
 }
@@ -96,7 +97,7 @@ function MiniSeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: n
   );
 }
 
-function MySeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: number }) {
+function MySeat({ p, table, skew, send }: { p: PlayerView; table: TableView; skew: number; send: TableProps['send'] }) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = staked(p);
   const n = p.hands.length;
@@ -108,6 +109,12 @@ function MySeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: num
   return (
     <section class={`c-me${turn ? ' active' : ''}`} aria-label="Your seat">
       {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} />}
+      {turn && (
+        // Hit and stand sit right above your cards; the dock keeps the rarer moves.
+        <div class="c-me-actions">
+          <ActionButtons table={table} me={p} send={send} only={['hit', 'stand']} />
+        </div>
+      )}
       <div class={`c-hands n${Math.min(n, 3)}`}>
         {n === 0 ? (
           <span class="c-hands-empty">{table.phase === 'betting' ? 'Your cards land here' : 'Sitting this round out'}</span>

@@ -1994,6 +1994,25 @@ input {
   font-size: 22px;
 }
 
+.c-me-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.c-me-actions .btn {
+  flex: 1;
+  height: 50px;
+  padding: 0 8px;
+  font-size: 17px;
+}
+
+/* With hit and stand above your hand, the dock shows only double, split and surrender. */
+.table-col:has(.c-me-actions) .dock .act-hit,
+.table-col:has(.c-me-actions) .dock .act-stand {
+  display: none;
+}
+
 .c-hands {
   display: flex;
   justify-content: center;

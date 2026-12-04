@@ -14,6 +14,69 @@ const ACTIONS: { action: Action; label: string; key: string }[] = [
 ];
 
 const HINT_KEY = 'holecard.hints';
+const HINT_EVENT = 'holecard:hints';
+
+function readHints() {
+  try {
+    return localStorage.getItem(HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** The basic-strategy hint toggle, shared by every place that draws action buttons. */
+export function useHints(): [boolean, () => void] {
+  const [hints, setHints] = useState(readHints);
+  useEffect(() => {
+    const sync = () => setHints(readHints());
+    window.addEventListener(HINT_EVENT, sync);
+    return () => window.removeEventListener(HINT_EVENT, sync);
+  }, []);
+  const toggle = () => {
+    try {
+      localStorage.setItem(HINT_KEY, readHints() ? '0' : '1');
+    } catch {
+      /* per-viewer convenience only */
+    }
+    setHints((h) => !h);
+    window.dispatchEvent(new Event(HINT_EVENT));
+  };
+  return [hints, toggle];
+}
+
+/** The play buttons for your current hand. On a phone, hit and stand sit above your cards instead. */
+export function ActionButtons({
+  table,
+  me,
+  send,
+  only,
+}: {
+  table: TableView;
+  me: PlayerView;
+  send: (m: ClientMessage) => void;
+  only?: Action[];
+}) {
+  const [hints] = useHints();
+  const myTurn = table.turn?.playerId === me.id ? table.turn : null;
+  const hand = myTurn ? me.hands[myTurn.hand] : null;
+  if (!myTurn || !hand) return null;
+  const advice = hints ? advise(hand, table.dealer.cards[0], myTurn.options) : null;
+  return (
+    <>
+      {ACTIONS.filter((a) => (only ? only.includes(a.action) : a.action !== 'surrender' || myTurn.options.surrender)).map((a) => (
+        <button
+          key={a.action}
+          class={`btn action act-${a.action} ${a.action === 'hit' || a.action === 'stand' ? 'primary' : 'ghost'}${advice === a.action ? ' advised' : ''}`}
+          disabled={!myTurn.options[a.action]}
+          onClick={() => send({ t: 'action', action: a.action })}
+        >
+          {a.label}
+          <kbd>{a.key.toUpperCase()}</kbd>
+        </button>
+      ))}
+    </>
+  );
+}
 
 function names(list: PlayerView[]) {
   const n = list.map((p) => p.name);
@@ -23,23 +86,7 @@ function names(list: PlayerView[]) {
 
 /** Everything the current player can do right now, at the foot of the table. */
 export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerView; send: (m: ClientMessage) => void; skew: number }) {
-  const [hints, setHints] = useState(() => {
-    try {
-      return localStorage.getItem(HINT_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const toggleHints = () => {
-    setHints((h) => {
-      try {
-        localStorage.setItem(HINT_KEY, h ? '0' : '1');
-      } catch {
-        /* per-viewer convenience only */
-      }
-      return !h;
-    });
-  };
+  const [hints, toggleHints] = useHints();
 
   const { rules } = table;
   const myTurn = table.turn?.playerId === me.id ? table.turn : null;
@@ -227,17 +274,7 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
           </span>
         </div>
         <div class="dock-buttons actions">
-          {ACTIONS.filter((a) => a.action !== 'surrender' || myTurn.options.surrender).map((a) => (
-            <button
-              key={a.action}
-              class={`btn action act-${a.action} ${a.action === 'hit' || a.action === 'stand' ? 'primary' : 'ghost'}${hints && advice === a.action ? ' advised' : ''}`}
-              disabled={!myTurn.options[a.action]}
-              onClick={() => send({ t: 'action', action: a.action })}
-            >
-              {a.label}
-              <kbd>{a.key.toUpperCase()}</kbd>
-            </button>
-          ))}
+          <ActionButtons table={table} me={me} send={send} />
         </div>
       </div>
     );

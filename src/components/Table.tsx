@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { HandView, PlayerView, TableView } from '../../shared/types.ts';
+import type { ClientMessage, HandView, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { PlayingCard } from './Card.tsx';
 import { ChipStack } from './Chip.tsx';
@@ -52,6 +52,7 @@ export interface TableProps {
   table: TableView;
   me: string | null;
   skew: number;
+  send: (m: ClientMessage) => void;
 }
 
 export function Table(props: TableProps) {

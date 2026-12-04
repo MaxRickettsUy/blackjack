@@ -90,7 +90,7 @@ function App() {
       </header>
       <main class="room">
         <div class="table-col">
-          <Table table={table} me={conn.playerId} skew={conn.skew} />
+          <Table table={table} me={conn.playerId} skew={conn.skew} send={conn.send} />
           {me ? (
             <Dock table={table} me={me} send={conn.send} skew={conn.skew} />
           ) : (

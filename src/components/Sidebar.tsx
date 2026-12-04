@@ -121,11 +121,6 @@ export function Sidebar({
         </ol>
       </section>
 
-      <p class="rules-note">
-        {table.rules.decks} decks, dealer stands on all 17s, blackjack pays 3 to 2. Double on any two cards and after splitting,
-        split up to four hands, late surrender. Bets from {money(table.rules.minBet)} to {money(table.rules.maxBet)}.
-      </p>
-
       <button class="btn ghost small leave" onClick={onLeave}>
         Leave table
       </button>

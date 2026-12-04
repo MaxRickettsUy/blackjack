@@ -66,6 +66,10 @@ export interface Player {
   inRound: boolean;
   leaving: boolean;
   lastNet: number | null;
+  lastBet: number | null;
+  rebet: boolean;
+  /** Ran out of time on a hand this round, so probably not at the screen. */
+  timedOut: boolean;
   history: number[];
   stats: PlayerStats;
 }
@@ -135,6 +139,9 @@ export class Room {
         inRound: false,
         leaving: false,
         lastNet: null,
+        lastBet: null,
+        rebet: false,
+        timedOut: false,
         history: [RULES.startingBankroll],
         stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 },
       };
@@ -232,6 +239,28 @@ export class Room {
     this.emit();
   }
 
+  /** A ready player skips the betting countdown; anyone still betting sits this round out. */
+  dealNow(token: string) {
+    const p = this.seated(token);
+    if (this.phase !== 'betting' || this.busy || !this.deadline) return;
+    if (!p.ready) throw new GameError('Place your bet and deal yourself in first.');
+    this.addLog(`${p.name} skipped the countdown`, 'info');
+    void this.startRound();
+  }
+
+  /** While a round settles, choose to go again at the same stake without pressing "Deal me in". */
+  setRebet(token: string, on: boolean) {
+    const p = this.seated(token);
+    if (this.phase !== 'settling') throw new GameError('You can only choose that while a round is ending.');
+    if (on && !this.canRebet(p)) throw new GameError("You can't cover last round's bet.");
+    p.rebet = on;
+    this.emit();
+  }
+
+  private canRebet(p: Player) {
+    return p.lastBet !== null && p.lastBet >= RULES.minBet && p.lastBet <= Math.min(RULES.maxBet, p.bankroll);
+  }
+
   rebuy(token: string) {
     const p = this.seated(token);
     if (p.inRound) throw new GameError('Wait for this round to finish.');
@@ -281,12 +310,15 @@ export class Room {
       p.ready = false;
       p.hands = [];
       p.lastNet = null;
+      p.rebet = false;
+      p.timedOut = false;
       p.insurance = null;
       p.insuranceDecided = false;
       p.inRound = false;
     }
     for (const p of players) {
       p.bankroll -= p.bet;
+      p.lastBet = p.bet;
       p.hands = [this.newHand(p.bet)];
       p.inRound = true;
     }
@@ -427,6 +459,7 @@ export class Room {
     if (hand.status === 'playing') {
       hand.status = 'stood';
       if (p.sockets > 0 && !p.leaving) this.addLog(`${p.name} ran out of time and stood`, 'info');
+      p.timedOut = true;
     }
     void this.nextTurn(this.turn);
   }
@@ -509,6 +542,9 @@ export class Room {
       if (hand.status === 'playing' && p.leaving) hand.status = 'stood';
       this.emit();
       if (hand.status === 'playing') {
+        // Clear busy before emitting, or clients get an all-false options set
+        // and the action buttons stay disabled until the turn times out.
+        this.busy = false;
         this.setDeadline(TIMING.turn, () => this.autoStand());
         this.emit();
         return;
@@ -579,6 +615,8 @@ export class Room {
         if (outcome === 'blackjack') p.stats.blackjacks++;
       }
       p.lastNet = net;
+      // Go again at the same stake unless they choose to change it, or seem to have walked away.
+      p.rebet = p.sockets > 0 && !p.leaving && !p.timedOut && this.canRebet(p);
       p.stats.peak = Math.max(p.stats.peak, p.bankroll);
       p.history.push(p.bankroll);
       if (p.history.length > HISTORY) p.history.splice(0, p.history.length - HISTORY);
@@ -611,7 +649,13 @@ export class Room {
       }
       // The last bet stays in the circle, like at a real table, if it's still affordable.
       if (p.bet > p.bankroll) p.bet = 0;
+      if (p.rebet && p.seat !== null && p.sockets > 0 && this.canRebet(p)) {
+        p.bet = p.lastBet!;
+        p.ready = true;
+      }
+      p.rebet = false;
     }
+    this.maybeStart();
     this.emit();
   }
 
@@ -738,6 +782,8 @@ export class Room {
         }),
       ),
       lastNet: p.lastNet,
+      lastBet: p.lastBet,
+      rebet: p.rebet,
       history: p.history,
       stats: p.stats,
     };
@@ -779,6 +825,9 @@ export class Room {
         inRound: false,
         leaving: false,
         lastNet: null,
+        lastBet: null,
+        rebet: false,
+        timedOut: false,
       });
     }
     return room;

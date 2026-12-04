@@ -50,12 +50,23 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
   const broke = betting && me.bankroll < rules.minBet && me.bet === 0;
   const maxAffordable = Math.min(rules.maxBet, me.bankroll);
 
+  // "Same bet": the opening bet of the last round you played, if you can still cover it.
+  const sameBet =
+    me.lastBet !== null && me.lastBet >= rules.minBet && me.lastBet <= maxAffordable ? me.lastBet : null;
+  const settling = table.phase === 'settling';
+  const dealSame = () => {
+    if (!betting || me.ready || sameBet === null) return;
+    if (me.bet !== sameBet) send({ t: 'bet', amount: sameBet });
+    send({ t: 'ready', ready: true });
+  };
+
   const addChip = (v: number) => {
     if (!betting || me.ready) return;
     send({ t: 'bet', amount: Math.min(me.bet + v, maxAffordable) });
   };
 
-  // Keyboard: H S D P R to play, 1-5 for chips, Enter to deal, Backspace to clear.
+  // Keyboard: H S D P R to play, 1-5 for chips, Enter to deal, Backspace to clear,
+  // Space for the same bet as last round (while a round ends, or while betting), or to skip the countdown once dealt in.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -75,6 +86,18 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
         if (i >= 0 && i < DENOMINATIONS.length) addChip(DENOMINATIONS[i]);
         else if (k === 'backspace') send({ t: 'bet', amount: 0 });
         else if (k === 'enter' && me.bet >= rules.minBet && !target.closest('button')) send({ t: 'ready', ready: true });
+        else if (k === ' ' && sameBet !== null && !target.closest('button')) {
+          e.preventDefault();
+          dealSame();
+        }
+      } else if (settling && sameBet !== null && !target.closest('button')) {
+        if (k === ' ') {
+          e.preventDefault();
+          send({ t: 'rebet', on: true });
+        } else if (k === 'backspace') send({ t: 'rebet', on: false });
+      } else if (betting && me.ready && table.deadline && k === ' ' && !target.closest('button')) {
+        e.preventDefault();
+        send({ t: 'deal' });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -124,8 +147,13 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
           >
             Double bet
           </button>
+          {sameBet !== null && me.bet !== sameBet && (
+            <button class="btn ghost" onClick={dealSame} title={`Deal me in for ${money(sameBet)} (Space)`}>
+              Same bet {money(sameBet)}
+            </button>
+          )}
           <button class="btn primary" disabled={me.bet < rules.minBet} onClick={() => send({ t: 'ready', ready: true })}>
-            {me.bet < rules.minBet ? `Bet at least ${money(rules.minBet)}` : `Deal me in`}
+            {me.bet < rules.minBet ? `Bet at least ${money(rules.minBet)}` : me.bet === sameBet ? 'Same bet' : 'Deal me in'}
           </button>
         </div>
       </div>
@@ -150,9 +178,16 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
             'Dealing now.'
           )}
         </p>
-        <button class="btn ghost" onClick={() => send({ t: 'ready', ready: false })}>
-          Change bet
-        </button>
+        <div class="dock-buttons">
+          <button class="btn ghost" onClick={() => send({ t: 'ready', ready: false })}>
+            Change bet
+          </button>
+          {waiting.length > 0 && table.deadline && (
+            <button class="btn primary" onClick={() => send({ t: 'deal' })} title="Deal now (Space)">
+              Deal now <kbd>Space</kbd>
+            </button>
+          )}
+        </div>
       </div>
     );
   } else if (table.phase === 'insurance' && inRound && !me.insuranceDecided) {
@@ -240,7 +275,8 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
           );
         note = (
           <>
-            {note} Next round in <Countdown deadline={table.deadline} skew={skew} />s.
+            {note} Next round in <Countdown deadline={table.deadline} skew={skew} />s
+            {me.rebet && sameBet !== null ? <>, and you're in for {money(sameBet)}.</> : '.'}
           </>
         );
         break;
@@ -250,6 +286,26 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
     body = (
       <div class="dock-row">
         <p class="dock-note">{note}</p>
+        {settling && sameBet !== null && (
+          <div class="dock-buttons" role="group" aria-label="Next round">
+            <button
+              class={`btn ${me.rebet ? 'primary' : 'ghost'}`}
+              aria-pressed={me.rebet}
+              onClick={() => send({ t: 'rebet', on: true })}
+              title={`Deal me in again for ${money(sameBet)} (Space)`}
+            >
+              Same bet {money(sameBet)} <kbd>Space</kbd>
+            </button>
+            <button
+              class="btn ghost"
+              aria-pressed={!me.rebet}
+              onClick={() => send({ t: 'rebet', on: false })}
+              title="Pick a new bet when betting opens (Backspace)"
+            >
+              Change bet
+            </button>
+          </div>
+        )}
       </div>
     );
   }

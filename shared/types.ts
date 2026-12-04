@@ -58,6 +58,10 @@ export interface PlayerView {
   hands: HandView[];
   /** Net result of the player's last round, shown until the next deal. */
   lastNet: number | null;
+  /** The opening bet of the last round the player was dealt into, for "Same bet". */
+  lastBet: number | null;
+  /** Chose "Same bet" while the last round settled: dealt in again automatically when betting opens. */
+  rebet: boolean;
   /** Bankroll after each settled round, oldest first. */
   history: number[];
   stats: PlayerStats;
@@ -116,6 +120,8 @@ export type ClientMessage =
   | { t: 'ready'; ready: boolean }
   | { t: 'action'; action: Action }
   | { t: 'insurance'; take: boolean }
+  | { t: 'deal' }
+  | { t: 'rebet'; on: boolean }
   | { t: 'rebuy' }
   | { t: 'leave' };
 

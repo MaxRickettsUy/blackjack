@@ -189,6 +189,12 @@ wss.on('connection', (ws) => {
         case 'insurance':
           room.insurance(token, Boolean(msg.take));
           break;
+        case 'deal':
+          room.dealNow(token);
+          break;
+        case 'rebet':
+          room.setRebet(token, Boolean(msg.on));
+          break;
         case 'rebuy':
           room.rebuy(token);
           break;

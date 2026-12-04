@@ -236,7 +236,8 @@ export function staked(p: PlayerView) {
 }
 
 export function showNet(p: PlayerView, table: TableView) {
-  return p.lastNet !== null && (table.phase === 'settling' || table.phase === 'betting');
+  // Only while the round's cards are still on the felt; once betting opens the hands are gone.
+  return p.lastNet !== null && table.phase === 'settling';
 }
 
 function Seat({ p, pos, table, mine, skew }: { p: PlayerView; pos: Pt; table: TableView; mine: boolean; skew: number }) {

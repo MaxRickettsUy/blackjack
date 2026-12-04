@@ -1,4 +1,4 @@
-/* Hole Card: a claret baize table under a warm lamp, walnut rail, brass fittings, ivory cards. */
+/* Hole Card: a green baize table under a warm lamp, walnut rail, brass fittings, ivory cards, white type. */
 
 :root {
   color-scheme: dark;
@@ -8,9 +8,9 @@
   --leather: #2a1812;
   --leather-lo: #1b0f0b;
 
-  --felt: #5c1b25;
-  --felt-hi: #7b2834;
-  --felt-lo: #370e16;
+  --felt: #1d5e3a;
+  --felt-hi: #2a7a4c;
+  --felt-lo: #0f3a22;
 
   --brass: #c9a45c;
   --brass-hi: #e6cc90;
@@ -22,12 +22,12 @@
   --pip-red: #a8262b;
   --back: #1f2b45;
 
-  --text: #f1e8d5;
-  --muted: rgb(241 232 213 / 0.62);
-  --faint: rgb(241 232 213 / 0.38);
+  --text: #ffffff;
+  --muted: rgb(255 255 255 / 0.68);
+  --faint: rgb(255 255 255 / 0.42);
   --hair: rgb(201 164 92 / 0.22);
 
-  --up: #9fd1a3;
+  --up: #8ff0a4;
   --down: #f0998a;
 
   --serif: 'Bodoni Moda Variable', 'Didot', 'Bodoni 72', Georgia, serif;
@@ -77,7 +77,7 @@ input {
   letter-spacing: -0.015em;
   line-height: 0.95;
   margin: 0;
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .wordmark.small {
@@ -125,11 +125,11 @@ input {
 
 .btn.ghost {
   background: rgb(255 255 255 / 0.03);
-  border-color: rgb(241 232 213 / 0.22);
+  border-color: rgb(255 255 255 / 0.22);
 }
 
 .btn.ghost:hover:not(:disabled) {
-  border-color: rgb(241 232 213 / 0.45);
+  border-color: rgb(255 255 255 / 0.45);
   background: rgb(255 255 255 / 0.06);
 }
 
@@ -250,7 +250,7 @@ input {
   height: 52px;
   padding: 0 16px;
   border-radius: 10px;
-  border: 1px solid rgb(241 232 213 / 0.2);
+  border: 1px solid rgb(255 255 255 / 0.2);
   background: rgb(0 0 0 / 0.25);
   font-size: 17px;
   transition: border-color 0.15s;
@@ -446,7 +446,7 @@ input {
 .felt-print {
   font-family: var(--serif);
   font-style: italic;
-  fill: var(--brass);
+  fill: var(--text);
 }
 
 .felt-print-a {
@@ -487,7 +487,7 @@ input {
   font-style: italic;
   font-size: 26px;
   font-variation-settings: 'opsz' 36;
-  color: rgb(245 237 220 / 0.9);
+  color: rgb(255 255 255 / 0.9);
   text-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
   white-space: nowrap;
 }
@@ -599,7 +599,7 @@ input {
   justify-content: center;
   padding-bottom: 12px;
   border-radius: 6px;
-  border: 1px solid rgb(245 237 220 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.12);
   background: rgb(255 255 255 / 0.03);
 }
 
@@ -635,7 +635,7 @@ input {
   border-radius: 13px;
   background: rgb(18 8 6 / 0.72);
   border: 1px solid rgb(201 164 92 / 0.35);
-  color: var(--ivory);
+  color: var(--text);
   font-weight: 600;
   font-size: 14px;
   white-space: nowrap;
@@ -657,7 +657,7 @@ input {
   font-weight: 500;
   font-size: 12.5px;
   padding-left: 8px;
-  border-left: 1px solid rgb(241 232 213 / 0.25);
+  border-left: 1px solid rgb(255 255 255 / 0.25);
   color: var(--muted);
 }
 
@@ -710,7 +710,7 @@ input {
   transform: translateX(-50%);
   font-size: 12px;
   font-weight: 700;
-  color: var(--ivory);
+  color: var(--text);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
   white-space: nowrap;
 }
@@ -726,7 +726,7 @@ input {
   padding: 2px 7px;
   border-radius: 6px;
   background: rgb(31 43 69 / 0.85);
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .hands {
@@ -798,7 +798,7 @@ input {
 }
 
 .net-badge.even {
-  color: var(--ivory);
+  color: var(--text);
 }
 
 .plate {
@@ -1331,7 +1331,7 @@ input {
 }
 
 .hint-toggle {
-  border: 1px solid rgb(241 232 213 / 0.18);
+  border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: 999px;
   background: none;
   padding: 3px 10px;
@@ -1645,9 +1645,20 @@ input {
   color: var(--faint);
 }
 
+/* The log takes the space left in the sidebar and scrolls inside it,
+   so a long history never runs over the Leave button below. */
 .log-panel {
   flex: 1;
   min-height: 120px;
+  display: flex;
+  flex-direction: column;
+}
+
+.log-panel .log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .log {
@@ -1693,14 +1704,9 @@ input {
   background: var(--down) !important;
 }
 
-.rules-note {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--faint);
-}
-
 .leave {
   align-self: flex-start;
+  flex-shrink: 0;
 }
 
 /* ─── Compact table (phones) ──────────────────────────────────────────────
@@ -1797,7 +1803,7 @@ input {
   font-size: 18px;
   font-variation-settings: 'opsz' 24;
   white-space: nowrap;
-  color: rgb(245 237 220 / 0.92);
+  color: rgb(255 255 255 / 0.92);
   text-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
 }
 
@@ -2056,7 +2062,7 @@ input {
 .c-me-state {
   color: var(--muted);
   padding-left: 10px;
-  border-left: 1px solid rgb(241 232 213 / 0.18);
+  border-left: 1px solid rgb(255 255 255 / 0.18);
 }
 
 /* Phone-width chrome around the compact table. */
@@ -2110,18 +2116,21 @@ input {
   .dock-buttons.actions {
     display: flex;
   }
+  /* Each button starts at its label's width and the spare room is shared out,
+     so a long label like "Surrender" still fits when all five are showing. */
   .actions .btn,
   .actions .act-hit,
   .actions .act-stand {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     height: 50px;
-    padding: 0 4px;
+    padding: 0 6px;
     font-size: 15px;
+    white-space: nowrap;
   }
   .actions .act-hit,
   .actions .act-stand {
-    flex: 1.25;
+    flex-grow: 1.6;
     font-size: 16px;
   }
 }
@@ -2129,6 +2138,16 @@ input {
 @media (max-width: 400px) {
   .topbar-label {
     display: none;
+  }
+}
+
+/* The smallest phones (320px) need a touch less type for all five actions. */
+@media (max-width: 360px) {
+  .actions .btn,
+  .actions .act-hit,
+  .actions .act-stand {
+    padding: 0 4px;
+    font-size: 14px;
   }
 }
 

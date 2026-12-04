@@ -715,6 +715,58 @@ input {
   position: absolute;
 }
 
+/* Your actions on the wide table, in a crescent under your cards. The anchor is the centre of
+   the first card (cards sit 100px above the seat and are 118px tall); each slot is placed on an
+   ellipse around it from JS. The whole crescent grows back toward full size when the table is
+   scaled down, so the buttons stay easy to hit. */
+.seat-crescent {
+  position: absolute;
+  left: 0;
+  top: -159px;
+  width: 0;
+  height: 0;
+  z-index: 40;
+  transform: scale(min(1.25, max(1, calc(0.75 / var(--s, 1)))));
+  transform-origin: 0 0;
+}
+
+.crescent-slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: left 0.35s var(--ease-out), top 0.35s var(--ease-out);
+  animation: fade-in 0.2s ease both;
+}
+
+.crescent-slot .btn {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.7);
+}
+
+.crescent-slot .btn.ghost {
+  background: rgb(18 8 6 / 0.82);
+}
+
+.crescent-slot .btn kbd {
+  display: none;
+}
+
+/* With the crescent at your seat, the dock keeps the hint line but not the buttons. */
+.table-col:has(.seat-crescent) .dock .dock-buttons.actions {
+  display: none;
+}
+
+/* On the wide table the hand's total sits above its cards, clear of the crescent. */
+.seat .hand {
+  gap: 16px;
+}
+
+.seat .hand .total-pill {
+  order: -1;
+}
+
 .seat-open {
   transform: translate(-50%, -50%);
   font-family: var(--serif);
@@ -765,7 +817,7 @@ input {
 .hands {
   position: absolute;
   left: 0;
-  bottom: 52px;
+  bottom: 100px; /* leaves room under the cards for the action crescent */
 }
 
 .hand-slot {
@@ -810,7 +862,7 @@ input {
 .net-badge {
   position: absolute;
   left: 0;
-  bottom: 228px;
+  bottom: 270px;
   transform: translateX(-50%);
   font-family: var(--serif);
   font-weight: 700;

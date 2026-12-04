@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { ClientMessage, HandView, PlayerView, TableView } from '../../shared/types.ts';
+import type { Action, ClientMessage, HandView, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { PlayingCard } from './Card.tsx';
 import { ChipStack } from './Chip.tsx';
 import { CompactTable } from './CompactTable.tsx';
 import { Countdown } from './Countdown.tsx';
+import { ActionButtons } from './Dock.tsx';
 
 type Pt = [number, number];
 
@@ -16,6 +17,8 @@ const DEALER: Pt = [600, 92];
 const SHOE: Pt = [1040, 70];
 const DISCARD: Pt = [160, 70];
 const MESSAGE: Pt = [600, 248];
+/** Once the dealer has cards, the message moves up between the chip tray (ends at 46) and the cards (start at 92). */
+const DEALER_MESSAGE: Pt = [600, 69];
 const ARCS = ['M 300 268 Q 600 404 900 268', 'M 372 322 Q 600 430 828 322'];
 /** Betting circle centres, indexed by seat. Seat 0 is first base, on the dealer's left. */
 const SEATS: Pt[] = [
@@ -70,12 +73,15 @@ export function Table(props: TableProps) {
   );
 }
 
-function WideTable({ table, me, skew, scale }: TableProps & { scale: number }) {
+function WideTable({ table, me, skew, send, scale }: TableProps & { scale: number }) {
   const bySeat = new Map(table.players.map((p) => [p.seat!, p]));
   const discards = table.shoe.total - table.shoe.remaining;
 
   return (
-    <div class="stage" style={{ width: `${W}px`, height: `${H}px`, transform: `translate(-50%, -50%) scale(${scale})` }}>
+    <div
+      class="stage"
+      style={{ width: `${W}px`, height: `${H}px`, transform: `translate(-50%, -50%) scale(${scale})`, '--s': scale }}
+    >
       <svg class="table-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <defs>
           <radialGradient id="felt" cx="50%" cy="38%" r="70%">
@@ -140,14 +146,14 @@ function WideTable({ table, me, skew, scale }: TableProps & { scale: number }) {
       <div class="dealer" style={at(DEALER)}>
         <DealerHand table={table} />
       </div>
-      <div class="felt-message" style={at(MESSAGE)}>
+      <div class="felt-message" style={at(table.dealer.cards.length ? DEALER_MESSAGE : MESSAGE)}>
         <Message table={table} skew={skew} />
       </div>
 
       {SEATS.map((pos, seat) => {
         const p = bySeat.get(seat);
         return p ? (
-          <Seat key={p.id} p={p} pos={pos} table={table} mine={p.id === me} skew={skew} />
+          <Seat key={p.id} p={p} pos={pos} table={table} mine={p.id === me} skew={skew} send={send} />
         ) : (
           <div key={`open-${seat}`} class="seat-open" style={at(pos)}>
             Open seat
@@ -241,7 +247,21 @@ export function showNet(p: PlayerView, table: TableView) {
   return p.lastNet !== null && table.phase === 'settling';
 }
 
-function Seat({ p, pos, table, mine, skew }: { p: PlayerView; pos: Pt; table: TableView; mine: boolean; skew: number }) {
+function Seat({
+  p,
+  pos,
+  table,
+  mine,
+  skew,
+  send,
+}: {
+  p: PlayerView;
+  pos: Pt;
+  table: TableView;
+  mine: boolean;
+  skew: number;
+  send: TableProps['send'];
+}) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = staked(p);
   const many = p.hands.length > 1;
@@ -264,7 +284,9 @@ function Seat({ p, pos, table, mine, skew }: { p: PlayerView; pos: Pt; table: Ta
         ))}
       </div>
 
-      {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} />}
+      {mine && turn && <SeatCrescent p={p} table={table} send={send} handGap={handGap} />}
+
+      {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} style={{ bottom: `${netBadgeBottom(p)}px` }} />}
 
       <div class="plate">
         <span class={`plate-dot${p.connected ? '' : ' away'}${p.ready ? ' ready' : ''}`} />
@@ -280,8 +302,79 @@ function Seat({ p, pos, table, mine, skew }: { p: PlayerView; pos: Pt; table: Ta
   );
 }
 
-export function NetBadge({ net }: { net: number }) {
-  return <div class={`net-badge ${net > 0 ? 'up' : net < 0 ? 'down' : 'even'}`}>{net === 0 ? 'Push' : money(net, { sign: true })}</div>;
+/** Card size of a hand at a seat on the wide table, matching Hand's defaults. */
+const SEAT_CW = 84;
+const SEAT_DX = 22;
+
+/**
+ * Your action buttons on the wide table, in a crescent that cradles your cards from below: hit at
+ * the left tip, stand at the right, the rarer moves along the curve. The buttons sit on an ellipse
+ * centred on the first card, its width taken from the actual spread of your hands so they step
+ * outward as cards land or hands split.
+ */
+const CRESCENT_LABEL: Record<Action, string> = { hit: 'Hit', stand: 'Stand', double: 'Double', split: 'Split', surrender: 'Surrender' };
+const SLOT_H = 34 + 6; // button height plus breathing room
+/** A generous estimate of a crescent button's width: 14px semibold text plus padding. */
+const slotW = (a: Action) => CRESCENT_LABEL[a].length * 8.5 + 26 + 6;
+
+/**
+ * Points on an ellipse under the cards, one per button. Angles are spaced by button width, so a
+ * long label like Surrender gets more room than Split, and the ellipse grows until no two
+ * buttons' boxes touch.
+ */
+function crescent(actions: Action[], rx0: number, ry0: number) {
+  const sweep = (80 * Math.PI) / 180; // either side of straight down
+  const w = actions.map(slotW);
+  const gaps = w.slice(1).map((wi, i) => (w[i] + wi) / 2);
+  const total = gaps.reduce((s, g) => s + g, 0);
+  const angles = [-sweep];
+  for (const g of gaps) angles.push(angles[angles.length - 1] + (2 * sweep * g) / total);
+  for (let grow = 0; ; grow += 6) {
+    const rx = rx0 + grow;
+    const ry = ry0 + grow * 0.5;
+    const pts = angles.map((t) => ({ x: rx * Math.sin(t), y: ry * Math.cos(t) }));
+    const clear = pts.every((p, i) =>
+      pts.every((q, j) => j <= i || Math.abs(p.x - q.x) >= (w[i] + w[j]) / 2 || Math.abs(p.y - q.y) >= SLOT_H),
+    );
+    if (clear || grow > 120) return pts;
+  }
+}
+
+function SeatCrescent({ p, table, send, handGap }: { p: PlayerView; table: TableView; send: TableProps['send']; handGap: number }) {
+  const turn = table.turn!;
+  const actions: Action[] = ['hit', 'double', 'split', ...(turn.options.surrender ? (['surrender'] as const) : []), 'stand'];
+  const n = p.hands.length;
+  const width = (h: HandView) => SEAT_CW + Math.max(0, h.cards.length - 1) * SEAT_DX;
+  const x = (i: number) => (i - (n - 1) / 2) * handGap;
+  const halfSpan = Math.max(-(x(0) - width(p.hands[0]) / 2), x(n - 1) + width(p.hands[n - 1]) / 2);
+  const spots = crescent(actions, halfSpan + 52, 104);
+  return (
+    <div class="seat-crescent">
+      {actions.map((a, i) => (
+        <div key={a} class="crescent-slot" style={{ left: `${spots[i].x}px`, top: `${spots[i].y}px` }}>
+          <ActionButtons table={table} me={p} send={send} only={[a]} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Height above the seat for the win/loss amount: clear of the tallest hand's total badge. Hands sit
+ * 100px up, cards are 118px tall plus 16px for each card fanned above the first, then a 16px gap
+ * and the 26px badge (taller when it carries a result like "Win").
+ */
+function netBadgeBottom(p: PlayerView) {
+  const most = Math.max(1, ...p.hands.map((h) => h.cards.length));
+  return 100 + SEAT_CW * 1.405 + (most - 1) * 16 + 16 + 26 + 12;
+}
+
+export function NetBadge({ net, style }: { net: number; style?: Record<string, string> }) {
+  return (
+    <div class={`net-badge ${net > 0 ? 'up' : net < 0 ? 'down' : 'even'}`} style={style}>
+      {net === 0 ? 'Push' : money(net, { sign: true })}
+    </div>
+  );
 }
 
 const OUTCOME: Record<string, string> = {

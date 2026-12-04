@@ -363,6 +363,39 @@ input {
   font-variation-settings: 'opsz' 24;
 }
 
+.sound-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgb(201 164 92 / 0.3);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sound-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sound-speaker {
+  fill: currentColor;
+}
+
+.sound-waves {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.sound-btn.muted {
+  color: var(--faint);
+}
+
 .table-btn {
   display: flex;
   flex-direction: column;

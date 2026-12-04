@@ -12,6 +12,7 @@ import { Sidebar } from './components/Sidebar.tsx';
 import { Table } from './components/Table.tsx';
 import { money } from './format.ts';
 import { savedName, useConnection } from './net.ts';
+import { useMuted, useTableSounds } from './sound.ts';
 
 const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -55,6 +56,9 @@ function App() {
     document.title = conn.table ? `Table ${conn.table.code}${me ? ` (${money(me.bankroll)})` : ''}` : 'Hole Card';
   }, [conn.table, conn.playerId]);
 
+  const [muted, toggleMute] = useMuted();
+  useTableSounds(joined ? conn.table : null);
+
   if (!joined) {
     return (
       <Lobby
@@ -81,6 +85,22 @@ function App() {
             <span class="topbar-value">{money(me.bankroll)}</span>
           </span>
         )}
+        <button
+          class={`sound-btn${muted ? ' muted' : ''}`}
+          onClick={toggleMute}
+          aria-pressed={!muted}
+          aria-label={muted ? 'Turn card sounds on' : 'Turn card sounds off'}
+          title={muted ? 'Sound off' : 'Sound on'}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="sound-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+            {muted ? (
+              <path class="sound-waves" d="M16 9.5l5 5M21 9.5l-5 5" />
+            ) : (
+              <path class="sound-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+            )}
+          </svg>
+        </button>
         <button class="table-btn" onClick={() => setSheet(true)} aria-expanded={sheet}>
           <span class="table-btn-code">{table.code}</span>
           <span class="table-btn-count">

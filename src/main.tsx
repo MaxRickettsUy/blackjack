@@ -11,7 +11,7 @@ import { Lobby } from './components/Lobby.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { Table } from './components/Table.tsx';
 import { money } from './format.ts';
-import { savedName, useConnection } from './net.ts';
+import { lastTable, savedName, useConnection } from './net.ts';
 import { useMuted, useTableSounds } from './sound.ts';
 
 const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
@@ -29,10 +29,12 @@ function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [sheet]);
 
-  // Returning to an invite link with a saved name sits you straight back down.
+  // Returning to an invite link, or to the app at all, with a saved name sits you straight back
+  // down at your table, with the bankroll you had there.
   useEffect(() => {
     const name = savedName();
-    if (code && name) conn.join(name, code);
+    const back = code ?? lastTable();
+    if (back && name) conn.join(name, back);
     const onPop = () => setCode(codeFromPath());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);

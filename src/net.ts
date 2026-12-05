@@ -5,6 +5,8 @@ import type { ClientMessage, ServerMessage, TableView } from '../shared/types.ts
 // stranger to the server, losing their seat and bankroll.
 const TOKEN_KEY = 'holecard.token';
 const NAME_KEY = 'holecard.name';
+/** The table you were last at, so opening the app again takes you back to your bankroll there. */
+const TABLE_KEY = 'holecard.table';
 
 function store(key: string, value?: string): string | null {
   try {
@@ -27,7 +29,16 @@ function token(): string {
   return t;
 }
 
+function forget(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* nothing stored, nothing to forget */
+  }
+}
+
 export const savedName = () => store(NAME_KEY) ?? '';
+export const lastTable = () => store(TABLE_KEY);
 
 export type Status = 'idle' | 'connecting' | 'open' | 'reconnecting';
 
@@ -75,6 +86,7 @@ export function useConnection(): Connection {
           setStatus('open');
           setPlayerId(msg.playerId);
           if (wanted.current) wanted.current.code = msg.code;
+          store(TABLE_KEY, msg.code);
           if (location.pathname !== `/t/${msg.code}`) history.replaceState(null, '', `/t/${msg.code}`);
           break;
         case 'state':
@@ -84,6 +96,8 @@ export function useConnection(): Connection {
         case 'error':
           setError({ message: msg.message, at: Date.now() });
           if (msg.fatal) {
+            // The table is gone (or never existed): stop sending you back to it.
+            if (wanted.current?.code && wanted.current.code === lastTable()) forget(TABLE_KEY);
             wanted.current = null;
             setStatus('idle');
             setTable(null);
@@ -143,6 +157,7 @@ export function useConnection(): Connection {
 
   const leave = useCallback(() => {
     send({ t: 'leave' });
+    forget(TABLE_KEY); // you chose to go, so the lobby is where you return
     wanted.current = null;
     const sock = ws.current;
     ws.current = null;

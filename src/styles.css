@@ -937,6 +937,21 @@ input {
   box-shadow: inset 0 0 0 1.5px var(--faint);
 }
 
+.npc-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 15px;
+  vertical-align: 1px;
+  color: var(--muted);
+  border: 1px solid rgb(255 255 255 / 0.25);
+}
+
 .plate-name {
   font-weight: 600;
   font-size: 14.5px;

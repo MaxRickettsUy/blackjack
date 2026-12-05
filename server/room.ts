@@ -15,6 +15,7 @@ import type {
   TableView,
 } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
+import { type Npc, busyness, newNpc, npcBet, npcPlay, npcTakesInsurance, npcTarget, npcThinkMs, validTimeZone } from './npc.ts';
 import type { Wallet, Wallets } from './wallets.ts';
 
 export const RULES: Rules = {
@@ -74,6 +75,8 @@ export interface Player {
   rebet: boolean;
   /** Ran out of time on a hand this round, so probably not at the screen. */
   timedOut: boolean;
+  /** Set for house NPCs, who play on the server and give up their seat to people. */
+  npc: Npc | null;
 }
 
 /** What survives a server restart: who sat where. Their money is saved in their wallet. */
@@ -111,6 +114,9 @@ export class Room {
   private timer: NodeJS.Timeout | null = null;
   private busy = false;
   private insuranceDone: (() => void) | null = null;
+  private npcTimer: NodeJS.Timeout | null = null;
+  /** The players' time zone, which sets how busy the table gets with NPCs. */
+  private tz: string | null = null;
   private log: LogEntry[] = [];
   private logSeq = 0;
 
@@ -122,7 +128,8 @@ export class Room {
 
   // ─── Seating ───────────────────────────────────────────────────────────
 
-  join(token: string, name: string): Player {
+  join(token: string, name: string, tz?: unknown): Player {
+    if (validTimeZone(tz)) this.tz = tz;
     const existing = this.players.get(token);
     let seat = existing?.seat ?? null;
     let bump: Player | undefined;
@@ -130,8 +137,10 @@ export class Room {
       const taken = new Set([...this.players.values()].map((q) => q.seat));
       let free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
       if (free.length === 0) {
-        // Give a seat held by someone who has gone away to the newcomer. Their bankroll is kept.
-        bump = [...this.players.values()].find((q) => q.seat !== null && q.sockets === 0 && !q.inRound);
+        // An NPC gives up their seat first; failing that, someone who has gone away does (their
+        // bankroll is kept).
+        const idle = [...this.players.values()].filter((q) => q.seat !== null && q.sockets === 0 && !q.inRound);
+        bump = idle.find((q) => q.npc) ?? idle.find((q) => !q.npc);
         if (bump) free = [bump.seat!];
       }
       if (free.length === 0) throw new GameError('This table is full. Every seat is taken.');
@@ -142,7 +151,8 @@ export class Room {
 
     // Only someone who actually gets a seat opens a wallet (this can refuse if the server is full).
     const wallet = existing?.wallet ?? this.wallets.get(token);
-    if (bump) {
+    if (bump?.npc) this.npcLeaves(bump, 'gave up their seat');
+    else if (bump) {
       bump.seat = null;
       bump.ready = false;
     }
@@ -164,6 +174,7 @@ export class Room {
       lastBet: null,
       rebet: false,
       timedOut: false,
+      npc: null,
     };
     p.name = name;
     p.leaving = false;
@@ -173,6 +184,11 @@ export class Room {
       this.players.set(token, p);
       this.forgetDeparted();
       this.addLog(`${name} sat down`, 'info');
+      if (this.phase === 'betting') {
+        // The first person at a quiet table finds the regulars already there.
+        this.manageNpcs(!this.seatedPlayers().some((q) => q.npc));
+        this.npcBets();
+      }
     }
     this.touch();
     return p;
@@ -224,7 +240,10 @@ export class Room {
       p.seat = null;
       p.ready = false;
       p.bet = 0;
-      if (this.phase === 'betting') this.maybeStart();
+      if (this.phase === 'betting') {
+        this.manageNpcs();
+        this.maybeStart();
+      }
     }
     this.emit();
   }
@@ -297,7 +316,8 @@ export class Room {
     const seated = this.seatedPlayers();
     const ready = seated.filter((p) => p.ready);
     const waiting = seated.filter((p) => !p.ready && p.sockets > 0);
-    if (ready.length === 0) {
+    // NPCs bet as soon as betting opens, but a round only starts for a person.
+    if (!ready.some((p) => !p.npc)) {
       this.clearTimer();
       return;
     }
@@ -363,6 +383,9 @@ export class Room {
     if (up.rank === 'A') {
       this.phase = 'insurance';
       for (const p of players) p.insurance = null;
+      for (const p of players) {
+        if (p.npc) this.decideInsurance(p, npcTakesInsurance(p.npc) && p.wallet.bankroll >= p.hands[0].bet / 2);
+      }
       const done = new Promise<void>((resolve) => (this.insuranceDone = resolve));
       this.busy = false;
       this.setDeadline(TIMING.insurance, () => this.closeInsurance());
@@ -464,6 +487,7 @@ export class Room {
         }
         this.setDeadline(p.sockets > 0 ? TIMING.turn : TIMING.turnAway, () => this.autoStand());
         this.emit();
+        if (p.npc) this.npcTurn(p);
         return;
       }
     }
@@ -565,8 +589,9 @@ export class Room {
         // Clear busy before emitting, or clients get an all-false options set
         // and the action buttons stay disabled until the turn times out.
         this.busy = false;
-        this.setDeadline(TIMING.turn, () => this.autoStand());
+        this.setDeadline(p.npc ? TIMING.turnAway : TIMING.turn, () => this.autoStand());
         this.emit();
+        if (p.npc) this.npcTurn(p);
         return;
       }
       await sleep(TIMING.deal);
@@ -636,6 +661,7 @@ export class Room {
       }
       p.lastNet = net;
       p.wallet.lastSeen = Date.now();
+      if (p.npc) p.npc.staying--;
       // Go again at the same stake unless they choose to change it, or seem to have walked away.
       p.rebet = p.sockets > 0 && !p.leaving && !p.timedOut && this.canRebet(p);
       p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);
@@ -676,8 +702,113 @@ export class Room {
       }
       p.rebet = false;
     }
+    this.manageNpcs();
+    this.npcBets();
     this.maybeStart();
     this.emit();
+  }
+
+  // ─── NPCs ──────────────────────────────────────────────────────────────
+
+  /**
+   * Between rounds, NPCs drift in and out: a random head count that runs higher at night and on
+   * weekends, at most one arrival or departure a round (except for the first person to sit down),
+   * and always one seat left open so a person can join. With no people seated, they all go.
+   */
+  private manageNpcs(arriving = false) {
+    const seated = this.seatedPlayers();
+    const people = seated.filter((p) => !p.npc);
+    const npcs = seated.filter((p) => p.npc);
+    let movable = npcs.filter((p) => !p.inRound);
+    if (people.length === 0) {
+      for (const p of movable) this.players.delete(p.token);
+      return;
+    }
+    let count = npcs.length;
+    const room = Math.max(0, RULES.seats - people.length - 1);
+    const go = (p: Player, why: string) => {
+      this.npcLeaves(p, why);
+      movable = movable.filter((q) => q !== p);
+      count--;
+    };
+    while (count > room && movable.length) go(movable[movable.length - 1], 'left to make room');
+    for (const p of [...movable]) if (p.npc!.staying <= 0) go(p, Math.random() < 0.5 ? 'cashed out' : 'left the table');
+    const target = npcTarget(room, busyness(this.tz));
+    if (arriving) while (count < target && this.addNpc()) count++;
+    else if (count < target && Math.random() < 0.5) this.addNpc();
+    else if (count > target && movable.length && Math.random() < 0.35) go(movable[Math.floor(Math.random() * movable.length)], 'left the table');
+  }
+
+  private addNpc() {
+    const taken = new Set(this.seatedPlayers().map((p) => p.seat));
+    const free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
+    if (free.length === 0) return false;
+    const { name, npc } = newNpc(new Set([...this.players.values()].map((p) => p.name)));
+    const token = `npc:${id()}`;
+    this.players.set(token, {
+      token,
+      id: id(),
+      name,
+      seat: free[Math.floor(Math.random() * free.length)],
+      // NPC money lives with the NPC, apart from people's wallets, and isn't saved.
+      wallet: {
+        token,
+        bankroll: RULES.startingBankroll,
+        history: [RULES.startingBankroll],
+        stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 },
+        lastSeen: Date.now(),
+      },
+      sockets: 0,
+      bet: 0,
+      ready: false,
+      insurance: null,
+      insuranceDecided: false,
+      hands: [],
+      inRound: false,
+      leaving: false,
+      lastNet: null,
+      lastBet: null,
+      rebet: false,
+      timedOut: false,
+      npc,
+    });
+    this.addLog(`${name} sat down`, 'info');
+    return true;
+  }
+
+  private npcLeaves(p: Player, why: string) {
+    this.players.delete(p.token);
+    this.addLog(`${p.name} ${why}`, 'info');
+  }
+
+  /** Every seated NPC places a bet for the coming round (or sits it out), buying in again if low. */
+  private npcBets() {
+    if (this.phase !== 'betting') return;
+    for (const p of this.seatedPlayers()) {
+      if (!p.npc || p.ready) continue;
+      if (p.wallet.bankroll < p.npc.unit) {
+        p.wallet.bankroll += RULES.startingBankroll;
+        p.wallet.stats.rebuys++;
+        p.wallet.history.push(p.wallet.bankroll);
+        this.addLog(`${p.name} bought more chips`, 'info');
+      }
+      p.bet = npcBet(p.npc, p.wallet.bankroll, p.lastNet, RULES.minBet, RULES.maxBet);
+      p.ready = p.bet >= RULES.minBet;
+    }
+  }
+
+  /** An NPC's turn: a moment's thought, then a move in keeping with their personality. */
+  private npcTurn(p: Player) {
+    if (this.npcTimer) clearTimeout(this.npcTimer);
+    const at = this.turn!;
+    this.npcTimer = setTimeout(() => {
+      this.npcTimer = null;
+      const now = this.turn;
+      if (this.phase !== 'playing' || this.busy || !now || now.token !== at.token || now.hand !== at.hand) return;
+      const hand = p.hands[now.hand];
+      const move = npcPlay(p.npc!, hand.cards, this.dealer[0], this.options(p, hand));
+      this.act(p.token, move).catch(() => this.autoStand());
+    }, npcThinkMs(p.npc!));
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────────
@@ -739,6 +870,7 @@ export class Room {
 
   destroy() {
     this.clearTimer();
+    if (this.npcTimer) clearTimeout(this.npcTimer);
   }
 
   // ─── Views ─────────────────────────────────────────────────────────────
@@ -786,7 +918,8 @@ export class Room {
       name: p.name,
       seat: p.seat,
       bankroll: p.wallet.bankroll,
-      connected: p.sockets > 0,
+      connected: !!p.npc || p.sockets > 0,
+      npc: !!p.npc,
       bet: p.bet,
       ready: p.ready,
       insurance: p.insurance,
@@ -821,7 +954,10 @@ export class Room {
     return {
       code: this.code,
       round: this.round,
-      players: [...this.players.values()].map((p) => ({ token: p.token, id: p.id, name: p.name, seat: p.seat, bet: p.bet })),
+      // NPCs aren't saved: new ones wander in when people come back.
+      players: [...this.players.values()]
+        .filter((p) => !p.npc)
+        .map((p) => ({ token: p.token, id: p.id, name: p.name, seat: p.seat, bet: p.bet })),
     };
   }
 
@@ -859,6 +995,7 @@ export class Room {
         lastBet: null,
         rebet: false,
         timedOut: false,
+        npc: null,
       });
     }
     return room;

@@ -356,7 +356,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         }
         let player;
         try {
-          player = target.join(msg.token, name);
+          player = target.join(msg.token, name, msg.tz);
         } catch (e) {
           // Don't leave behind a table nobody managed to sit at.
           if (target.players.size === 0) {

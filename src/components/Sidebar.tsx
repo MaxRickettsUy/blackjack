@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { NpcTag } from './Table.tsx';
 
 /**
  * On a phone the sidebar is a bottom sheet: drag it down to close it. The drag starts from the
@@ -110,6 +111,7 @@ function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; m
         <div class="pr-top">
           <span class="pr-name">
             {p.name}
+            {p.npc && <NpcTag />}
             {!p.connected && <span class="pr-away"> away</span>}
           </span>
           <span class="pr-bank">{money(p.bankroll)}</span>

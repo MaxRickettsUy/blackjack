@@ -3,7 +3,7 @@ import { money } from '../format.ts';
 import { ChipStack } from './Chip.tsx';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
-import { DealerHand, Hand, Message, NetBadge, seatState, showNet, staked, type TableProps } from './Table.tsx';
+import { DealerHand, Hand, Message, NetBadge, NpcTag, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
@@ -88,7 +88,10 @@ function MiniSeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: n
         {cards ? <Hand hand={hand} active={false} dim={false} cw={30} dx={11} dy={0} pill={false} /> : <span class="mini-empty" />}
       </div>
       <div class="mini-text">
-        <span class="mini-name">{p.name}</span>
+        <span class="mini-name">
+          {p.name}
+          {p.npc && <NpcTag />}
+        </span>
         <span class="mini-bank">{money(p.bankroll)}</span>
         <span class="mini-detail">{detail}</span>
       </div>

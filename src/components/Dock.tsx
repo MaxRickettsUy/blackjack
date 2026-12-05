@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Action, ClientMessage, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { useBetSounds } from '../sound.ts';
-import { advise } from '../strategy.ts';
+import { advise } from '../../shared/strategy.ts';
 import { Chip, DENOMINATIONS } from './Chip.tsx';
 import { Countdown } from './Countdown.tsx';
 
@@ -226,7 +226,7 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
       </div>
     );
   } else if (betting && me.ready) {
-    const waiting = table.players.filter((p) => p.connected && !p.ready);
+    const waiting = table.players.filter((p) => p.connected && !p.ready && !p.npc);
     body = (
       <div class="dock-row">
         <p class="dock-note">

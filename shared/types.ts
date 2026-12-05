@@ -56,6 +56,8 @@ export interface PlayerView {
   insurance: number | null;
   insuranceDecided: boolean;
   hands: HandView[];
+  /** A house NPC rather than a person. */
+  npc: boolean;
   /** Net result of the player's last round, shown until the next deal. */
   lastNet: number | null;
   /** The opening bet of the last round the player was dealt into, for "Same bet". */
@@ -115,7 +117,7 @@ export interface TableView {
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
 export type ClientMessage =
-  | { t: 'join'; code?: string; name: string; token: string }
+  | { t: 'join'; code?: string; name: string; token: string; /** IANA time zone, for NPC busyness. */ tz?: string }
   | { t: 'bet'; amount: number }
   | { t: 'ready'; ready: boolean }
   | { t: 'action'; action: Action }

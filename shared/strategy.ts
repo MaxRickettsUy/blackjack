@@ -1,6 +1,7 @@
-import type { ActionOptions, Card, HandView, PublicCard } from '../shared/types.ts';
+import type { ActionOptions, Card, PublicCard } from './types.ts';
 
 // Basic strategy for 6 decks, dealer stands on soft 17, double after split, late surrender.
+// Used for the hints in the browser and by the by-the-book NPCs on the server.
 
 type Move = 'H' | 'S' | 'D' | 'Ds' | 'P' | 'R';
 
@@ -51,7 +52,14 @@ function hard(total: number, d: number): Move {
 
 export type Advice = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
-export function advise(hand: HandView, dealerUp: PublicCard | undefined, can: ActionOptions): Advice | null {
+/** What basic strategy plays: anything with the hand's cards and value will do. */
+export interface StrategyHand {
+  cards: Card[];
+  total: number;
+  soft: boolean;
+}
+
+export function advise(hand: StrategyHand, dealerUp: PublicCard | undefined, can: ActionOptions): Advice | null {
   if (!dealerUp || 'hidden' in dealerUp) return null;
   const d = up(dealerUp);
   let move: Move | null = null;

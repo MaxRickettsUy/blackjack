@@ -76,7 +76,14 @@ export function useConnection(): Connection {
     sock.onopen = () => {
       const w = wanted.current;
       if (!w) return sock.close();
-      sock.send(JSON.stringify({ t: 'join', name: w.name, code: w.code, token: token() } satisfies ClientMessage));
+      // The time zone sets how busy the table gets with NPCs: more at night, fewer in the morning.
+      let tz: string | undefined;
+      try {
+        tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      } catch {
+        /* the server falls back to UTC */
+      }
+      sock.send(JSON.stringify({ t: 'join', name: w.name, code: w.code, token: token(), tz } satisfies ClientMessage));
     };
     sock.onmessage = (ev) => {
       const msg = JSON.parse(ev.data) as ServerMessage;

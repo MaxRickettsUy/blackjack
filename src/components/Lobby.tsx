@@ -50,7 +50,7 @@ export function Lobby({
         <p class="lede">
           {code
             ? `You've been invited to table ${code}. Pick a name and take a seat.`
-            : 'Blackjack for up to five friends, each playing from their own bankroll. Open a table and send the link.'}
+            : 'Blackjack for up to five friends. Open a table and send the link.'}
         </p>
 
         <form class="lobby-form" onSubmit={(e) => submit(e, code ?? undefined)}>
@@ -100,10 +100,6 @@ export function Lobby({
           </p>
         )}
 
-        <p class="lobby-rules">
-          Everyone starts with $1,000. Six decks, dealer stands on all 17s, blackjack pays 3 to 2. Your bankroll stays with you
-          between rounds and when you come back to the table.
-        </p>
         <a class="lobby-leaders" href="/leaderboard">
           See the leaderboard →
         </a>

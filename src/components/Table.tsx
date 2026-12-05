@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Action, ClientMessage, HandView, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { PlayingCard } from './Card.tsx';
-import { ChipStack } from './Chip.tsx';
+import { BankStacks, ChipStack } from './Chip.tsx';
+import { playChipRiffle } from '../sound.ts';
 import { CompactTable } from './CompactTable.tsx';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
@@ -280,6 +281,14 @@ function Seat({
 
   return (
     <div class={`seat${mine ? ' mine' : ''}${turn ? ' active' : ''}`} style={at(pos)}>
+      {/* Their bankroll in chips beside the circle; yours rattle when you tap them. */}
+      <div class="seat-bank">
+        <BankStacks
+          amount={p.bankroll}
+          label={mine ? `Your chips: ${money(p.bankroll)}` : `${p.name}'s chips: ${money(p.bankroll)}`}
+          onClick={mine ? playChipRiffle : undefined}
+        />
+      </div>
       <div class="seat-stake">
         <ChipStack amount={stake} />
         {stake > 0 && <span class="stake-amount">{money(stake)}</span>}

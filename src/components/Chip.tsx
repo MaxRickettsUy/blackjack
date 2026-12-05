@@ -40,3 +40,63 @@ export function ChipStack({ amount, size = 46 }: { amount: number; size?: number
     </div>
   );
 }
+
+/**
+ * How a dealer would hand over an amount: not all big chips, but a few of each, so $1,000 is a
+ * $500, four $100s, three $25s and five $5s. Each size keeps back enough to break the rest into
+ * smaller ones. Odd dollars (from 3:2 payouts) round down to the nearest $5.
+ */
+export function toCasinoChips(amount: number): Map<Denomination, number> {
+  const keepBack: Record<Denomination, number> = { 1000: 600, 500: 300, 100: 75, 25: 20, 5: 0 };
+  const out = new Map<Denomination, number>();
+  let left = Math.floor(amount);
+  for (const d of [...DENOMINATIONS].reverse()) {
+    const n = Math.max(0, Math.floor((left - keepBack[d]) / d));
+    if (n) out.set(d, n);
+    left -= n * d;
+  }
+  return out;
+}
+
+/**
+ * A bankroll as stacks of chips, one per size, largest on the left, each at most `max` high so a
+ * big bankroll doesn't tower over the table. With `onClick` it's a button (your own chips).
+ */
+export function BankStacks({
+  amount,
+  size = 22,
+  max = 10,
+  label,
+  onClick,
+}: {
+  amount: number;
+  size?: number;
+  max?: number;
+  label: string;
+  onClick?: () => void;
+}) {
+  const counts = toCasinoChips(amount);
+  if (counts.size === 0) return null;
+  const step = Math.max(2, Math.round(size / 7));
+  const stacks = [...counts].map(([d, count]) => {
+    const n = Math.min(count, max);
+    return (
+      <div key={d} class="stack" style={{ '--chip': `${size}px`, height: `${size + (n - 1) * step}px` }}>
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i} class={`chip chip-${d} in-stack`} style={{ bottom: `${i * step}px` }}>
+            <span class="chip-face">{LABEL[d]}</span>
+          </span>
+        ))}
+      </div>
+    );
+  });
+  return onClick ? (
+    <button type="button" class="bank mine" onClick={onClick} aria-label={label} title={label}>
+      {stacks}
+    </button>
+  ) : (
+    <div class="bank" role="img" aria-label={label}>
+      {stacks}
+    </div>
+  );
+}

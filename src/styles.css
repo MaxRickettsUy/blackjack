@@ -1252,6 +1252,44 @@ input {
   width: var(--chip);
 }
 
+/* A bankroll as stacks of chips (BankStacks). */
+.bank {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.bank.mine {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: transform 0.12s var(--ease-out);
+}
+
+.bank.mine:active {
+  transform: scale(0.94);
+}
+
+/* Wide table: to the right of the betting circle (radius 40), resting level with its lower edge. */
+.seat-bank {
+  position: absolute;
+  left: 50px;
+  top: 26px;
+  transform: translateY(-100%);
+}
+
+/* Phone: your chips sit bottom right in your seat, just above the row with your wager (and, on
+   your turn, Stand at its right end), clear of the centred cards. The row is 40px tall plus the
+   seat's 9px bottom padding and an 8px gap. */
+.c-bank {
+  position: absolute;
+  right: 10px;
+  bottom: 57px;
+  z-index: 2;
+}
+
 .chip.in-stack {
   position: absolute;
   left: 0;

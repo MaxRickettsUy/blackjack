@@ -184,6 +184,13 @@ export function playChip(delay = 0) {
   swish(t + 0.022, { from: 2900, q: 1.8, gain: 0.12, attack: 0.002, decay: 0.025 });
 }
 
+/** Fiddling with your own chips: the run of chips, at a slightly different speed each time. */
+export function playChipRiffle() {
+  if (!canPlay()) return;
+  if (clip('chips', { rate: 0.9 + Math.random() * 0.25, gain: 0.85 })) return;
+  for (let i = 0; i < 3; i++) playChip(i * 0.06);
+}
+
 /** Chips swept off the bet: a quick, fading rattle. */
 export function playChipsClear() {
   if (!canPlay()) return;

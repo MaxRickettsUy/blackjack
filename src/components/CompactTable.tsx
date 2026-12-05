@@ -1,6 +1,7 @@
 import type { PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
-import { ChipStack } from './Chip.tsx';
+import { BankStacks, ChipStack } from './Chip.tsx';
+import { playChipRiffle } from '../sound.ts';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
 import { NameIcon, Reactions } from './Emoji.tsx';
@@ -136,6 +137,10 @@ function MySeat({
   return (
     <section class={`c-me${turn ? ' active' : ''}`} aria-label="Your seat">
       {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} />}
+      {/* Your bankroll in chips, bottom right of your seat; tap them to hear them. */}
+      <div class="c-bank">
+        <BankStacks amount={p.bankroll} size={20} max={8} label={`Your chips: ${money(p.bankroll)}`} onClick={playChipRiffle} />
+      </div>
       <div class={`c-hands n${Math.min(n, 3)}`}>
         {n === 0 ? (
           <span class="c-hands-empty">{table.phase === 'betting' ? 'Your cards land here' : 'Sitting this round out'}</span>

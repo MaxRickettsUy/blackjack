@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { ClientMessage, ServerMessage, TableView } from '../shared/types.ts';
 
+// Storage keys keep the app's old name: changing them would make every returning player a
+// stranger to the server, losing their seat and bankroll.
 const TOKEN_KEY = 'holecard.token';
 const NAME_KEY = 'holecard.name';
 

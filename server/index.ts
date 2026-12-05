@@ -221,7 +221,7 @@ wss.on('connection', (ws) => {
 
 load();
 server.listen(PORT, HOST, () => {
-  console.log(`Hole Card is open${DEV ? ' (dev)' : ''}`);
+  console.log(`BLKJK is open${DEV ? ' (dev)' : ''}`);
   console.log(`  This computer: http://localhost:${PORT}`);
   if (HOST === '0.0.0.0' || HOST === '::') {
     for (const addrs of Object.values(networkInterfaces())) {

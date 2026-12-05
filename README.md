@@ -1,4 +1,4 @@
-# Hole Card
+# BLKJK
 
 Multiplayer blackjack in the browser. One person opens a table and shares the four-letter code or invite link. Up to five friends sit down, and each plays from their own running bankroll.
 

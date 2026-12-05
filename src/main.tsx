@@ -53,7 +53,7 @@ function App() {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    document.title = conn.table ? `Table ${conn.table.code}${me ? ` (${money(me.bankroll)})` : ''}` : 'Hole Card';
+    document.title = conn.table ? `Table ${conn.table.code}${me ? ` (${money(me.bankroll)})` : ''}` : 'BLKJK';
   }, [conn.table, conn.playerId]);
 
   const [muted, toggleMute] = useMuted();
@@ -77,7 +77,7 @@ function App() {
   return (
     <div class="app">
       <header class="topbar">
-        <span class="wordmark small">Hole Card</span>
+        <span class="wordmark small">BLKJK</span>
         {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
         {me && (
           <span class="topbar-bank">

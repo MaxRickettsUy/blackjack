@@ -1786,6 +1786,150 @@ input {
   font-size: 16px;
 }
 
+.panel-link,
+.lobby-leaders {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--brass-hi);
+  text-decoration: none;
+}
+
+.panel-link:hover,
+.lobby-leaders:hover {
+  text-decoration: underline;
+}
+
+.lobby-leaders {
+  margin-top: 18px;
+}
+
+/* ─── Leaderboard page ─────────────────────────────────────────────────── */
+
+.lb-page {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px 48px;
+}
+
+.lb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.lb-home {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.lb-head .btn {
+  text-decoration: none;
+}
+
+.lb-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 40px;
+  font-variation-settings: 'opsz' 72;
+  line-height: 1.1;
+}
+
+.lb-title {
+  margin-bottom: 20px;
+}
+
+.lb-note {
+  margin: 8px 0 20px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.18);
+}
+
+.lb-row.mine {
+  background: rgb(201 164 92 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(201 164 92 / 0.35);
+}
+
+.lb-rank {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 20px;
+  text-align: center;
+  color: var(--faint);
+}
+
+.lb-row.top1 .lb-rank,
+.lb-row.top2 .lb-rank,
+.lb-row.top3 .lb-rank {
+  color: var(--brass-hi);
+  font-weight: 700;
+}
+
+.lb-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-hands {
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.lb-profit {
+  min-width: 78px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lb-profit.up {
+  color: var(--up);
+}
+
+.lb-profit.down {
+  color: var(--down);
+}
+
+@media (max-width: 480px) {
+  .lb-title {
+    font-size: 32px;
+  }
+  .lb-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .lb-hands {
+    display: none;
+  }
+}
+
 .leader-gap {
   text-align: center;
   color: var(--faint);

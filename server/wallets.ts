@@ -88,8 +88,8 @@ export class Wallets {
     return this.map.size;
   }
 
-  /** The all-time top players by profit (rebuys count as money put in), and where `token` stands. */
-  leaderboard(token: string | null): Leaderboard {
+  /** The all-time top `size` players by profit (rebuys count as money put in), and where `token` stands. */
+  leaderboard(token: string | null, size = LEADERBOARD_SIZE): Leaderboard {
     const profit = (w: Wallet) => w.bankroll - RULES.startingBankroll * (1 + w.stats.rebuys);
     const ranked = [...this.map.values()]
       .filter((w) => w.name && w.stats.hands >= MIN_HANDS)
@@ -104,7 +104,7 @@ export class Wallets {
     });
     const mine = token ? ranked.findIndex((w) => w.token === token) : -1;
     return {
-      top: ranked.slice(0, LEADERBOARD_SIZE).map(row),
+      top: ranked.slice(0, size).map(row),
       you: mine >= 0 ? row(ranked[mine], mine) : null,
       yourHands: (token && this.map.get(token)?.stats.hands) || 0,
       minHands: MIN_HANDS,

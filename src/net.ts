@@ -40,6 +40,8 @@ function forget(key: string) {
 }
 
 export const savedName = () => store(NAME_KEY) ?? '';
+/** This browser's player token, for the leaderboard page to find your row. */
+export const playerToken = () => token();
 export const savedEmoji = () => store(EMOJI_KEY) || null;
 
 /** A reaction floating up from someone's seat; dropped after a couple of seconds. */

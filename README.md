@@ -33,7 +33,7 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 
 ## Leaderboard
 
-The table menu has an all-time leaderboard across every table: the top 10 by profit, with rebuys counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with.
+The table menu has an all-time leaderboard across every table: the top 10 by profit, with rebuys counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu.
 
 ## Icons and reactions
 

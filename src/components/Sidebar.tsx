@@ -186,6 +186,9 @@ function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null;
           Play {board.minHands - board.yourHands} more {board.minHands - board.yourHands === 1 ? 'hand' : 'hands'} to be ranked.
         </p>
       )}
+      <a class="panel-link" href="/leaderboard">
+        Full leaderboard →
+      </a>
     </section>
   );
 }

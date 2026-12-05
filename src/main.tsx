@@ -8,6 +8,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { Dock } from './components/Dock.tsx';
+import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby } from './components/Lobby.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { Table } from './components/Table.tsx';
@@ -155,4 +156,4 @@ function App() {
   );
 }
 
-render(<App />, document.getElementById('app')!);
+render(location.pathname.replace(/\/$/, '') === '/leaderboard' ? <LeaderboardPage /> : <App />, document.getElementById('app')!);

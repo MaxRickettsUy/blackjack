@@ -135,7 +135,26 @@ setInterval(() => {
 // ─── HTTP ────────────────────────────────────────────────────────────────
 
 let handler: http.RequestListener;
-const server = http.createServer((req, res) => handler(req, res));
+const server = http.createServer((req, res) => {
+  if (req.url?.startsWith('/api/')) return api(req, res);
+  handler(req, res);
+});
+
+/**
+ * The one HTTP endpoint: GET /api/leaderboard, the top 50 for the leaderboard page. The page sends
+ * your player token in a header (never the URL) so the server can mark where you stand.
+ */
+function api(req: http.IncomingMessage, res: http.ServerResponse) {
+  const reply = (status: number, body: unknown) => {
+    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+  if (req.method !== 'GET' || new URL(req.url ?? '/', 'http://x').pathname !== '/api/leaderboard') return reply(404, { error: 'Not found' });
+  if (!leaderboardReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
+  const header = req.headers['x-player-token'];
+  const token = typeof header === 'string' && header.length >= 16 && header.length <= 64 ? header : null;
+  reply(200, wallets.leaderboard(token, 50));
+}
 
 if (DEV) {
   const { createServer } = await import('vite');
@@ -208,7 +227,8 @@ class RateLimit {
 const newTablesPerMinute = new RateLimit(5, 60_000);
 const newTablesPerHour = new RateLimit(20, 60 * 60_000);
 const joinsPerMinute = new RateLimit(30, 60_000); // by address: also makes guessing codes impractical
-const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute];
+const leaderboardReads = new RateLimit(30, 60_000); // the leaderboard page refreshes twice a minute
+const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, leaderboardReads];
 const connectionsByIp = new Map<string, number>();
 
 /**

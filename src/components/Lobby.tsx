@@ -104,6 +104,9 @@ export function Lobby({
           Everyone starts with $1,000. Six decks, dealer stands on all 17s, blackjack pays 3 to 2. Your bankroll stays with you
           between rounds and when you come back to the table.
         </p>
+        <a class="lobby-leaders" href="/leaderboard">
+          See the leaderboard →
+        </a>
       </div>
     </main>
   );

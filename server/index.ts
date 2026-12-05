@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/types.ts';
 import { Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
+import { type Wallet, Wallets } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3100);
@@ -22,15 +23,33 @@ const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
 
 const rooms = new Map<string, Room>();
 const sockets = new Map<Room, Set<WebSocket>>();
+const wallets = new Wallets();
+
+/** What's saved to disk: everyone's wallet, and who sits at which table. */
+interface SaveFile {
+  version: 2;
+  wallets: Wallet[];
+  rooms: RoomSnapshot[];
+}
+
+function sendState(room: Room) {
+  const set = sockets.get(room);
+  if (!set?.size) return;
+  const msg = JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage);
+  for (const ws of set) if (ws.readyState === WebSocket.OPEN) ws.send(msg);
+}
 
 function broadcast(room: Room) {
-  const set = sockets.get(room);
-  if (set?.size) {
-    const msg = JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage);
-    for (const ws of set) if (ws.readyState === WebSocket.OPEN) ws.send(msg);
+  sendState(room);
+  // A wallet is shared between tables, so anyone also seated elsewhere shows the new balance there too.
+  for (const other of rooms.values()) {
+    if (other !== room && [...room.players.keys()].some((t) => other.players.has(t))) sendState(other);
   }
   scheduleSave();
 }
+
+/** Money a token has riding on rounds still being played, at any table. */
+const onTables = (token: string) => [...rooms.values()].reduce((sum, r) => sum + r.stakedFor(token), 0);
 
 let saveTimer: NodeJS.Timeout | null = null;
 function scheduleSave() {
@@ -41,7 +60,7 @@ let saveFailed = false;
 function save() {
   saveTimer = null;
   try {
-    const data = [...rooms.values()].map((r) => r.snapshot());
+    const data: SaveFile = { version: 2, wallets: wallets.snapshot(onTables), rooms: [...rooms.values()].map((r) => r.snapshot()) };
     mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     writeFileSync(DATA_FILE, JSON.stringify(data));
     if (saveFailed) console.log(`Saving tables to ${DATA_FILE} works again`);
@@ -63,9 +82,14 @@ function load() {
     return;
   }
   try {
-    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as RoomSnapshot[];
-    for (const s of data) rooms.set(s.code, Room.restore(s, broadcast));
-    console.log(`Restored ${rooms.size} table(s) from ${DATA_FILE}`);
+    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as SaveFile | RoomSnapshot[];
+    // Older saves are a bare list of tables, each holding its own bankrolls; Room.restore turns
+    // those into wallets.
+    const saved = Array.isArray(data) ? { wallets: [], rooms: data } : data;
+    for (const w of saved.wallets) wallets.put(w);
+    for (const s of saved.rooms) rooms.set(s.code, Room.restore(s, broadcast, wallets));
+    const note = Array.isArray(data) ? ', moving bankrolls from tables into wallets' : ` and ${saved.wallets.length} wallet(s)`;
+    console.log(`Restored ${rooms.size} table(s)${note} from ${DATA_FILE}`);
   } catch (e) {
     console.error('Could not read saved tables, starting fresh:', e);
   }
@@ -80,6 +104,7 @@ setInterval(() => {
       scheduleSave();
     }
   }
+  wallets.prune((token) => [...rooms.values()].some((r) => r.players.has(token)));
 }, 10 * 60 * 1000).unref();
 
 // ─── HTTP ────────────────────────────────────────────────────────────────
@@ -181,7 +206,7 @@ wss.on('connection', (ws) => {
             return send({ t: 'error', message: `There's no table with the code ${code}. Check the code, or open a new table.`, fatal: true });
           target = found;
         } else {
-          target = new Room(newCode((c) => rooms.has(c)), broadcast);
+          target = new Room(newCode((c) => rooms.has(c)), broadcast, wallets);
           rooms.set(target.code, target);
         }
         const player = target.join(msg.token, name);

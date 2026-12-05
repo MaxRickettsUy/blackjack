@@ -33,7 +33,9 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 
 ## Bankrolls
 
-Your browser keeps a random token in localStorage, and the server uses it to recognise you. Close the tab or lose your connection and you'll come back to the same seat and bankroll. The server saves every table's players and bankrolls to `data/rooms.json`, so a restart doesn't wipe anyone out. If the server restarts mid-hand, the money on the table goes back to each player. Tables with nobody connected are forgotten after six hours.
+Your browser keeps a random token in localStorage, and the server uses it to recognise you. Your bankroll, bet history and stats belong to that token, not to a table, so the same money follows you to any table you sit at. Close the tab or lose your connection and you'll come back to the same seat and bankroll; open the app again and it takes you back to the last table you were at.
+
+The server saves every wallet and who sits at which table to `rooms.json` in `$DATA_DIR`, the Railway volume when one is attached, or `data/` otherwise, so a restart doesn't wipe anyone out. If the server restarts mid-hand, the money on the table goes back to each player. Tables with nobody connected are forgotten after six hours, and wallets nobody has used in 90 days are forgotten too.
 
 ## Layout
 

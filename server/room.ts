@@ -15,6 +15,7 @@ import type {
   TableView,
 } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
+import type { Wallet, Wallets } from './wallets.ts';
 
 export const RULES: Rules = {
   decks: 6,
@@ -56,7 +57,8 @@ export interface Player {
   id: string;
   name: string;
   seat: number | null;
-  bankroll: number;
+  /** Shared with every table this player sits at. */
+  wallet: Wallet;
   sockets: number;
   bet: number;
   ready: boolean;
@@ -70,11 +72,9 @@ export interface Player {
   rebet: boolean;
   /** Ran out of time on a hand this round, so probably not at the screen. */
   timedOut: boolean;
-  history: number[];
-  stats: PlayerStats;
 }
 
-/** What survives a server restart: who sat where and how much money they have. */
+/** What survives a server restart: who sat where. Their money is saved in their wallet. */
 export interface RoomSnapshot {
   code: string;
   round: number;
@@ -83,10 +83,11 @@ export interface RoomSnapshot {
     id: string;
     name: string;
     seat: number | null;
-    bankroll: number;
     bet: number;
-    history: number[];
-    stats: PlayerStats;
+    /** Older saves kept money per table; these are read once to open wallets, then dropped. */
+    bankroll?: number;
+    history?: number[];
+    stats?: PlayerStats;
   }[];
 }
 
@@ -114,6 +115,7 @@ export class Room {
   constructor(
     readonly code: string,
     private readonly onChange: (room: Room) => void,
+    private readonly wallets: Wallets,
   ) {}
 
   // ─── Seating ───────────────────────────────────────────────────────────
@@ -129,7 +131,7 @@ export class Room {
         id: id(),
         name,
         seat: null,
-        bankroll: RULES.startingBankroll,
+        wallet: this.wallets.get(token),
         sockets: 0,
         bet: 0,
         ready: false,
@@ -142,10 +144,9 @@ export class Room {
         lastBet: null,
         rebet: false,
         timedOut: false,
-        history: [RULES.startingBankroll],
-        stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 },
       };
     }
+    p.wallet.lastSeen = Date.now();
     if (p.seat === null) {
       let taken = new Set([...this.players.values()].map((q) => q.seat));
       let free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
@@ -222,7 +223,7 @@ export class Room {
     if (this.phase !== 'betting') throw new GameError('Bets are closed until this round ends.');
     if (!Number.isFinite(amount) || amount < 0 || amount % 1 !== 0) throw new GameError('Bets are whole dollars.');
     if (amount > RULES.maxBet) throw new GameError(`The table maximum is $${RULES.maxBet.toLocaleString()}.`);
-    if (amount > p.bankroll) throw new GameError("You don't have that much in your bankroll.");
+    if (amount > p.wallet.bankroll) throw new GameError("You don't have that much in your bankroll.");
     p.bet = amount;
     if (amount < RULES.minBet) p.ready = false;
     this.maybeStart();
@@ -233,7 +234,7 @@ export class Room {
     const p = this.seated(token);
     if (this.phase !== 'betting') throw new GameError('This round has already been dealt.');
     if (ready && p.bet < RULES.minBet) throw new GameError(`Place at least $${RULES.minBet} to be dealt in.`);
-    if (ready && p.bet > p.bankroll) throw new GameError("You don't have that much in your bankroll.");
+    if (ready && p.bet > p.wallet.bankroll) throw new GameError("You don't have that much in your bankroll.");
     p.ready = ready;
     this.maybeStart();
     this.emit();
@@ -258,16 +259,16 @@ export class Room {
   }
 
   private canRebet(p: Player) {
-    return p.lastBet !== null && p.lastBet >= RULES.minBet && p.lastBet <= Math.min(RULES.maxBet, p.bankroll);
+    return p.lastBet !== null && p.lastBet >= RULES.minBet && p.lastBet <= Math.min(RULES.maxBet, p.wallet.bankroll);
   }
 
   rebuy(token: string) {
     const p = this.seated(token);
     if (p.inRound) throw new GameError('Wait for this round to finish.');
-    if (p.bankroll >= RULES.minBet) throw new GameError('You can rebuy once your bankroll drops below the minimum bet.');
-    p.bankroll += RULES.startingBankroll;
-    p.stats.rebuys++;
-    p.history.push(p.bankroll);
+    if (p.wallet.bankroll >= RULES.minBet) throw new GameError('You can rebuy once your bankroll drops below the minimum bet.');
+    p.wallet.bankroll += RULES.startingBankroll;
+    p.wallet.stats.rebuys++;
+    p.wallet.history.push(p.wallet.bankroll);
     this.addLog(`${p.name} rebought for $${RULES.startingBankroll.toLocaleString()}`, 'info');
     this.emit();
   }
@@ -292,7 +293,7 @@ export class Room {
 
   private async startRound() {
     if (this.phase !== 'betting' || this.busy) return;
-    const players = this.seatedPlayers().filter((p) => p.ready && p.bet >= RULES.minBet && p.bet <= p.bankroll);
+    const players = this.seatedPlayers().filter((p) => p.ready && p.bet >= RULES.minBet && p.bet <= p.wallet.bankroll);
     if (players.length === 0) return;
     this.clearTimer();
     this.busy = true;
@@ -317,7 +318,7 @@ export class Room {
       p.inRound = false;
     }
     for (const p of players) {
-      p.bankroll -= p.bet;
+      p.wallet.bankroll -= p.bet;
       p.lastBet = p.bet;
       p.hands = [this.newHand(p.bet)];
       p.inRound = true;
@@ -401,11 +402,11 @@ export class Room {
 
   private decideInsurance(p: Player, take: boolean) {
     const cost = p.hands[0].bet / 2;
-    if (take && p.bankroll < cost) throw new GameError(`Insurance costs $${fmt(cost)} and your bankroll is short.`);
+    if (take && p.wallet.bankroll < cost) throw new GameError(`Insurance costs $${fmt(cost)} and your bankroll is short.`);
     p.insuranceDecided = true;
     p.insurance = take ? cost : 0;
     if (take) {
-      p.bankroll -= cost;
+      p.wallet.bankroll -= cost;
       this.addLog(`${p.name} took insurance`, 'info');
     }
   }
@@ -469,13 +470,13 @@ export class Room {
     return {
       hit: !hand.splitAces,
       stand: true,
-      double: two && !hand.splitAces && p.bankroll >= hand.bet,
+      double: two && !hand.splitAces && p.wallet.bankroll >= hand.bet,
       split:
         two &&
         cardValue(hand.cards[0].rank) === cardValue(hand.cards[1].rank) &&
         p.hands.length < MAX_HANDS &&
         !hand.splitAces &&
-        p.bankroll >= hand.bet,
+        p.wallet.bankroll >= hand.bet,
       surrender: two && !hand.fromSplit && p.hands.length === 1,
     };
   }
@@ -503,7 +504,7 @@ export class Room {
           hand.status = 'stood';
           break;
         case 'double': {
-          p.bankroll -= hand.bet;
+          p.wallet.bankroll -= hand.bet;
           hand.bet *= 2;
           hand.cards.push(this.shoe.draw());
           hand.status = handValue(hand.cards).total > 21 ? 'bust' : 'doubled';
@@ -516,7 +517,7 @@ export class Room {
           break;
         case 'split': {
           const aces = hand.cards[0].rank === 'A';
-          p.bankroll -= hand.bet;
+          p.wallet.bankroll -= hand.bet;
           const second: Hand = { ...this.newHand(hand.bet), cards: [hand.cards[1]], fromSplit: true, splitAces: aces };
           hand.cards = [hand.cards[0]];
           hand.fromSplit = true;
@@ -588,7 +589,7 @@ export class Room {
       let net = 0;
       if (p.insurance && p.insurance > 0) {
         if (dealerBJ) {
-          p.bankroll += p.insurance * 3;
+          p.wallet.bankroll += p.insurance * 3;
           net += p.insurance * 2;
         } else net -= p.insurance;
       }
@@ -606,20 +607,21 @@ export class Room {
         else [outcome, back] = ['lose', 0];
         hand.outcome = outcome;
         hand.net = back - hand.bet;
-        p.bankroll += back;
+        p.wallet.bankroll += back;
         net += hand.net;
-        p.stats.hands++;
-        if (outcome === 'win' || outcome === 'blackjack') p.stats.won++;
-        else if (outcome === 'push') p.stats.pushed++;
-        else p.stats.lost++;
-        if (outcome === 'blackjack') p.stats.blackjacks++;
+        p.wallet.stats.hands++;
+        if (outcome === 'win' || outcome === 'blackjack') p.wallet.stats.won++;
+        else if (outcome === 'push') p.wallet.stats.pushed++;
+        else p.wallet.stats.lost++;
+        if (outcome === 'blackjack') p.wallet.stats.blackjacks++;
       }
       p.lastNet = net;
+      p.wallet.lastSeen = Date.now();
       // Go again at the same stake unless they choose to change it, or seem to have walked away.
       p.rebet = p.sockets > 0 && !p.leaving && !p.timedOut && this.canRebet(p);
-      p.stats.peak = Math.max(p.stats.peak, p.bankroll);
-      p.history.push(p.bankroll);
-      if (p.history.length > HISTORY) p.history.splice(0, p.history.length - HISTORY);
+      p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);
+      p.wallet.history.push(p.wallet.bankroll);
+      if (p.wallet.history.length > HISTORY) p.wallet.history.splice(0, p.wallet.history.length - HISTORY);
       const bj = p.hands.some((h) => h.outcome === 'blackjack');
       if (net > 0) this.addLog(`${p.name} ${bj ? 'hit blackjack and ' : ''}won $${fmt(net)}`, 'win');
       else if (net < 0) this.addLog(`${p.name} lost $${fmt(-net)}`, 'lose');
@@ -648,7 +650,7 @@ export class Room {
         p.bet = 0;
       }
       // The last bet stays in the circle, like at a real table, if it's still affordable.
-      if (p.bet > p.bankroll) p.bet = 0;
+      if (p.bet > p.wallet.bankroll) p.bet = 0;
       if (p.rebet && p.seat !== null && p.sockets > 0 && this.canRebet(p)) {
         p.bet = p.lastBet!;
         p.ready = true;
@@ -764,7 +766,7 @@ export class Room {
       id: p.id,
       name: p.name,
       seat: p.seat,
-      bankroll: p.bankroll,
+      bankroll: p.wallet.bankroll,
       connected: p.sockets > 0,
       bet: p.bet,
       ready: p.ready,
@@ -784,39 +786,49 @@ export class Room {
       lastNet: p.lastNet,
       lastBet: p.lastBet,
       rebet: p.rebet,
-      history: p.history,
-      stats: p.stats,
+      history: p.wallet.history,
+      stats: p.wallet.stats,
     };
+  }
+
+  /** Money this token has riding on a round still in play here: refunded if the server restarts. */
+  stakedFor(token: string) {
+    const p = this.players.get(token);
+    if (!p || !p.inRound || this.phase === 'settling') return 0;
+    return p.hands.reduce((sum, h) => sum + h.bet, 0) + (p.insurance ?? 0);
   }
 
   snapshot(): RoomSnapshot {
     return {
       code: this.code,
       round: this.round,
-      players: [...this.players.values()].map((p) => {
-        // Money on the table mid-round goes back to the player if the server restarts.
-        const staked = p.inRound && this.phase !== 'settling' ? p.hands.reduce((s, h) => s + h.bet, 0) + (p.insurance ?? 0) : 0;
-        return {
-          token: p.token,
-          id: p.id,
-          name: p.name,
-          seat: p.seat,
-          bankroll: p.bankroll + staked,
-          bet: p.bet,
-          history: p.history,
-          stats: p.stats,
-        };
-      }),
+      players: [...this.players.values()].map((p) => ({ token: p.token, id: p.id, name: p.name, seat: p.seat, bet: p.bet })),
     };
   }
 
-  static restore(s: RoomSnapshot, onChange: (room: Room) => void): Room {
-    const room = new Room(s.code, onChange);
+  static restore(s: RoomSnapshot, onChange: (room: Room) => void, wallets: Wallets): Room {
+    const room = new Room(s.code, onChange, wallets);
     room.round = s.round;
     for (const q of s.players) {
+      // An older save: open the wallet from this table's bankroll. If the same player had money at
+      // several tables, keep the largest.
+      if (q.bankroll !== undefined && (!wallets.has(q.token) || wallets.get(q.token).bankroll < q.bankroll)) {
+        wallets.put({
+          token: q.token,
+          bankroll: q.bankroll,
+          history: q.history ?? [q.bankroll],
+          stats: q.stats ?? { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: q.bankroll, rebuys: 0 },
+          lastSeen: Date.now(),
+        });
+      }
+      const wallet = wallets.get(q.token);
       room.players.set(q.token, {
-        ...q,
-        bet: Math.min(q.bet, q.bankroll),
+        token: q.token,
+        id: q.id,
+        name: q.name,
+        seat: q.seat,
+        wallet,
+        bet: Math.min(q.bet, wallet.bankroll),
         sockets: 0,
         ready: false,
         insurance: null,

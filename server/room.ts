@@ -190,6 +190,7 @@ export class Room {
     p.name = name;
     p.leaving = false;
     p.wallet.lastSeen = Date.now();
+    p.wallet.name = name;
     if (emoji === null || isIcon(emoji)) p.wallet.emoji = emoji;
     if (p.seat === null) {
       p.seat = seat;
@@ -233,6 +234,7 @@ export class Room {
     p.name = name;
     p.leaving = false;
     p.wallet.lastSeen = Date.now();
+    p.wallet.name = name;
     if (!p.waitingForSeat) this.addLog(`${name} is waiting for a seat`, 'info');
     p.waitingForSeat = true;
     this.players.set(token, p);
@@ -1063,6 +1065,7 @@ export class Room {
         });
       }
       const wallet = wallets.get(q.token);
+      wallet.name ??= q.name; // saves from before the leaderboard kept names only at tables
       room.players.set(q.token, {
         token: q.token,
         id: q.id,

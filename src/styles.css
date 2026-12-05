@@ -1785,6 +1785,39 @@ input {
   vector-effect: non-scaling-stroke;
 }
 
+.leaders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.leader-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.leader-row.mine {
+  background: rgb(201 164 92 / 0.12);
+}
+
+.leader-row .pr-rank {
+  font-size: 16px;
+}
+
+.leader-gap {
+  text-align: center;
+  color: var(--faint);
+  line-height: 1;
+}
+
 .pr-profit {
   font-size: 13px;
   font-weight: 600;

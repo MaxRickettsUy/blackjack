@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { ClientMessage, ServerMessage, TableView } from '../shared/types.ts';
+import type { ClientMessage, Leaderboard, ServerMessage, TableView } from '../shared/types.ts';
 
 // Storage keys keep the app's old name: changing them would make every returning player a
 // stranger to the server, losing their seat and bankroll.
@@ -66,6 +66,8 @@ export interface Connection {
   reactions: Reaction[];
   /** Change your icon: saved on this device, and shown at the table if you're seated. */
   setEmoji(emoji: string | null): void;
+  /** The all-time leaderboard, once asked for. */
+  leaderboard: Leaderboard | null;
 }
 
 export function useConnection(): Connection {
@@ -75,6 +77,7 @@ export function useConnection(): Connection {
   const [error, setError] = useState<Connection['error']>(null);
   const [skew, setSkew] = useState(0);
   const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [leaderboard, setLeaderboard] = useState<Leaderboard | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string } | null>(null);
   const retry = useRef(0);
@@ -132,6 +135,9 @@ export function useConnection(): Connection {
           setTimeout(() => setReactions((list) => list.filter((x) => x !== r)), REACTION_MS);
           break;
         }
+        case 'leaderboard':
+          setLeaderboard(msg.board);
+          break;
         case 'left':
           break;
       }
@@ -204,5 +210,5 @@ export function useConnection(): Connection {
     [send],
   );
 
-  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji };
+  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, leaderboard };
 }

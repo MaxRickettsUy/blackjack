@@ -1,4 +1,4 @@
-import type { PlayerStats } from '../shared/types.ts';
+import type { Leaderboard, LeaderRow, PlayerStats } from '../shared/types.ts';
 import { GameError, RULES } from './room.ts';
 
 /**
@@ -15,12 +15,17 @@ export interface Wallet {
   lastSeen: number;
   /** The icon they show beside their name. Missing in older saves. */
   emoji?: string | null;
+  /** The name they last sat down with, for the leaderboard. Missing in older saves. */
+  name?: string;
 }
 
 /** Wallets nobody has touched in this long are forgotten. */
 const WALLET_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 /** Most wallets kept at once. A wallet is about 1 KB saved, so this bounds the save file too. */
 const MAX_WALLETS = 10_000;
+/** Hands needed before you're ranked, so one lucky blackjack can't top the board. */
+const MIN_HANDS = 20;
+const LEADERBOARD_SIZE = 10;
 
 export class Wallets {
   private readonly map = new Map<string, Wallet>();
@@ -81,5 +86,28 @@ export class Wallets {
 
   get size() {
     return this.map.size;
+  }
+
+  /** The all-time top players by profit (rebuys count as money put in), and where `token` stands. */
+  leaderboard(token: string | null): Leaderboard {
+    const profit = (w: Wallet) => w.bankroll - RULES.startingBankroll * (1 + w.stats.rebuys);
+    const ranked = [...this.map.values()]
+      .filter((w) => w.name && w.stats.hands >= MIN_HANDS)
+      .sort((a, b) => profit(b) - profit(a) || b.stats.hands - a.stats.hands);
+    const row = (w: Wallet, i: number): LeaderRow => ({
+      rank: i + 1,
+      name: w.name!,
+      emoji: w.emoji ?? null,
+      profit: profit(w),
+      hands: w.stats.hands,
+      you: w.token === token,
+    });
+    const mine = token ? ranked.findIndex((w) => w.token === token) : -1;
+    return {
+      top: ranked.slice(0, LEADERBOARD_SIZE).map(row),
+      you: mine >= 0 ? row(ranked[mine], mine) : null,
+      yourHands: (token && this.map.get(token)?.stats.hands) || 0,
+      minHands: MIN_HANDS,
+    };
   }
 }

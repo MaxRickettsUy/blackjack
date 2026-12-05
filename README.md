@@ -31,6 +31,10 @@ A round deals once every connected player has pressed **Deal me in**, or 20 seco
 
 Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` deals, and `H` `S` `D` `P` `R` hit, stand, double, split and surrender. Turn on **Strategy hints** to see the basic-strategy play for each hand.
 
+## Leaderboard
+
+The table menu has an all-time leaderboard across every table: the top 10 by profit, with rebuys counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with.
+
 ## Icons and reactions
 
 Pick an emoji to show beside your name, in the lobby or later from the table menu. It's remembered on your device and follows you to any table. The reaction button in the table's corner floats a quick 👍 👏 😂 😮 😬 😭 🔥 or 🎉 up from your seat for everyone. Both come from fixed lists the server checks, and reactions are limited to a few a second.

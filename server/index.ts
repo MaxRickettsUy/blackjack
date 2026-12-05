@@ -404,6 +404,9 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'emoji':
           room.setEmoji(token, msg.emoji);
           break;
+        case 'leaderboard':
+          send({ t: 'leaderboard', board: wallets.leaderboard(token) });
+          break;
         case 'react': {
           // A few a second at most; extra taps are dropped rather than refused.
           const playerId = room.seatedId(token);

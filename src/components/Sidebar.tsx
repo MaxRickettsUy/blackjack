@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { PlayerView, TableView } from '../../shared/types.ts';
+import type { ClientMessage, Leaderboard, LeaderRow, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 import { NpcTag } from './Table.tsx';
@@ -133,6 +133,63 @@ function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; m
   );
 }
 
+function LeaderLine({ row }: { row: LeaderRow }) {
+  return (
+    <li class={`leader-row${row.you ? ' mine' : ''}`}>
+      <span class="pr-rank">{row.rank}</span>
+      <span class="pr-name">
+        <NameIcon emoji={row.emoji} />
+        {row.name}
+        {row.you && <span class="plate-you"> (you)</span>}
+      </span>
+      <span class={`pr-profit ${row.profit > 0 ? 'up' : row.profit < 0 ? 'down' : ''}`}>{money(row.profit, { sign: true })}</span>
+    </li>
+  );
+}
+
+/**
+ * Everyone's all-time standings, by profit. Asked for when the panel shows (always on desktop,
+ * when the sheet opens on a phone) and every half minute while it stays up.
+ */
+function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null; send: (m: ClientMessage) => void; visible: boolean }) {
+  useEffect(() => {
+    if (!visible) return;
+    send({ t: 'leaderboard' });
+    const t = setInterval(() => send({ t: 'leaderboard' }), 30_000);
+    return () => clearInterval(t);
+  }, [visible]);
+  const youBelow = board?.you && !board.top.some((r) => r.you);
+  return (
+    <section class="panel">
+      <h2 class="panel-title">Leaderboard</h2>
+      {!board ? (
+        <p class="panel-empty">Loading…</p>
+      ) : board.top.length === 0 ? (
+        <p class="panel-empty">Nobody's ranked yet. Play {board.minHands} hands to get on the board.</p>
+      ) : (
+        <ol class="leaders">
+          {board.top.map((r) => (
+            <LeaderLine key={r.rank} row={r} />
+          ))}
+          {youBelow && (
+            <>
+              <li class="leader-gap" aria-hidden="true">
+                ⋯
+              </li>
+              <LeaderLine row={board.you!} />
+            </>
+          )}
+        </ol>
+      )}
+      {board && !board.you && (
+        <p class="panel-empty">
+          Play {board.minHands - board.yourHands} more {board.minHands - board.yourHands === 1 ? 'hand' : 'hands'} to be ranked.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Sidebar({
   table,
   me,
@@ -141,6 +198,8 @@ export function Sidebar({
   onClose,
   emoji,
   onEmoji,
+  leaderboard,
+  send,
 }: {
   table: TableView;
   me: string | null;
@@ -150,7 +209,17 @@ export function Sidebar({
   /** Your icon, and how to change it. */
   emoji: string | null;
   onEmoji: (e: string | null) => void;
+  leaderboard: Leaderboard | null;
+  send: (m: ClientMessage) => void;
 }) {
+  // On a phone the sidebar is a sheet that's only visible while open; on desktop it always is.
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 961px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 961px)');
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   const [copied, setCopied] = useState(false);
   const sheet = useRef<HTMLElement>(null);
   useDragToClose(sheet, open, onClose);
@@ -203,6 +272,8 @@ export function Sidebar({
           </p>
         )}
       </section>
+
+      <LeaderboardPanel board={leaderboard} send={send} visible={open || wide} />
 
       <section class="panel log-panel">
         <h2 class="panel-title">At the table</h2>

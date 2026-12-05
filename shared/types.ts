@@ -120,6 +120,25 @@ export interface TableView {
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
+/** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
+export interface LeaderRow {
+  rank: number;
+  name: string;
+  emoji: string | null;
+  profit: number;
+  hands: number;
+  you: boolean;
+}
+
+export interface Leaderboard {
+  top: LeaderRow[];
+  /** Your own row: ranked (maybe below the top), or null until you've played `minHands`. */
+  you: LeaderRow | null;
+  /** Hands you've played, for "play N more to be ranked". */
+  yourHands: number;
+  minHands: number;
+}
+
 export type ClientMessage =
   | {
       t: 'join';
@@ -132,6 +151,7 @@ export type ClientMessage =
       emoji?: string | null;
     }
   | { t: 'emoji'; emoji: string | null }
+  | { t: 'leaderboard' }
   | { t: 'react'; emoji: string }
   | { t: 'bet'; amount: number }
   | { t: 'ready'; ready: boolean }
@@ -147,5 +167,6 @@ export type ServerMessage =
   | { t: 'state'; state: TableView }
   | { t: 'error'; message: string; fatal?: boolean }
   | { t: 'left' }
+  | { t: 'leaderboard'; board: Leaderboard }
   /** Someone at the table reacted; shown for a moment and not kept anywhere. */
   | { t: 'reaction'; id: number; playerId: string; emoji: string };

@@ -141,6 +141,8 @@ function App() {
           onClose={() => setSheet(false)}
           emoji={me?.emoji ?? emoji}
           onEmoji={setEmoji}
+          leaderboard={conn.leaderboard}
+          send={conn.send}
           onLeave={() => {
             setSheet(false);
             conn.leave();

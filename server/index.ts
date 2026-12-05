@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/types.ts';
-import { Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
+import { GameError, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
 import { type Wallet, Wallets } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,7 +23,30 @@ const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
 
 const rooms = new Map<string, Room>();
 const sockets = new Map<Room, Set<WebSocket>>();
-const wallets = new Wallets();
+// A wallet is in use while its owner is remembered at any table; those are never evicted.
+const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
+
+/**
+ * Tables that always exist and are never cleaned up, from PERMANENT_TABLES (comma-separated,
+ * four letters each, e.g. "HOME,MAXX"). Handy for a standing table friends can bookmark.
+ */
+const PERMANENT = new Set(
+  (process.env.PERMANENT_TABLES ?? '')
+    .split(',')
+    .map((c) => c.trim().toUpperCase())
+    .filter((c) => {
+      if (!c) return false;
+      if (/^[A-Z]{4}$/.test(c)) return true;
+      console.warn(`Ignoring permanent table "${c}": codes are exactly four letters`);
+      return false;
+    }),
+);
+
+/** Make sure every permanent table exists, e.g. after a restart or the first time it's listed. */
+function openPermanentTables() {
+  for (const code of PERMANENT) if (!rooms.has(code)) rooms.set(code, new Room(code, broadcast, wallets));
+  if (PERMANENT.size) console.log(`Permanent tables: ${[...PERMANENT].join(', ')}`);
+}
 
 /** What's saved to disk: everyone's wallet, and who sits at which table. */
 interface SaveFile {
@@ -97,14 +120,15 @@ function load() {
 
 setInterval(() => {
   for (const [code, room] of rooms) {
-    if (room.connectedCount === 0 && Date.now() - room.lastActive > IDLE_ROOM_MS) {
+    if (!PERMANENT.has(code) && room.connectedCount === 0 && Date.now() - room.lastActive > IDLE_ROOM_MS) {
       room.destroy();
       rooms.delete(code);
       sockets.delete(room);
       scheduleSave();
     }
   }
-  wallets.prune((token) => [...rooms.values()].some((r) => r.players.has(token)));
+  wallets.prune();
+  for (const l of limits) l.sweep();
 }, 10 * 60 * 1000).unref();
 
 // ─── HTTP ────────────────────────────────────────────────────────────────
@@ -147,12 +171,110 @@ if (DEV) {
   };
 }
 
+// ─── Abuse limits ────────────────────────────────────────────────────────
+// None of these are felt in normal play. They stop a script from opening tables or wallets
+// without end, guessing table codes, or flooding the server with messages.
+
+/** Most tables open at once. Far below the ~330,000 codes, so finding a free one stays instant. */
+const MAX_ROOMS = 500;
+/** An empty table can be closed to make room once it's been quiet this long. */
+const EVICTABLE_AFTER_MS = 15 * 60 * 1000;
+const MAX_CONNECTIONS_PER_IP = 20;
+const MAX_MESSAGES_PER_SECOND = 20;
+
+/** Allows `max` events per key in any `windowMs`. */
+class RateLimit {
+  private readonly hits = new Map<string, number[]>();
+  constructor(
+    private readonly max: number,
+    private readonly windowMs: number,
+  ) {}
+  take(key: string) {
+    const now = Date.now();
+    const recent = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
+    const ok = recent.length < this.max;
+    if (ok) recent.push(now);
+    this.hits.set(key, recent);
+    return ok;
+  }
+  /** Drop keys with nothing recent, so the map doesn't grow forever. */
+  sweep() {
+    const now = Date.now();
+    for (const [key, hits] of this.hits) if (hits.every((t) => now - t >= this.windowMs)) this.hits.delete(key);
+  }
+}
+
+const newTablesPerMinute = new RateLimit(5, 60_000);
+const newTablesPerHour = new RateLimit(20, 60 * 60_000);
+const joinsPerMinute = new RateLimit(30, 60_000); // by address: also makes guessing codes impractical
+const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute];
+const connectionsByIp = new Map<string, number>();
+
+/**
+ * The visitor's address. Behind Railway's proxy that's the first X-Forwarded-For entry, which a
+ * client could forge; that only weakens the per-address limits, while the per-connection and
+ * overall caps still hold. Trusting a later entry instead risks lumping everyone together.
+ */
+function clientIp(req: http.IncomingMessage) {
+  const fwd = req.headers['x-forwarded-for'];
+  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
+  return first || req.socket.remoteAddress || 'unknown';
+}
+
+/** Only pages served by this server may open the game socket. Clients that send no Origin pass. */
+function sameOrigin(req: http.IncomingMessage) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  let host: string;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const fwdHost = req.headers['x-forwarded-host'];
+  return host === req.headers.host || host === (Array.isArray(fwdHost) ? fwdHost[0] : fwdHost);
+}
+
+/** Room for one more table: close the longest-quiet empty one if we're at the cap. */
+function makeRoomForTable() {
+  if (rooms.size < MAX_ROOMS) return;
+  let quietest: Room | undefined;
+  for (const r of rooms.values()) {
+    if (
+      !PERMANENT.has(r.code) &&
+      r.connectedCount === 0 &&
+      Date.now() - r.lastActive > EVICTABLE_AFTER_MS &&
+      (!quietest || r.lastActive < quietest.lastActive)
+    )
+      quietest = r;
+  }
+  if (!quietest) throw new GameError('There are too many tables open right now. Try again in a little while.');
+  quietest.destroy();
+  rooms.delete(quietest.code);
+  sockets.delete(quietest);
+}
+
 // ─── WebSocket ───────────────────────────────────────────────────────────
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+const rejectedOrigins = new Set<string>();
 
 server.on('upgrade', (req, socket, head) => {
   if (req.url !== '/ws') return; // leave Vite's HMR socket alone
+  const refuse = (status: string) => {
+    socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+    socket.destroy();
+  };
+  if (!sameOrigin(req)) {
+    const o = String(req.headers.origin);
+    if (rejectedOrigins.size < 50 && !rejectedOrigins.has(o)) {
+      rejectedOrigins.add(o);
+      console.warn(`Refused a game connection from another site: ${o} (host ${req.headers.host})`);
+    }
+    return refuse('403 Forbidden');
+  }
+  const ip = clientIp(req);
+  if ((connectionsByIp.get(ip) ?? 0) >= MAX_CONNECTIONS_PER_IP) return refuse('429 Too Many Requests');
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
 });
 
@@ -168,9 +290,20 @@ setInterval(() => {
   }
 }, 25_000).unref();
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req: http.IncomingMessage) => {
   alive.add(ws);
   ws.on('pong', () => alive.add(ws));
+
+  const ip = clientIp(req);
+  connectionsByIp.set(ip, (connectionsByIp.get(ip) ?? 0) + 1);
+  ws.on('close', () => {
+    const n = (connectionsByIp.get(ip) ?? 1) - 1;
+    if (n > 0) connectionsByIp.set(ip, n);
+    else connectionsByIp.delete(ip);
+  });
+  const joinsHere = new RateLimit(10, 60_000);
+  let second = 0;
+  let messagesThisSecond = 0;
 
   let room: Room | null = null;
   let token: string | null = null;
@@ -185,6 +318,13 @@ wss.on('connection', (ws) => {
   };
 
   ws.on('message', async (raw) => {
+    // Far beyond anyone tapping chips; a flood closes the connection.
+    const now = Math.floor(Date.now() / 1000);
+    if (now !== second) {
+      second = now;
+      messagesThisSecond = 0;
+    }
+    if (++messagesThisSecond > MAX_MESSAGES_PER_SECOND) return ws.close(1008, 'Too many messages');
     let msg: ClientMessage;
     try {
       msg = JSON.parse(String(raw));
@@ -197,6 +337,8 @@ wss.on('connection', (ws) => {
         if (!name) return send({ t: 'error', message: 'Enter a name to sit down.' });
         if (typeof msg.token !== 'string' || msg.token.length < 16 || msg.token.length > 64)
           return send({ t: 'error', message: 'Reload the page and try again.', fatal: true });
+        if (!joinsHere.take('join') || !joinsPerMinute.take(ip))
+          return send({ t: 'error', message: 'Too many tries. Wait a minute and try again.', fatal: true });
         detach();
         let target: Room;
         if (msg.code) {
@@ -206,10 +348,23 @@ wss.on('connection', (ws) => {
             return send({ t: 'error', message: `There's no table with the code ${code}. Check the code, or open a new table.`, fatal: true });
           target = found;
         } else {
+          if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
+            return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
+          makeRoomForTable();
           target = new Room(newCode((c) => rooms.has(c)), broadcast, wallets);
           rooms.set(target.code, target);
         }
-        const player = target.join(msg.token, name);
+        let player;
+        try {
+          player = target.join(msg.token, name);
+        } catch (e) {
+          // Don't leave behind a table nobody managed to sit at.
+          if (target.players.size === 0) {
+            target.destroy();
+            rooms.delete(target.code);
+          }
+          throw e;
+        }
         room = target;
         token = msg.token;
         if (!sockets.has(room)) sockets.set(room, new Set());
@@ -264,6 +419,7 @@ wss.on('connection', (ws) => {
 });
 
 load();
+openPermanentTables();
 server.listen(PORT, HOST, () => {
   console.log(`BLKJK is open${DEV ? ' (dev)' : ''}`);
   console.log(`  This computer: http://localhost:${PORT}`);

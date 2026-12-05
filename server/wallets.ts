@@ -1,5 +1,5 @@
 import type { PlayerStats } from '../shared/types.ts';
-import { RULES } from './room.ts';
+import { GameError, RULES } from './room.ts';
 
 /**
  * A player's money, kept per browser token rather than per table, so the same bankroll follows
@@ -17,14 +17,20 @@ export interface Wallet {
 
 /** Wallets nobody has touched in this long are forgotten. */
 const WALLET_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+/** Most wallets kept at once. A wallet is about 1 KB saved, so this bounds the save file too. */
+const MAX_WALLETS = 10_000;
 
 export class Wallets {
   private readonly map = new Map<string, Wallet>();
+
+  /** `inUse` says whether a token is seated at any table; those wallets are never evicted. */
+  constructor(private readonly inUse: (token: string) => boolean) {}
 
   /** The wallet for this token, opened with the starting bankroll the first time it's seen. */
   get(token: string): Wallet {
     let w = this.map.get(token);
     if (!w) {
+      if (this.map.size >= MAX_WALLETS) this.evictOldest();
       w = {
         token,
         bankroll: RULES.startingBankroll,
@@ -35,6 +41,17 @@ export class Wallets {
       this.map.set(token, w);
     }
     return w;
+  }
+
+  /**
+   * Makes room for a new wallet by dropping the one used longest ago that isn't at a table. At
+   * the cap that's almost always an abandoned or throwaway wallet, never someone playing now.
+   */
+  private evictOldest() {
+    let oldest: Wallet | undefined;
+    for (const w of this.map.values()) if (!this.inUse(w.token) && (!oldest || w.lastSeen < oldest.lastSeen)) oldest = w;
+    if (!oldest) throw new GameError('The server is full right now. Try again later.');
+    this.map.delete(oldest.token);
   }
 
   has(token: string) {
@@ -55,8 +72,12 @@ export class Wallets {
   }
 
   /** Forget wallets idle for months that aren't sitting at any table. */
-  prune(inUse: (token: string) => boolean) {
+  prune() {
     const cutoff = Date.now() - WALLET_TTL_MS;
-    for (const [token, w] of this.map) if (w.lastSeen < cutoff && !inUse(token)) this.map.delete(token);
+    for (const [token, w] of this.map) if (w.lastSeen < cutoff && !this.inUse(token)) this.map.delete(token);
+  }
+
+  get size() {
+    return this.map.size;
   }
 }

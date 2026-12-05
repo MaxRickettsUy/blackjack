@@ -36,10 +36,12 @@ const TIMING = {
 };
 
 const MAX_HANDS = 4;
+/** Players a table remembers, seated or not (see forgetDeparted). */
+const MAX_REMEMBERED = 30;
 const HISTORY = 80;
 const LOG = 40;
 
-class GameError extends Error {}
+export class GameError extends Error {}
 
 interface Hand {
   id: string;
@@ -121,54 +123,71 @@ export class Room {
   // ─── Seating ───────────────────────────────────────────────────────────
 
   join(token: string, name: string): Player {
-    let p = this.players.get(token);
-    if (p) {
-      p.name = name;
-      p.leaving = false;
-    } else {
-      p = {
-        token,
-        id: id(),
-        name,
-        seat: null,
-        wallet: this.wallets.get(token),
-        sockets: 0,
-        bet: 0,
-        ready: false,
-        insurance: null,
-        insuranceDecided: false,
-        hands: [],
-        inRound: false,
-        leaving: false,
-        lastNet: null,
-        lastBet: null,
-        rebet: false,
-        timedOut: false,
-      };
-    }
-    p.wallet.lastSeen = Date.now();
-    if (p.seat === null) {
-      let taken = new Set([...this.players.values()].map((q) => q.seat));
+    const existing = this.players.get(token);
+    let seat = existing?.seat ?? null;
+    let bump: Player | undefined;
+    if (seat === null) {
+      const taken = new Set([...this.players.values()].map((q) => q.seat));
       let free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
       if (free.length === 0) {
         // Give a seat held by someone who has gone away to the newcomer. Their bankroll is kept.
-        const away = [...this.players.values()].find((q) => q.seat !== null && q.sockets === 0 && !q.inRound);
-        if (away) {
-          away.seat = null;
-          away.ready = false;
-          taken = new Set([...this.players.values()].map((q) => q.seat));
-          free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
-        }
+        bump = [...this.players.values()].find((q) => q.seat !== null && q.sockets === 0 && !q.inRound);
+        if (bump) free = [bump.seat!];
       }
       if (free.length === 0) throw new GameError('This table is full. Every seat is taken.');
       // Fill from the middle out, so a small table sits close together.
       const order = [2, 1, 3, 0, 4].filter((s) => s < RULES.seats);
-      p.seat = order.find((s) => free.includes(s)) ?? free[0];
-      if (!this.players.has(token)) this.players.set(token, p);
+      seat = order.find((s) => free.includes(s)) ?? free[0];
+    }
+
+    // Only someone who actually gets a seat opens a wallet (this can refuse if the server is full).
+    const wallet = existing?.wallet ?? this.wallets.get(token);
+    if (bump) {
+      bump.seat = null;
+      bump.ready = false;
+    }
+    const p: Player = existing ?? {
+      token,
+      id: id(),
+      name,
+      seat: null,
+      wallet,
+      sockets: 0,
+      bet: 0,
+      ready: false,
+      insurance: null,
+      insuranceDecided: false,
+      hands: [],
+      inRound: false,
+      leaving: false,
+      lastNet: null,
+      lastBet: null,
+      rebet: false,
+      timedOut: false,
+    };
+    p.name = name;
+    p.leaving = false;
+    p.wallet.lastSeen = Date.now();
+    if (p.seat === null) {
+      p.seat = seat;
+      this.players.set(token, p);
+      this.forgetDeparted();
       this.addLog(`${name} sat down`, 'info');
     }
     this.touch();
     return p;
+  }
+
+  /**
+   * A table remembers people who left so they can sit back down, but only so many: past that,
+   * the ones longest gone are dropped. Their money is in their wallet, so nothing is lost.
+   */
+  private forgetDeparted() {
+    const departed = [...this.players.values()].filter((q) => q.seat === null && q.sockets === 0 && !q.inRound);
+    const excess = this.players.size - MAX_REMEMBERED;
+    if (excess <= 0) return;
+    departed.sort((x, y) => x.wallet.lastSeen - y.wallet.lastSeen);
+    for (const q of departed.slice(0, excess)) this.players.delete(q.token);
   }
 
   connect(token: string) {
@@ -856,9 +875,12 @@ export function fmt(n: number) {
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export function newCode(taken: (code: string) => boolean): string {
-  for (;;) {
+  // Tables are capped far below the ~330,000 possible codes, so a free one turns up within a few
+  // tries; the bound just guarantees this can never spin forever.
+  for (let attempt = 0; attempt < 200; attempt++) {
     let code = '';
     for (let i = 0; i < 4; i++) code += CODE_LETTERS[randomInt(CODE_LETTERS.length)];
     if (!taken(code)) return code;
   }
+  throw new GameError('Could not find a free table code. Try again in a moment.');
 }

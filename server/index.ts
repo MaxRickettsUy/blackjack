@@ -12,7 +12,10 @@ const PORT = Number(process.env.PORT ?? 3100);
 // 0.0.0.0 lets phones and other computers on the same network open the game.
 const HOST = process.env.HOST ?? '0.0.0.0';
 const DEV = process.env.NODE_ENV !== 'production';
-const DATA_FILE = path.join(root, 'data', 'rooms.json');
+// Saved tables live in DATA_DIR if set, else on the Railway volume when one is attached (Railway
+// sets RAILWAY_VOLUME_MOUNT_PATH), else in data/ next to the code.
+const DATA_DIR = process.env.DATA_DIR ?? process.env.RAILWAY_VOLUME_MOUNT_PATH ?? path.join(root, 'data');
+const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
 
 // ─── Rooms and persistence ───────────────────────────────────────────────
@@ -34,19 +37,35 @@ function scheduleSave() {
   if (saveTimer) return;
   saveTimer = setTimeout(save, 1500);
 }
+let saveFailed = false;
 function save() {
   saveTimer = null;
-  const data = [...rooms.values()].map((r) => r.snapshot());
-  mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-  writeFileSync(DATA_FILE, JSON.stringify(data));
+  try {
+    const data = [...rooms.values()].map((r) => r.snapshot());
+    mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    writeFileSync(DATA_FILE, JSON.stringify(data));
+    if (saveFailed) console.log(`Saving tables to ${DATA_FILE} works again`);
+    saveFailed = false;
+  } catch (e) {
+    // Keep the game running; say so once rather than on every change.
+    if (!saveFailed) console.error(`Could not save tables to ${DATA_FILE}:`, e);
+    saveFailed = true;
+  }
 }
 
 function load() {
-  if (!existsSync(DATA_FILE)) return;
+  console.log(`Saved tables: ${DATA_FILE}`);
+  if (process.env.RAILWAY_ENVIRONMENT && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR) {
+    console.warn('No Railway volume is attached, so tables and bankrolls are lost on every redeploy.');
+  }
+  if (!existsSync(DATA_FILE)) {
+    console.log('No saved tables yet, starting fresh');
+    return;
+  }
   try {
     const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as RoomSnapshot[];
     for (const s of data) rooms.set(s.code, Room.restore(s, broadcast));
-    console.log(`Restored ${rooms.size} table(s) from ${path.relative(root, DATA_FILE)}`);
+    console.log(`Restored ${rooms.size} table(s) from ${DATA_FILE}`);
   } catch (e) {
     console.error('Could not read saved tables, starting fresh:', e);
   }

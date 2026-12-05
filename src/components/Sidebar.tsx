@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClientMessage, Leaderboard, LeaderRow, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
-import { IconPicker, NameIcon } from './Emoji.tsx';
+import { NameIcon } from './Emoji.tsx';
 import { NpcTag } from './Table.tsx';
 
 /**
@@ -196,8 +196,6 @@ export function Sidebar({
   onLeave,
   open,
   onClose,
-  emoji,
-  onEmoji,
   leaderboard,
   send,
 }: {
@@ -206,9 +204,6 @@ export function Sidebar({
   onLeave: () => void;
   open: boolean;
   onClose: () => void;
-  /** Your icon, and how to change it. */
-  emoji: string | null;
-  onEmoji: (e: string | null) => void;
   leaderboard: Leaderboard | null;
   send: (m: ClientMessage) => void;
 }) {
@@ -252,11 +247,6 @@ export function Sidebar({
         <button class="btn ghost small" onClick={copy}>
           {copied ? 'Link copied' : 'Copy invite link'}
         </button>
-      </div>
-
-      <div class="your-icon">
-        <span class="invite-label">Your icon</span>
-        <IconPicker value={emoji} onChange={onEmoji} />
       </div>
 
       <section class="panel">

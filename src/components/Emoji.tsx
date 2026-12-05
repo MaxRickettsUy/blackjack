@@ -1,3 +1,4 @@
+import { SmilePlus } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ICONS, REACTIONS } from '../../shared/emoji.ts';
 import type { Reaction } from '../net.ts';
@@ -82,12 +83,7 @@ export function ReactButton({ onReact }: { onReact: (e: string) => void }) {
         </div>
       )}
       <button type="button" class={`react-toggle${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Reactions">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" />
-          <circle class="eye" cx="9" cy="10" r="1.1" />
-          <circle class="eye" cx="15" cy="10" r="1.1" />
-        </svg>
+        <SmilePlus size={22} aria-hidden="true" />
       </button>
     </div>
   );

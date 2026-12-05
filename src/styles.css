@@ -398,50 +398,24 @@ input {
   cursor: pointer;
 }
 
-.sound-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.sound-speaker {
-  fill: currentColor;
-}
-
-.sound-waves {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
 .sound-btn.muted {
   color: var(--faint);
 }
 
+/* The hamburger that opens the table menu; matches the sound button beside the logo. */
 .table-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  padding: 4px 10px 5px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border-radius: 8px;
   border: 1px solid rgb(201 164 92 / 0.3);
   background: rgb(255 255 255 / 0.03);
-  line-height: 1.15;
+  color: var(--text);
   cursor: pointer;
 }
 
-.table-btn-code {
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 16px;
-  letter-spacing: 0.12em;
-  color: var(--brass-hi);
-}
-
-.table-btn-count {
-  font-size: 11.5px;
-  color: var(--muted);
-}
 
 .room {
   display: grid;
@@ -1846,6 +1820,59 @@ input {
   color: var(--faint);
 }
 
+/* The phone menu is a sheet over the game, so it's kept tight: one header row, smaller titles,
+   two-line bankroll rows (the trend line and stats stay on desktop) and a short, scrolling log. */
+@media (max-width: 960px) {
+  .sidebar {
+    gap: 14px;
+    padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  }
+  .sheet-head {
+    min-height: 26px;
+  }
+  .sheet-close {
+    top: 0;
+    height: 28px;
+  }
+  .invite-code {
+    font-size: 24px;
+  }
+  .invite .btn.small {
+    height: 36px;
+    padding: 0 10px;
+  }
+  .panel-title {
+    margin-bottom: 6px;
+    font-size: 17px;
+  }
+  .player-row {
+    padding: 6px 8px 6px 4px;
+    gap: 6px;
+  }
+  .player-row .spark,
+  .player-row .pr-stats {
+    display: none;
+  }
+  .pr-bottom {
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+  .leader-row {
+    padding: 3px 8px;
+  }
+  .log-panel {
+    flex: none;
+    min-height: 0;
+  }
+  .log-panel .log {
+    max-height: 132px;
+  }
+  .log {
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+
 /* The log takes the space left in the sidebar and scrolls inside it,
    so a long history never runs over the Leave button below. */
 .log-panel {
@@ -2302,15 +2329,6 @@ input {
   .wordmark.small {
     font-size: 21px;
   }
-  .table-btn {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 6px;
-    padding: 4px 9px;
-  }
-  .table-btn-code {
-    font-size: 14px;
-  }
   .dock {
     min-height: 0;
     padding: 8px 12px max(10px, env(safe-area-inset-bottom));
@@ -2472,10 +2490,7 @@ input {
   bottom: calc(100% + 6px);
 }
 
-.your-icon .emoji-pop {
-  left: auto;
-  right: 0;
-}
+
 
 .emoji-opt,
 .react-opt {
@@ -2506,13 +2521,6 @@ input {
   color: var(--muted);
   font-size: 13px;
   cursor: pointer;
-}
-
-.your-icon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 /* The reaction button sits in the table's corner: bottom right on the wide table, top left on a
@@ -2553,19 +2561,6 @@ input {
   border-color: var(--brass-hi);
 }
 
-.react-toggle svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-}
-
-.react-toggle .eye {
-  fill: currentColor;
-  stroke: none;
-}
 
 .react-pop {
   display: flex;

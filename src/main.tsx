@@ -3,6 +3,7 @@ import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/hanken-grotesk';
 import './styles.css';
 
+import { Menu, Volume2, VolumeX } from 'lucide-preact';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
@@ -88,13 +89,6 @@ function App() {
     <div class="app">
       <header class="topbar">
         <span class="wordmark small">BLKJK</span>
-        {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
-        {me && (
-          <span class="topbar-bank">
-            <span class="topbar-label">Bankroll</span>
-            <span class="topbar-value">{money(me.bankroll)}</span>
-          </span>
-        )}
         <button
           class={`sound-btn${muted ? ' muted' : ''}`}
           onClick={toggleMute}
@@ -102,20 +96,24 @@ function App() {
           aria-label={muted ? 'Turn card sounds on' : 'Turn card sounds off'}
           title={muted ? 'Sound off' : 'Sound on'}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="sound-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-            {muted ? (
-              <path class="sound-waves" d="M16 9.5l5 5M21 9.5l-5 5" />
-            ) : (
-              <path class="sound-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
-            )}
-          </svg>
+          {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
         </button>
-        <button class="table-btn" onClick={() => setSheet(true)} aria-expanded={sheet}>
-          <span class="table-btn-code">{table.code}</span>
-          <span class="table-btn-count">
-            {table.players.length} {table.players.length === 1 ? 'player' : 'players'}
+        {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
+        {me && (
+          <span class="topbar-bank">
+            <span class="topbar-label">Bankroll</span>
+            <span class="topbar-value">{money(me.bankroll)}</span>
           </span>
+        )}
+        {/* Opens the table menu (code, invite link, bankrolls, leaderboard, log) on a phone. */}
+        <button
+          class="table-btn"
+          onClick={() => setSheet(true)}
+          aria-expanded={sheet}
+          aria-label={`Table menu: ${table.code}, ${table.players.length} ${table.players.length === 1 ? 'player' : 'players'}`}
+          title="Table menu"
+        >
+          <Menu size={20} aria-hidden="true" />
         </button>
       </header>
       <main class="room">
@@ -139,8 +137,6 @@ function App() {
           me={conn.playerId}
           open={sheet}
           onClose={() => setSheet(false)}
-          emoji={me?.emoji ?? emoji}
-          onEmoji={setEmoji}
           leaderboard={conn.leaderboard}
           send={conn.send}
           onLeave={() => {

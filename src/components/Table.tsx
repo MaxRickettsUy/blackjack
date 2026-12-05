@@ -281,10 +281,12 @@ function Seat({
 
   return (
     <div class={`seat${mine ? ' mine' : ''}${turn ? ' active' : ''}`} style={at(pos)}>
-      {/* Their bankroll in chips beside the circle; yours rattle when you tap them. */}
-      <div class="seat-bank">
+      {/* Their bankroll in chips beside the circle; yours rattle when you tap them. The seat at the
+          far right goes on the left, where the felt curves in. */}
+      <div class={`seat-bank${pos[0] > W - 300 ? ' left' : ''}`}>
         <BankStacks
           amount={p.bankroll}
+          size={20}
           label={mine ? `Your chips: ${money(p.bankroll)}` : `${p.name}'s chips: ${money(p.bankroll)}`}
           onClick={mine ? playChipRiffle : undefined}
         />

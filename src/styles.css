@@ -1272,12 +1272,22 @@ input {
   transform: scale(0.94);
 }
 
-/* Wide table: to the right of the betting circle (radius 40), resting level with its lower edge. */
+/* Wide table: to the right of the betting circle (radius 40), resting level with its lower edge;
+   to its left at the far-right seat, where the felt curves in. */
 .seat-bank {
   position: absolute;
   left: 50px;
   top: 26px;
   transform: translateY(-100%);
+}
+
+.seat-bank.left {
+  left: auto;
+  right: 50px;
+}
+
+.seat-bank.left .bank {
+  flex-direction: row-reverse; /* biggest chips nearest the circle on both sides */
 }
 
 /* Phone: your chips sit bottom right in your seat, just above the row with your wager (and, on

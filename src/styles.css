@@ -2434,8 +2434,8 @@ input {
   gap: 12px;
 }
 
-/* The reaction button sits in the table's corner: bottom right on the wide table, top right on a
-   phone, where the corner is clear of your seat. */
+/* The reaction button sits in the table's corner: bottom right on the wide table, top left on a
+   phone, clear of your seat, the dealer's cards (centred) and the shoe (top right). */
 .react-fab {
   position: absolute;
   z-index: 45;
@@ -2449,7 +2449,9 @@ input {
 .is-compact .react-fab {
   top: 12px;
   bottom: auto;
-  flex-direction: row-reverse;
+  left: 12px;
+  right: auto;
+  flex-direction: row-reverse; /* button in the corner, reactions opening to its right */
 }
 
 .react-toggle {

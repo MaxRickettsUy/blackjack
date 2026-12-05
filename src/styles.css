@@ -246,9 +246,26 @@ input {
   gap: 6px;
 }
 
-.field > span {
+.field > span,
+.field > label {
   font-size: 13.5px;
   color: var(--muted);
+}
+
+.name-row {
+  display: flex;
+  gap: 8px;
+}
+
+.name-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.name-row .icon-current {
+  width: 52px;
+  height: 52px;
+  font-size: 26px;
 }
 
 .field input {
@@ -2322,6 +2339,249 @@ input {
 }
 
 /* ─── Motion ───────────────────────────────────────────────────────────── */
+
+/* ─── Icons and reactions ─────────────────────────────────────────────── */
+
+.name-icon {
+  margin-right: 5px;
+  font-style: normal;
+}
+
+.icon-picker {
+  position: relative;
+}
+
+.icon-current {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(0 0 0 / 0.25);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-current.empty {
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.emoji-pop {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 36px);
+  gap: 2px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #241510;
+  border: 1px solid rgb(201 164 92 / 0.4);
+  box-shadow: 0 16px 40px -10px rgb(0 0 0 / 0.8);
+  animation: fade-in 0.15s ease both;
+}
+
+.emoji-pop.up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.your-icon .emoji-pop {
+  left: auto;
+  right: 0;
+}
+
+.emoji-opt,
+.react-opt {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.emoji-opt:hover,
+.react-opt:hover,
+.emoji-opt.on {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.emoji-none {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.your-icon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The reaction button sits in the table's corner: bottom right on the wide table, top right on a
+   phone, where the corner is clear of your seat. */
+.react-fab {
+  position: absolute;
+  z-index: 45;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.is-compact .react-fab {
+  top: 12px;
+  bottom: auto;
+  flex-direction: row-reverse;
+}
+
+.react-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(201 164 92 / 0.45);
+  background: rgb(18 8 6 / 0.72);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.7);
+}
+
+.react-toggle.on {
+  border-color: var(--brass-hi);
+}
+
+.react-toggle svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.react-toggle .eye {
+  fill: currentColor;
+  stroke: none;
+}
+
+.react-pop {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 24px;
+  background: #241510;
+  border: 1px solid rgb(201 164 92 / 0.4);
+  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.8);
+  animation: fade-in 0.15s ease both;
+}
+
+@media (max-width: 400px) {
+  .react-opt {
+    width: 32px;
+    font-size: 19px;
+  }
+}
+
+/* Reactions rise and fade from where they're anchored. */
+.reactions {
+  position: absolute;
+  left: 0;
+  top: 60px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 46;
+}
+
+.reaction {
+  position: absolute;
+  left: var(--dx, 0);
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 40px;
+  line-height: 1;
+  transform: translateX(-50%);
+  animation: float-up 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.reaction-name {
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: rgb(18 8 6 / 0.72);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* On a phone: yours rises from your seat, everyone else's over the middle of the table. */
+.c-me .reactions {
+  left: 50%;
+  top: 40%;
+}
+
+.c-me .reaction,
+.c-reaction-layer .reaction {
+  font-size: 34px;
+}
+
+.c-reaction-layer {
+  position: absolute;
+  left: 50%;
+  top: 150px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 46;
+}
+
+.c-reaction-layer .reactions {
+  top: 0;
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -10px) scale(1.15);
+  }
+  25% {
+    transform: translate(-50%, -24px) scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -150px) scale(1);
+  }
+}
 
 @keyframes fade-in {
   from {

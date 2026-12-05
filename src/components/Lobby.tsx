@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Card } from '../../shared/types.ts';
 import { PlayingCard } from './Card.tsx';
+import { IconPicker } from './Emoji.tsx';
 
 const HERO: Card[] = [
   { id: 'hero-a', rank: 'A', suit: 'S' },
@@ -13,12 +14,16 @@ export function Lobby({
   busy,
   error,
   onJoin,
+  emoji,
+  onEmoji,
 }: {
   code: string | null;
   initialName: string;
   busy: boolean;
   error: string | null;
   onJoin: (name: string, code?: string) => void;
+  emoji: string | null;
+  onEmoji: (e: string | null) => void;
 }) {
   const [name, setName] = useState(initialName);
   const [joinCode, setJoinCode] = useState('');
@@ -49,18 +54,22 @@ export function Lobby({
         </p>
 
         <form class="lobby-form" onSubmit={(e) => submit(e, code ?? undefined)}>
-          <label class="field">
-            <span>Your name</span>
-            <input
-              value={name}
-              onInput={(e) => setName(e.currentTarget.value)}
-              maxLength={18}
-              autoComplete="nickname"
-              placeholder="How the table sees you"
-              autoFocus
-              required
-            />
-          </label>
+          <div class="field">
+            <label for="lobby-name">Your name</label>
+            <div class="name-row">
+              <IconPicker value={emoji} onChange={onEmoji} />
+              <input
+                id="lobby-name"
+                value={name}
+                onInput={(e) => setName(e.currentTarget.value)}
+                maxLength={18}
+                autoComplete="nickname"
+                placeholder="How the table sees you"
+                autoFocus
+                required
+              />
+            </div>
+          </div>
           <button class="btn primary large" disabled={!trimmed || busy}>
             {busy ? 'Finding your seat…' : code ? `Sit down at ${code}` : 'Open a new table'}
           </button>

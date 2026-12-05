@@ -6,6 +6,8 @@ import { ChipStack } from './Chip.tsx';
 import { CompactTable } from './CompactTable.tsx';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
+import { NameIcon, ReactButton, Reactions } from './Emoji.tsx';
+import type { Reaction } from '../net.ts';
 
 type Pt = [number, number];
 
@@ -56,6 +58,8 @@ export interface TableProps {
   me: string | null;
   skew: number;
   send: (m: ClientMessage) => void;
+  /** Reactions in flight, to float up from people's seats. */
+  reactions: Reaction[];
 }
 
 export function Table(props: TableProps) {
@@ -69,11 +73,15 @@ export function Table(props: TableProps) {
       ) : (
         <WideTable {...props} scale={Math.max(0.2, Math.min(width / W, height / H))} />
       )}
+      {/* Anyone seated can react; it floats up from their seat on every screen. */}
+      {width > 0 && props.table.players.some((p) => p.id === props.me) && (
+        <ReactButton onReact={(emoji) => props.send({ t: 'react', emoji })} />
+      )}
     </div>
   );
 }
 
-function WideTable({ table, me, skew, send, scale }: TableProps & { scale: number }) {
+function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { scale: number }) {
   const bySeat = new Map(table.players.map((p) => [p.seat!, p]));
   const discards = table.shoe.total - table.shoe.remaining;
 
@@ -153,7 +161,7 @@ function WideTable({ table, me, skew, send, scale }: TableProps & { scale: numbe
       {SEATS.map((pos, seat) => {
         const p = bySeat.get(seat);
         return p ? (
-          <Seat key={p.id} p={p} pos={pos} table={table} mine={p.id === me} skew={skew} send={send} />
+          <Seat key={p.id} p={p} pos={pos} table={table} mine={p.id === me} skew={skew} send={send} reactions={reactions} />
         ) : (
           <div key={`open-${seat}`} class="seat-open" style={at(pos)}>
             Open seat
@@ -254,6 +262,7 @@ function Seat({
   mine,
   skew,
   send,
+  reactions,
 }: {
   p: PlayerView;
   pos: Pt;
@@ -261,6 +270,7 @@ function Seat({
   mine: boolean;
   skew: number;
   send: TableProps['send'];
+  reactions: Reaction[];
 }) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = staked(p);
@@ -291,6 +301,7 @@ function Seat({
       <div class="plate">
         <span class={`plate-dot${p.connected ? '' : ' away'}${p.ready ? ' ready' : ''}`} />
         <span class="plate-name">
+          <NameIcon emoji={p.emoji} />
           {p.name}
           {mine && <span class="plate-you"> (you)</span>}
           {p.npc && <NpcTag />}
@@ -299,6 +310,7 @@ function Seat({
         {state && <span class="plate-state">{state}</span>}
         {turn && table.deadline && <Countdown deadline={table.deadline} skew={skew} bar />}
       </div>
+      <Reactions list={reactions} playerId={p.id} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/types.ts';
+import { isReaction } from '../shared/emoji.ts';
 import { GameError, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
 import { type Wallet, Wallets } from './wallets.ts';
 
@@ -257,6 +258,7 @@ function makeRoomForTable() {
 // ─── WebSocket ───────────────────────────────────────────────────────────
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+let reactionSeq = 0;
 const rejectedOrigins = new Set<string>();
 
 server.on('upgrade', (req, socket, head) => {
@@ -302,6 +304,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
     else connectionsByIp.delete(ip);
   });
   const joinsHere = new RateLimit(10, 60_000);
+  let lastReaction = 0;
   let second = 0;
   let messagesThisSecond = 0;
 
@@ -356,7 +359,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         }
         let player;
         try {
-          player = target.join(msg.token, name, msg.tz);
+          player = target.join(msg.token, name, msg.tz, msg.emoji);
         } catch (e) {
           // Don't leave behind a table nobody managed to sit at.
           if (target.players.size === 0) {
@@ -398,6 +401,18 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'rebuy':
           room.rebuy(token);
           break;
+        case 'emoji':
+          room.setEmoji(token, msg.emoji);
+          break;
+        case 'react': {
+          // A few a second at most; extra taps are dropped rather than refused.
+          const playerId = room.seatedId(token);
+          if (!isReaction(msg.emoji) || !playerId || Date.now() - lastReaction < 400) break;
+          lastReaction = Date.now();
+          const out = JSON.stringify({ t: 'reaction', id: ++reactionSeq, playerId, emoji: msg.emoji } satisfies ServerMessage);
+          for (const peer of sockets.get(room) ?? []) if (peer.readyState === WebSocket.OPEN) peer.send(out);
+          break;
+        }
         case 'leave':
           room.leave(token);
           sockets.get(room)?.delete(ws);

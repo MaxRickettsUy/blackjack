@@ -58,6 +58,8 @@ export interface PlayerView {
   hands: HandView[];
   /** A house NPC rather than a person. */
   npc: boolean;
+  /** The emoji they chose to show beside their name, if any. */
+  emoji: string | null;
   /** Net result of the player's last round, shown until the next deal. */
   lastNet: number | null;
   /** The opening bet of the last round the player was dealt into, for "Same bet". */
@@ -117,7 +119,18 @@ export interface TableView {
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
 export type ClientMessage =
-  | { t: 'join'; code?: string; name: string; token: string; /** IANA time zone, for NPC busyness. */ tz?: string }
+  | {
+      t: 'join';
+      code?: string;
+      name: string;
+      token: string;
+      /** IANA time zone, for NPC busyness. */
+      tz?: string;
+      /** The icon to show beside their name; null clears it, absent leaves it as it was. */
+      emoji?: string | null;
+    }
+  | { t: 'emoji'; emoji: string | null }
+  | { t: 'react'; emoji: string }
   | { t: 'bet'; amount: number }
   | { t: 'ready'; ready: boolean }
   | { t: 'action'; action: Action }
@@ -131,4 +144,6 @@ export type ServerMessage =
   | { t: 'welcome'; code: string; playerId: string }
   | { t: 'state'; state: TableView }
   | { t: 'error'; message: string; fatal?: boolean }
-  | { t: 'left' };
+  | { t: 'left' }
+  /** Someone at the table reacted; shown for a moment and not kept anywhere. */
+  | { t: 'reaction'; id: number; playerId: string; emoji: string };

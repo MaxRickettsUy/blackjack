@@ -1,0 +1,110 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ICONS, REACTIONS } from '../../shared/emoji.ts';
+import type { Reaction } from '../net.ts';
+
+/** Closes a popover on a tap outside it or on Escape. */
+function useDismiss(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  return ref;
+}
+
+/** The icon someone chose, shown before their name. */
+export function NameIcon({ emoji }: { emoji: string | null }) {
+  return emoji ? (
+    <span class="name-icon" aria-hidden="true">
+      {emoji}
+    </span>
+  ) : null;
+}
+
+/** A button showing your icon that opens a grid of choices. */
+export function IconPicker({ value, onChange, up = false }: { value: string | null; onChange: (e: string | null) => void; up?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const choose = (e: string | null) => {
+    onChange(e);
+    setOpen(false);
+  };
+  return (
+    <div class="icon-picker" ref={ref}>
+      <button
+        type="button"
+        class={`icon-current${value ? '' : ' empty'}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label={value ? `Your icon: ${value}. Change it` : 'Choose an icon to show beside your name'}
+        title="Your icon"
+      >
+        {value ?? '＋'}
+      </button>
+      {open && (
+        <div class={`emoji-pop${up ? ' up' : ''}`} role="listbox" aria-label="Choose your icon">
+          {ICONS.map((e) => (
+            <button key={e} type="button" class={`emoji-opt${e === value ? ' on' : ''}`} role="option" aria-selected={e === value} onClick={() => choose(e)}>
+              {e}
+            </button>
+          ))}
+          <button type="button" class="emoji-none" onClick={() => choose(null)}>
+            No icon
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The reaction button on the table: opens the reactions, which stay open for a quick few taps. */
+export function ReactButton({ onReact }: { onReact: (e: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  return (
+    <div class="react-fab" ref={ref}>
+      {open && (
+        <div class="react-pop" role="toolbar" aria-label="Send a reaction">
+          {REACTIONS.map((e) => (
+            <button key={e} type="button" class="react-opt" onClick={() => onReact(e)} aria-label={`React ${e}`}>
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
+      <button type="button" class={`react-toggle${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Reactions">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" />
+          <circle class="eye" cx="9" cy="10" r="1.1" />
+          <circle class="eye" cx="15" cy="10" r="1.1" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+/** Reactions rising from one seat. Each drifts a little sideways, by its id, so a burst fans out. */
+export function Reactions({ list, playerId, label }: { list: Reaction[]; playerId: string; label?: string }) {
+  const mine = list.filter((r) => r.playerId === playerId);
+  if (!mine.length) return null;
+  return (
+    <div class="reactions" aria-hidden="true">
+      {mine.map((r) => (
+        <span key={r.id} class="reaction" style={{ '--dx': `${((r.id * 37) % 41) - 20}px` }}>
+          {r.emoji}
+          {label && <span class="reaction-name">{label}</span>}
+        </span>
+      ))}
+    </div>
+  );
+}

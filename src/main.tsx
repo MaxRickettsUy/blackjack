@@ -11,7 +11,7 @@ import { Lobby } from './components/Lobby.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { Table } from './components/Table.tsx';
 import { money } from './format.ts';
-import { lastTable, savedName, useConnection } from './net.ts';
+import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { useMuted, useTableSounds } from './sound.ts';
 
 const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
@@ -21,6 +21,12 @@ function App() {
   const [code, setCode] = useState(codeFromPath);
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
+  // Your icon: kept on this device, and sent to the table when it changes.
+  const [emoji, setEmojiState] = useState(savedEmoji);
+  const setEmoji = (e: string | null) => {
+    setEmojiState(e);
+    conn.setEmoji(e);
+  };
 
   useEffect(() => {
     if (!sheet) return;
@@ -69,6 +75,8 @@ function App() {
         busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
         error={conn.error?.message ?? null}
         onJoin={(name, c) => conn.join(name, c)}
+        emoji={emoji}
+        onEmoji={setEmoji}
       />
     );
   }
@@ -112,7 +120,7 @@ function App() {
       </header>
       <main class="room">
         <div class="table-col">
-          <Table table={table} me={conn.playerId} skew={conn.skew} send={conn.send} />
+          <Table table={table} me={conn.playerId} skew={conn.skew} send={conn.send} reactions={conn.reactions} />
           {me ? (
             <Dock table={table} me={me} send={conn.send} skew={conn.skew} />
           ) : (
@@ -127,6 +135,8 @@ function App() {
           me={conn.playerId}
           open={sheet}
           onClose={() => setSheet(false)}
+          emoji={me?.emoji ?? emoji}
+          onEmoji={setEmoji}
           onLeave={() => {
             setSheet(false);
             conn.leave();

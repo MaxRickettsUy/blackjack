@@ -31,6 +31,10 @@ A round deals once every connected player has pressed **Deal me in**, or 20 seco
 
 Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` deals, and `H` `S` `D` `P` `R` hit, stand, double, split and surrender. Turn on **Strategy hints** to see the basic-strategy play for each hand.
 
+## Icons and reactions
+
+Pick an emoji to show beside your name, in the lobby or later from the table menu. It's remembered on your device and follows you to any table. The reaction button in the table's corner floats a quick 👍 👏 😂 😮 😬 😭 🔥 or 🎉 up from your seat for everyone. Both come from fixed lists the server checks, and reactions are limited to a few a second.
+
 ## NPCs
 
 House regulars drift in and out of tables between rounds, in random numbers that follow the players' local clock: few in the morning, more through the evening, busiest late at night and on weekends. They always leave one seat open, give their seat up when a person needs it, and leave when the last person does. Each plays to a personality: by the book, cautious, a gambler, one who plays like the dealer, and a streaky bettor. They have their own bankrolls, buy more chips when they run low, never start a round on their own, and are marked **NPC** at the table. They aren't saved: new ones wander in when people come back.

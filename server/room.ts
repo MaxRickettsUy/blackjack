@@ -16,6 +16,7 @@ import type {
 } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, busyness, newNpc, npcBet, npcPlay, npcTakesInsurance, npcTarget, npcThinkMs, validTimeZone } from './npc.ts';
+import { isIcon } from '../shared/emoji.ts';
 import type { Wallet, Wallets } from './wallets.ts';
 
 export const RULES: Rules = {
@@ -128,7 +129,7 @@ export class Room {
 
   // ─── Seating ───────────────────────────────────────────────────────────
 
-  join(token: string, name: string, tz?: unknown): Player {
+  join(token: string, name: string, tz?: unknown, emoji?: unknown): Player {
     if (validTimeZone(tz)) this.tz = tz;
     const existing = this.players.get(token);
     let seat = existing?.seat ?? null;
@@ -179,6 +180,7 @@ export class Room {
     p.name = name;
     p.leaving = false;
     p.wallet.lastSeen = Date.now();
+    if (emoji === null || isIcon(emoji)) p.wallet.emoji = emoji;
     if (p.seat === null) {
       p.seat = seat;
       this.players.set(token, p);
@@ -246,6 +248,20 @@ export class Room {
       }
     }
     this.emit();
+  }
+
+  /** Change the icon beside your name. It lives in your wallet, so every table shows it. */
+  setEmoji(token: string, emoji: unknown) {
+    const p = this.mustGet(token);
+    if (emoji !== null && !isIcon(emoji)) throw new GameError("That icon isn't one of the choices.");
+    p.wallet.emoji = emoji;
+    this.emit();
+  }
+
+  /** The id of a seated player, for showing their reactions; null if they aren't seated. */
+  seatedId(token: string) {
+    const p = this.players.get(token);
+    return p && p.seat !== null ? p.id : null;
   }
 
   get connectedCount() {
@@ -920,6 +936,7 @@ export class Room {
       bankroll: p.wallet.bankroll,
       connected: !!p.npc || p.sockets > 0,
       npc: !!p.npc,
+      emoji: p.wallet.emoji ?? null,
       bet: p.bet,
       ready: p.ready,
       insurance: p.insurance,

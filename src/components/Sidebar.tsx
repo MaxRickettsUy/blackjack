@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { IconPicker, NameIcon } from './Emoji.tsx';
 import { NpcTag } from './Table.tsx';
 
 /**
@@ -110,6 +111,7 @@ function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; m
       <div class="pr-main">
         <div class="pr-top">
           <span class="pr-name">
+            <NameIcon emoji={p.emoji} />
             {p.name}
             {p.npc && <NpcTag />}
             {!p.connected && <span class="pr-away"> away</span>}
@@ -137,12 +139,17 @@ export function Sidebar({
   onLeave,
   open,
   onClose,
+  emoji,
+  onEmoji,
 }: {
   table: TableView;
   me: string | null;
   onLeave: () => void;
   open: boolean;
   onClose: () => void;
+  /** Your icon, and how to change it. */
+  emoji: string | null;
+  onEmoji: (e: string | null) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const sheet = useRef<HTMLElement>(null);
@@ -176,6 +183,11 @@ export function Sidebar({
         <button class="btn ghost small" onClick={copy}>
           {copied ? 'Link copied' : 'Copy invite link'}
         </button>
+      </div>
+
+      <div class="your-icon">
+        <span class="invite-label">Your icon</span>
+        <IconPicker value={emoji} onChange={onEmoji} />
       </div>
 
       <section class="panel">

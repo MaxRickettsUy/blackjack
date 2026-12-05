@@ -13,6 +13,8 @@ export interface Wallet {
   stats: PlayerStats;
   /** When the wallet was last used, so long-abandoned ones can be forgotten. */
   lastSeen: number;
+  /** The icon they show beside their name. Missing in older saves. */
+  emoji?: string | null;
 }
 
 /** Wallets nobody has touched in this long are forgotten. */

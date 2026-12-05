@@ -7,6 +7,8 @@ const TOKEN_KEY = 'holecard.token';
 const NAME_KEY = 'holecard.name';
 /** The table you were last at, so opening the app again takes you back to your bankroll there. */
 const TABLE_KEY = 'holecard.table';
+/** The icon you show beside your name ('' for none). */
+const EMOJI_KEY = 'holecard.emoji';
 
 function store(key: string, value?: string): string | null {
   try {
@@ -38,6 +40,15 @@ function forget(key: string) {
 }
 
 export const savedName = () => store(NAME_KEY) ?? '';
+export const savedEmoji = () => store(EMOJI_KEY) || null;
+
+/** A reaction floating up from someone's seat; dropped after a couple of seconds. */
+export interface Reaction {
+  id: number;
+  playerId: string;
+  emoji: string;
+}
+const REACTION_MS = 2200;
 export const lastTable = () => store(TABLE_KEY);
 
 export type Status = 'idle' | 'connecting' | 'open' | 'reconnecting';
@@ -52,6 +63,9 @@ export interface Connection {
   join(name: string, code?: string): void;
   send(msg: ClientMessage): void;
   leave(): void;
+  reactions: Reaction[];
+  /** Change your icon: saved on this device, and shown at the table if you're seated. */
+  setEmoji(emoji: string | null): void;
 }
 
 export function useConnection(): Connection {
@@ -60,6 +74,7 @@ export function useConnection(): Connection {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [error, setError] = useState<Connection['error']>(null);
   const [skew, setSkew] = useState(0);
+  const [reactions, setReactions] = useState<Reaction[]>([]);
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string } | null>(null);
   const retry = useRef(0);
@@ -83,7 +98,7 @@ export function useConnection(): Connection {
       } catch {
         /* the server falls back to UTC */
       }
-      sock.send(JSON.stringify({ t: 'join', name: w.name, code: w.code, token: token(), tz } satisfies ClientMessage));
+      sock.send(JSON.stringify({ t: 'join', name: w.name, code: w.code, token: token(), tz, emoji: savedEmoji() } satisfies ClientMessage));
     };
     sock.onmessage = (ev) => {
       const msg = JSON.parse(ev.data) as ServerMessage;
@@ -111,6 +126,12 @@ export function useConnection(): Connection {
             sock.close();
           }
           break;
+        case 'reaction': {
+          const r: Reaction = { id: msg.id, playerId: msg.playerId, emoji: msg.emoji };
+          setReactions((list) => [...list.slice(-11), r]);
+          setTimeout(() => setReactions((list) => list.filter((x) => x !== r)), REACTION_MS);
+          break;
+        }
         case 'left':
           break;
       }
@@ -175,5 +196,13 @@ export function useConnection(): Connection {
     history.pushState(null, '', '/');
   }, [send]);
 
-  return { status, table, playerId, error, skew, join, send, leave };
+  const setEmoji = useCallback(
+    (emoji: string | null) => {
+      store(EMOJI_KEY, emoji ?? '');
+      send({ t: 'emoji', emoji });
+    },
+    [send],
+  );
+
+  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji };
 }

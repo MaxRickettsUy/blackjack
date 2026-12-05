@@ -3,13 +3,15 @@ import { money } from '../format.ts';
 import { ChipStack } from './Chip.tsx';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
+import { NameIcon, Reactions } from './Emoji.tsx';
+import type { Reaction } from '../net.ts';
 import { DealerHand, Hand, Message, NetBadge, NpcTag, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
  * thing on it, just above the controls; the dealer is at the top and everyone else shares one row.
  */
-export function CompactTable({ table, me, skew, send }: TableProps) {
+export function CompactTable({ table, me, skew, send, reactions }: TableProps) {
   const mine = table.players.find((p) => p.id === me) ?? null;
   const others = table.players.filter((p) => p.id !== me);
   const open = table.rules.seats - table.players.length;
@@ -42,7 +44,15 @@ export function CompactTable({ table, me, skew, send }: TableProps) {
         </p>
       )}
 
-      {mine && <MySeat p={mine} table={table} skew={skew} send={send} />}
+      {/* Other players' reactions rise over the middle of the table, labelled with who sent them;
+          their seats are too small (and scroll sideways) to float from. */}
+      <div class="c-reaction-layer">
+        {others.map((p) => (
+          <Reactions key={p.id} list={reactions} playerId={p.id} label={p.name} />
+        ))}
+      </div>
+
+      {mine && <MySeat p={mine} table={table} skew={skew} send={send} reactions={reactions} />}
     </div>
   );
 }
@@ -89,6 +99,7 @@ function MiniSeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: n
       </div>
       <div class="mini-text">
         <span class="mini-name">
+          <NameIcon emoji={p.emoji} />
           {p.name}
           {p.npc && <NpcTag />}
         </span>
@@ -100,7 +111,19 @@ function MiniSeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: n
   );
 }
 
-function MySeat({ p, table, skew, send }: { p: PlayerView; table: TableView; skew: number; send: TableProps['send'] }) {
+function MySeat({
+  p,
+  table,
+  skew,
+  send,
+  reactions,
+}: {
+  p: PlayerView;
+  table: TableView;
+  skew: number;
+  send: TableProps['send'];
+  reactions: Reaction[];
+}) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = staked(p);
   const n = p.hands.length;
@@ -146,6 +169,7 @@ function MySeat({ p, table, skew, send }: { p: PlayerView; table: TableView; ske
         )}
       </div>
       {turn && table.deadline && <Countdown deadline={table.deadline} skew={skew} bar />}
+      <Reactions list={reactions} playerId={p.id} />
     </section>
   );
 }

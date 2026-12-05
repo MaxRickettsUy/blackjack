@@ -114,6 +114,8 @@ export interface TableView {
   log: LogEntry[];
   rules: Rules;
   now: number;
+  /** People waiting for an NPC to finish its hand and give up a seat. */
+  waiting: { id: string; name: string }[];
 }
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';

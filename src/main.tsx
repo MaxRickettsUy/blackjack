@@ -125,7 +125,11 @@ function App() {
             <Dock table={table} me={me} send={conn.send} skew={conn.skew} />
           ) : (
             <section class="dock">
-              <p class="dock-note">You've left your seat.</p>
+              <p class="dock-note">
+                {table.waiting.some((w) => w.id === conn.playerId)
+                  ? "The table's full for this hand. You'll sit down as soon as it ends."
+                  : "You've left your seat."}
+              </p>
             </section>
           )}
         </div>

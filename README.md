@@ -37,7 +37,7 @@ Pick an emoji to show beside your name, in the lobby or later from the table men
 
 ## NPCs
 
-House regulars drift in and out of tables between rounds, in random numbers that follow the players' local clock: few in the morning, more through the evening, busiest late at night and on weekends. They always leave one seat open, give their seat up when a person needs it, and leave when the last person does. Each plays to a personality: by the book, cautious, a gambler, one who plays like the dealer, and a streaky bettor. They have their own bankrolls, buy more chips when they run low, never start a round on their own, and are marked **NPC** at the table. They aren't saved: new ones wander in when people come back.
+House regulars drift in and out of tables between rounds, in random numbers that follow the players' local clock: few in the morning, more through the evening, busiest late at night and on weekends. At peak times (8pm to 3am, and weekend evenings) they can fill every seat; otherwise they leave one open. They give a seat up the moment a person needs it: between hands straight away, or mid-hand at the end of that hand, with the newcomer waiting on screen. A table with no NPCs fills up as soon as betting opens, and they leave when the last person does. Each plays to a personality: by the book, cautious, a gambler, one who plays like the dealer, and a streaky bettor. They have their own bankrolls, buy more chips when they run low, never start a round on their own, and are marked **NPC** at the table. They aren't saved: new ones wander in when people come back.
 
 ## Bankrolls
 

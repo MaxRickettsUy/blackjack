@@ -15,7 +15,7 @@ import type {
   TableView,
 } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
-import { type Npc, busyness, newNpc, npcBet, npcPlay, npcTakesInsurance, npcTarget, npcThinkMs, validTimeZone } from './npc.ts';
+import { type Npc, PEAK, busyness, newNpc, npcBet, npcPlay, npcTakesInsurance, npcTarget, npcThinkMs, validTimeZone } from './npc.ts';
 import { isIcon } from '../shared/emoji.ts';
 import type { Wallet, Wallets } from './wallets.ts';
 
@@ -78,6 +78,8 @@ export interface Player {
   timedOut: boolean;
   /** Set for house NPCs, who play on the server and give up their seat to people. */
   npc: Npc | null;
+  /** Waiting for an NPC to finish its hand and give up its seat. */
+  waitingForSeat: boolean;
 }
 
 /** What survives a server restart: who sat where. Their money is saved in their wallet. */
@@ -144,7 +146,14 @@ export class Room {
         bump = idle.find((q) => q.npc) ?? idle.find((q) => !q.npc);
         if (bump) free = [bump.seat!];
       }
-      if (free.length === 0) throw new GameError('This table is full. Every seat is taken.');
+      if (free.length === 0) {
+        // Every seat is taken mid-hand. If an NPC holds one, they'll give it up when the hand ends
+        // and this person sits down then.
+        const npc = existing?.waitingForSeat ? undefined : this.seatedPlayers().find((q) => q.npc && !q.npc.departing);
+        if (!npc && !existing?.waitingForSeat) throw new GameError('This table is full. Every seat is taken.');
+        if (npc) npc.npc!.departing = true;
+        return this.waitForSeat(token, name, existing);
+      }
       // Fill from the middle out, so a small table sits close together.
       const order = [2, 1, 3, 0, 4].filter((s) => s < RULES.seats);
       seat = order.find((s) => free.includes(s)) ?? free[0];
@@ -176,6 +185,7 @@ export class Room {
       rebet: false,
       timedOut: false,
       npc: null,
+      waitingForSeat: false,
     };
     p.name = name;
     p.leaving = false;
@@ -183,6 +193,7 @@ export class Room {
     if (emoji === null || isIcon(emoji)) p.wallet.emoji = emoji;
     if (p.seat === null) {
       p.seat = seat;
+      p.waitingForSeat = false;
       this.players.set(token, p);
       this.forgetDeparted();
       this.addLog(`${name} sat down`, 'info');
@@ -192,6 +203,39 @@ export class Room {
         this.npcBets();
       }
     }
+    this.touch();
+    return p;
+  }
+
+  /** Someone who'll take a departing NPC's seat when this hand ends. */
+  private waitForSeat(token: string, name: string, existing: Player | undefined): Player {
+    const p: Player = existing ?? {
+      token,
+      id: id(),
+      name,
+      seat: null,
+      wallet: this.wallets.get(token),
+      sockets: 0,
+      bet: 0,
+      ready: false,
+      insurance: null,
+      insuranceDecided: false,
+      hands: [],
+      inRound: false,
+      leaving: false,
+      lastNet: null,
+      lastBet: null,
+      rebet: false,
+      timedOut: false,
+      npc: null,
+      waitingForSeat: false,
+    };
+    p.name = name;
+    p.leaving = false;
+    p.wallet.lastSeen = Date.now();
+    if (!p.waitingForSeat) this.addLog(`${name} is waiting for a seat`, 'info');
+    p.waitingForSeat = true;
+    this.players.set(token, p);
     this.touch();
     return p;
   }
@@ -231,6 +275,7 @@ export class Room {
 
   leave(token: string) {
     const p = this.mustGet(token);
+    p.waitingForSeat = false;
     this.addLog(`${p.name} left the table`, 'info');
     if (p.inRound) {
       // Keep the hands in play until settlement; stand whatever is still live.
@@ -718,13 +763,28 @@ export class Room {
       }
       p.rebet = false;
     }
-    this.manageNpcs();
+    this.seatWaiting();
+    this.manageNpcs(!this.seatedPlayers().some((p) => p.npc));
     this.npcBets();
     this.maybeStart();
     this.emit();
   }
 
   // ─── NPCs ──────────────────────────────────────────────────────────────
+
+  /** Between hands: NPCs who promised their seat leave, and the people waiting sit down. */
+  private seatWaiting() {
+    for (const p of this.seatedPlayers()) if (p.npc?.departing) this.npcLeaves(p, 'gave up their seat');
+    const order = [2, 1, 3, 0, 4].filter((s) => s < RULES.seats);
+    for (const p of [...this.players.values()].filter((q) => q.waitingForSeat)) {
+      const taken = new Set(this.seatedPlayers().map((q) => q.seat));
+      const seat = order.find((s) => !taken.has(s));
+      if (seat === undefined) break;
+      p.seat = seat;
+      p.waitingForSeat = false;
+      this.addLog(`${p.name} sat down`, 'info');
+    }
+  }
 
   /**
    * Between rounds, NPCs drift in and out: a random head count that runs higher at night and on
@@ -741,7 +801,11 @@ export class Room {
       return;
     }
     let count = npcs.length;
-    const room = Math.max(0, RULES.seats - people.length - 1);
+    const busy = busyness(this.tz);
+    const waiting = [...this.players.values()].filter((p) => p.waitingForSeat).length;
+    // At peak NPCs may take every seat (they give one up the moment a person needs it); otherwise
+    // one stays open.
+    const room = Math.max(0, RULES.seats - people.length - waiting - (busy >= PEAK ? 0 : 1));
     const go = (p: Player, why: string) => {
       this.npcLeaves(p, why);
       movable = movable.filter((q) => q !== p);
@@ -749,9 +813,12 @@ export class Room {
     };
     while (count > room && movable.length) go(movable[movable.length - 1], 'left to make room');
     for (const p of [...movable]) if (p.npc!.staying <= 0) go(p, Math.random() < 0.5 ? 'cashed out' : 'left the table');
-    const target = npcTarget(room, busyness(this.tz));
+    const target = npcTarget(room, busy);
     if (arriving) while (count < target && this.addNpc()) count++;
-    else if (count < target && Math.random() < 0.5) this.addNpc();
+    // Well short of the target, two arrive at once; one short, maybe one.
+    else if (target - count >= 2) {
+      if (this.addNpc()) this.addNpc();
+    } else if (count < target && Math.random() < 0.5) this.addNpc();
     else if (count > target && movable.length && Math.random() < 0.35) go(movable[Math.floor(Math.random() * movable.length)], 'left the table');
   }
 
@@ -787,6 +854,7 @@ export class Room {
       rebet: false,
       timedOut: false,
       npc,
+      waitingForSeat: false,
     });
     this.addLog(`${name} sat down`, 'info');
     return true;
@@ -925,6 +993,7 @@ export class Room {
       log: this.log,
       rules: RULES,
       now: Date.now(),
+      waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
     };
   }
 
@@ -1013,6 +1082,7 @@ export class Room {
         rebet: false,
         timedOut: false,
         npc: null,
+        waitingForSeat: false,
       });
     }
     return room;

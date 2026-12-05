@@ -18,6 +18,8 @@ export interface Npc {
   staying: number;
   /** For the streaky player: wins in a row, which they bet up on. */
   streak: number;
+  /** Finishing this hand, then giving their seat to someone waiting. */
+  departing?: boolean;
 }
 
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
@@ -131,6 +133,9 @@ export function busyness(timeZone: string | null, now = new Date()) {
   const weekend = (day === 5 && hour >= 17) || day === 6 || day === 0 || (day === 1 && hour < 3);
   return Math.min(0.95, byHour + (weekend ? 0.2 : 0));
 }
+
+/** At or above this busyness NPCs may take every seat; below it, one is kept open for people. */
+export const PEAK = 0.8;
 
 /** A random head count for `seats` open NPC seats at this level of busyness. */
 export function npcTarget(seats: number, busy: number) {

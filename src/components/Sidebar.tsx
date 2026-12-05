@@ -252,6 +252,22 @@ export function Sidebar({
         </button>
       </div>
 
+      {/* Anyone seated can list the table in the lobby or keep it to people with the code. */}
+      {table.players.some((p) => p.id === me) && (
+        <label class="listed">
+          <span>
+            Listed in the lobby
+            <span class="listed-note">{table.public ? 'Anyone can find and join this table' : 'Only people with the code can join'}</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={table.public}
+            onChange={(e) => send({ t: 'visibility', public: e.currentTarget.checked })}
+          />
+        </label>
+      )}
+
       <section class="panel">
         <h2 class="panel-title">Bankrolls</h2>
         <ol class="players">

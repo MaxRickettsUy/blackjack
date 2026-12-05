@@ -141,16 +141,24 @@ const server = http.createServer((req, res) => {
 });
 
 /**
- * The one HTTP endpoint: GET /api/leaderboard, the top 50 for the leaderboard page. The page sends
- * your player token in a header (never the URL) so the server can mark where you stand.
+ * Two read-only HTTP endpoints:
+ * - GET /api/leaderboard: the top 50 for the leaderboard page. The page sends your player token in
+ *   a header (never the URL) so the server can mark where you stand.
+ * - GET /api/tables: public tables with people at them, for the lobby, busiest first.
  */
 function api(req: http.IncomingMessage, res: http.ServerResponse) {
   const reply = (status: number, body: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));
   };
-  if (req.method !== 'GET' || new URL(req.url ?? '/', 'http://x').pathname !== '/api/leaderboard') return reply(404, { error: 'Not found' });
-  if (!leaderboardReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
+  const path = new URL(req.url ?? '/', 'http://x').pathname;
+  if (req.method !== 'GET' || (path !== '/api/leaderboard' && path !== '/api/tables')) return reply(404, { error: 'Not found' });
+  if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
+  if (path === '/api/tables') {
+    const listed = [...rooms.values()].map((r) => r.listing()).filter((l) => l !== null);
+    listed.sort((a, b) => b.people.length - a.people.length || b.open - a.open);
+    return reply(200, listed.slice(0, 20));
+  }
   const header = req.headers['x-player-token'];
   const token = typeof header === 'string' && header.length >= 16 && header.length <= 64 ? header : null;
   reply(200, wallets.leaderboard(token, 50));
@@ -227,8 +235,9 @@ class RateLimit {
 const newTablesPerMinute = new RateLimit(5, 60_000);
 const newTablesPerHour = new RateLimit(20, 60 * 60_000);
 const joinsPerMinute = new RateLimit(30, 60_000); // by address: also makes guessing codes impractical
-const leaderboardReads = new RateLimit(30, 60_000); // the leaderboard page refreshes twice a minute
-const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, leaderboardReads];
+// The leaderboard page refreshes twice a minute and the lobby's table list six times; both share this.
+const apiReads = new RateLimit(60, 60_000);
+const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, apiReads];
 const connectionsByIp = new Map<string, number>();
 
 /**
@@ -426,6 +435,9 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           break;
         case 'leaderboard':
           send({ t: 'leaderboard', board: wallets.leaderboard(token) });
+          break;
+        case 'visibility':
+          room.setPublic(token, Boolean(msg.public));
           break;
         case 'react': {
           // A few a second at most; extra taps are dropped rather than refused.

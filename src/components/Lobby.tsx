@@ -1,7 +1,72 @@
-import { useState } from 'preact/hooks';
-import type { Card } from '../../shared/types.ts';
+import { useEffect, useState } from 'preact/hooks';
+import type { Card, TableListing } from '../../shared/types.ts';
 import { PlayingCard } from './Card.tsx';
-import { IconPicker } from './Emoji.tsx';
+import { IconPicker, NameIcon } from './Emoji.tsx';
+
+/** Public tables with people at them, refreshed every ten seconds while the lobby is open. */
+function useOpenTables(enabled: boolean) {
+  const [tables, setTables] = useState<TableListing[] | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/tables');
+        if (res.ok) setTables((await res.json()) as TableListing[]);
+      } catch {
+        /* keep the last list; try again next time */
+      }
+    };
+    void load();
+    const t = setInterval(load, 10_000);
+    return () => clearInterval(t);
+  }, [enabled]);
+  return tables;
+}
+
+function OpenTables({ tables, canJoin, busy, onJoin }: { tables: TableListing[] | null; canJoin: boolean; busy: boolean; onJoin: (code: string) => void }) {
+  if (!tables) return null;
+  return (
+    <section class="open-tables" aria-label="Open tables">
+      <h2 class="open-title">Open tables</h2>
+      {tables.length === 0 ? (
+        <p class="open-empty">Nobody's playing right now. Open a table and others can join you.</p>
+      ) : (
+        <ul class="open-list">
+          {tables.map((t) => (
+            <li key={t.code} class="open-row">
+              <div class="open-main">
+                <span class="open-people">
+                  {t.people.map((p, i) => (
+                    <span key={i} class="open-person">
+                      <NameIcon emoji={p.emoji} />
+                      {p.name}
+                    </span>
+                  ))}
+                </span>
+                <span class="open-meta">
+                  <span class="open-code">{t.code}</span>
+                  {t.npcs > 0 && ` · ${t.npcs} 🤖`}
+                  {` · ${t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`}`}
+                  {t.playing && ' · in a hand'}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="btn ghost small"
+                disabled={!canJoin || busy || t.open === 0}
+                onClick={() => onJoin(t.code)}
+                title={canJoin ? undefined : 'Enter your name first'}
+              >
+                Join
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!canJoin && tables.length > 0 && <p class="open-empty">Enter your name above to join one.</p>}
+    </section>
+  );
+}
 
 const HERO: Card[] = [
   { id: 'hero-a', rank: 'A', suit: 'S' },
@@ -28,6 +93,8 @@ export function Lobby({
   const [name, setName] = useState(initialName);
   const [joinCode, setJoinCode] = useState('');
   const trimmed = name.trim();
+  // The list is for people arriving at the front door; an invite link goes straight to its table.
+  const tables = useOpenTables(!code);
 
   const submit = (e: Event, withCode?: string) => {
     e.preventDefault();
@@ -99,6 +166,8 @@ export function Lobby({
             {error}
           </p>
         )}
+
+        {!code && <OpenTables tables={tables} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} />}
 
         <a class="lobby-leaders" href="/leaderboard">
           See the leaderboard →

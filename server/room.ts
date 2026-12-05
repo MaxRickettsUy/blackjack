@@ -12,6 +12,7 @@ import type {
   PlayerView,
   PublicCard,
   Rules,
+  TableListing,
   TableView,
 } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
@@ -86,6 +87,8 @@ export interface Player {
 export interface RoomSnapshot {
   code: string;
   round: number;
+  /** Listed in the lobby. Missing in saves from before tables were listed: those stay private. */
+  public?: boolean;
   players: {
     token: string;
     id: string;
@@ -106,6 +109,8 @@ export class Room {
   readonly players = new Map<string, Player>();
   phase: Phase = 'betting';
   round = 0;
+  /** Listed in the lobby for anyone to join; new tables are, unless someone switches it off. */
+  isPublic = true;
   lastActive = Date.now();
 
   private shoe = new Shoe(RULES.decks);
@@ -303,6 +308,30 @@ export class Room {
     if (emoji !== null && !isIcon(emoji)) throw new GameError("That icon isn't one of the choices.");
     p.wallet.emoji = emoji;
     this.emit();
+  }
+
+  /** Anyone seated can list the table in the lobby or take it off. */
+  setPublic(token: string, on: boolean) {
+    const p = this.seated(token);
+    if (p.npc || this.isPublic === on) return;
+    this.isPublic = on;
+    this.addLog(on ? `${p.name} listed the table in the lobby` : `${p.name} made the table private`, 'info');
+    this.emit();
+  }
+
+  /** How the lobby shows this table, or null if it shouldn't be listed. */
+  listing(): TableListing | null {
+    if (!this.isPublic) return null;
+    const seated = this.seatedPlayers();
+    const people = seated.filter((p) => !p.npc && p.sockets > 0);
+    if (people.length === 0) return null;
+    return {
+      code: this.code,
+      people: people.map((p) => ({ name: p.name, emoji: p.wallet.emoji ?? null })),
+      npcs: seated.filter((p) => p.npc).length,
+      open: RULES.seats - seated.filter((p) => !p.npc).length,
+      playing: this.phase !== 'betting',
+    };
   }
 
   /** The id of a seated player, for showing their reactions; null if they aren't seated. */
@@ -996,6 +1025,7 @@ export class Room {
       rules: RULES,
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
+      public: this.isPublic,
     };
   }
 
@@ -1042,6 +1072,7 @@ export class Room {
     return {
       code: this.code,
       round: this.round,
+      public: this.isPublic,
       // NPCs aren't saved: new ones wander in when people come back.
       players: [...this.players.values()]
         .filter((p) => !p.npc)
@@ -1052,6 +1083,7 @@ export class Room {
   static restore(s: RoomSnapshot, onChange: (room: Room) => void, wallets: Wallets): Room {
     const room = new Room(s.code, onChange, wallets);
     room.round = s.round;
+    room.isPublic = s.public ?? false;
     for (const q of s.players) {
       // An older save: open the wallet from this table's bankroll. If the same player had money at
       // several tables, keep the largest.

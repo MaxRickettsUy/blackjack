@@ -116,6 +116,20 @@ export interface TableView {
   now: number;
   /** People waiting for an NPC to finish its hand and give up a seat. */
   waiting: { id: string; name: string }[];
+  /** Listed in the lobby for anyone to join. */
+  public: boolean;
+}
+
+/** A public table as the lobby lists it. */
+export interface TableListing {
+  code: string;
+  /** The people seated and connected (NPCs aren't listed). */
+  people: { name: string; emoji: string | null }[];
+  npcs: number;
+  /** Seats a person could take now or after this hand: everything not held by a person. */
+  open: number;
+  /** A hand is being played right now. */
+  playing: boolean;
 }
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
@@ -152,6 +166,7 @@ export type ClientMessage =
     }
   | { t: 'emoji'; emoji: string | null }
   | { t: 'leaderboard' }
+  | { t: 'visibility'; public: boolean }
   | { t: 'react'; emoji: string }
   | { t: 'bet'; amount: number }
   | { t: 'ready'; ready: boolean }

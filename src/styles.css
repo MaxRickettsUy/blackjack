@@ -1783,6 +1783,127 @@ input {
   font-size: 16px;
 }
 
+/* ─── Open tables in the lobby, and the switch that lists a table ─────── */
+
+.open-tables {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+
+.open-title {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 19px;
+}
+
+.open-empty {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--faint);
+}
+
+.open-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.open-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.2);
+}
+
+.open-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.open-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+
+.open-person {
+  white-space: nowrap;
+}
+
+.open-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.open-code {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--brass-hi);
+}
+
+.listed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.listed-note {
+  display: block;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* A plain checkbox drawn as a switch. */
+.listed input {
+  appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.15);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.listed input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s var(--ease-out);
+}
+
+.listed input:checked {
+  background: var(--brass);
+}
+
+.listed input:checked::after {
+  transform: translateX(18px);
+}
+
 .panel-link,
 .lobby-leaders {
   display: inline-block;

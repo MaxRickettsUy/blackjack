@@ -370,11 +370,11 @@ function netBadgeBottom(p: PlayerView) {
   return 100 + SEAT_CW * 1.405 + (most - 1) * 16 + 16 + 26 + 12;
 }
 
-/** Marks a house NPC, so nobody mistakes one for a friend. */
+/** Marks a house NPC, so nobody mistakes one for a friend. A robot for now. */
 export function NpcTag() {
   return (
-    <span class="npc-tag" title="A house player, not a person">
-      NPC
+    <span class="npc-tag" role="img" aria-label="NPC" title="A house player, not a person">
+      🤖
     </span>
   );
 }

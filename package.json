@@ -2,6 +2,10 @@
   "name": "hole-card",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@9.12.1",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "HOST=0.0.0.0 tsx watch --clear-screen=false server/index.ts",
     "build": "vite build",

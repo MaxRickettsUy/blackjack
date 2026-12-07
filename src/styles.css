@@ -852,8 +852,9 @@ input {
   padding: 0 9px;
 }
 
-/* A round's result as a stack of chips: a win rises into place with a soft glow; a loss shows the
-   chips briefly, then they drift up and fade away. */
+/* A round's result as a stack of chips: a win rises into place with a soft glow, then slides down
+   to the player and fades, as if raked in; a loss shows the chips briefly, then they drift up
+   and fade away. --collect is how far the win travels to reach the player. */
 .net-badge {
   position: absolute;
   left: 0;
@@ -863,8 +864,30 @@ input {
 }
 
 .net-badge.up {
+  --collect: 190px; /* wide table: from above the hand down to the name plate */
   filter: drop-shadow(0 0 10px rgb(143 240 164 / 0.45));
-  animation: rise 0.7s var(--ease-out) both;
+  animation: chips-collect 2.6s both;
+}
+
+@keyframes chips-collect {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+    animation-timing-function: cubic-bezier(0.17, 0.84, 0.32, 1);
+  }
+  25% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(-50%);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, var(--collect)) scale(0.8);
+  }
 }
 
 .net-badge.down {
@@ -2475,6 +2498,7 @@ input {
 
 /* Your result chips sit just above your seat, clear of the cards. */
 .c-me .net-badge {
+  --collect: 90px; /* phone: from above your seat down into it */
   left: 50%;
   top: auto;
   bottom: calc(100% + 6px);

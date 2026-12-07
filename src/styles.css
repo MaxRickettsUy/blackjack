@@ -726,6 +726,11 @@ input {
   color: var(--muted);
 }
 
+.pill-result.alone {
+  padding-left: 0;
+  border-left: 0;
+}
+
 .pill-result.win,
 .pill-result.blackjack {
   color: var(--up);
@@ -1726,6 +1731,32 @@ input {
   letter-spacing: 0.14em;
   line-height: 1.05;
   color: var(--brass-hi);
+}
+
+/* Tabs across the top of the menu panel. */
+.menu-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.menu-tab {
+  flex: 1;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu-tab.on {
+  background: rgb(201 164 92 / 0.18);
+  color: var(--text);
 }
 
 .panel-title {

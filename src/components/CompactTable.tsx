@@ -1,6 +1,7 @@
 import type { PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { BankStacks, ChipStack } from './Chip.tsx';
+import { useShowTotals } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
@@ -59,6 +60,7 @@ export function CompactTable({ table, me, skew, send, reactions }: TableProps) {
 }
 
 function MiniSeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: number }) {
+  const [showTotals] = useShowTotals();
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = staked(p);
   const net = showNet(p, table) ? p.lastNet! : null;
@@ -78,7 +80,7 @@ function MiniSeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: n
     detail = (
       <>
         <span class={`mini-total${hand.status === 'bust' ? ' bust' : ''}${hand.status === 'blackjack' ? ' bj' : ''}`}>
-          {hand.status === 'blackjack' ? 'BJ' : hand.status === 'bust' ? 'Bust' : hand.total}
+          {hand.status === 'blackjack' ? 'BJ' : hand.status === 'bust' ? 'Bust' : showTotals ? hand.total : ''}
         </span>
         {p.hands.length > 1 && <span class="mini-dim">{`${handIndex + 1}/${p.hands.length}`}</span>}
         {stake > 0 && <span class="mini-bet">{money(stake)}</span>}

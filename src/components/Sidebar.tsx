@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClientMessage, Leaderboard, LeaderRow, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { useShowTotals } from '../settings.ts';
 import { NameIcon } from './Emoji.tsx';
 import { NpcTag } from './Table.tsx';
 
@@ -193,6 +194,25 @@ function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null;
   );
 }
 
+/** The menu's Settings tab: per-device preferences. */
+function SettingsTab() {
+  const [showTotals, setShowTotals] = useShowTotals();
+  return (
+    <section class="panel">
+      <h2 class="panel-title">Display</h2>
+      <label class="listed">
+        <span>
+          Show hand totals
+          <span class="listed-note">
+            {showTotals ? 'The total shows on every hand' : 'Count your own hands; Blackjack, Bust and results still show'}
+          </span>
+        </span>
+        <input type="checkbox" role="switch" checked={showTotals} onChange={(e) => setShowTotals(e.currentTarget.checked)} />
+      </label>
+    </section>
+  );
+}
+
 export function Sidebar({
   table,
   me,
@@ -217,6 +237,7 @@ export function Sidebar({
     return () => mq.removeEventListener('change', on);
   }, []);
   const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState<'lobby' | 'settings'>('lobby');
   const sheet = useRef<HTMLElement>(null);
   useDragToClose(sheet, open, onClose);
   const ranked = [...table.players].sort((a, b) => b.bankroll - a.bankroll);
@@ -240,6 +261,26 @@ export function Sidebar({
           Close
         </button>
       </div>
+
+      <div class="menu-tabs" role="tablist" aria-label="Menu">
+        <button type="button" role="tab" class={`menu-tab${tab === 'lobby' ? ' on' : ''}`} aria-selected={tab === 'lobby'} onClick={() => setTab('lobby')}>
+          Lobby
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class={`menu-tab${tab === 'settings' ? ' on' : ''}`}
+          aria-selected={tab === 'settings'}
+          onClick={() => setTab('settings')}
+        >
+          Settings
+        </button>
+      </div>
+
+      {tab === 'settings' ? (
+        <SettingsTab />
+      ) : (
+        <>
       <div class="invite">
         <div>
           <span class="invite-label">Table code</span>
@@ -280,7 +321,7 @@ export function Sidebar({
         )}
       </section>
 
-      <LeaderboardPanel board={leaderboard} send={send} visible={open || wide} />
+      <LeaderboardPanel board={leaderboard} send={send} visible={(open || wide) && tab === 'lobby'} />
 
       <section class="panel log-panel">
         <h2 class="panel-title">At the table</h2>
@@ -293,7 +334,8 @@ export function Sidebar({
           {table.log.length === 0 && <li class="log-info">Nothing yet. Place a bet to start the first round.</li>}
         </ol>
       </section>
-
+        </>
+      )}
     </aside>
   );
 }

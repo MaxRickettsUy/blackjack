@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Action, ClientMessage, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { useShowTotals } from '../settings.ts';
 import { useBetSounds } from '../sound.ts';
 import { advise } from '../../shared/strategy.ts';
 import { Chip, DENOMINATIONS } from './Chip.tsx';
@@ -98,6 +99,7 @@ function Label({ long, short }: { long: string; short: string }) {
 /** Everything the current player can do right now, at the foot of the table. */
 export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerView; send: (m: ClientMessage) => void; skew: number }) {
   const [hints, toggleHints] = useHints();
+  const [showTotals] = useShowTotals();
   useBetSounds(table, me);
 
   const { rules } = table;
@@ -289,9 +291,11 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
         <div class="turn-info">
           <span class="turn-title">
             {me.hands.length > 1 ? `Hand ${myTurn.hand + 1} of ${me.hands.length}` : 'Your move'}
-            <span class="turn-total">
-              {hand.soft && hand.total < 21 ? `soft ${hand.total}` : hand.total} against {table.dealer.total}
-            </span>
+            {showTotals && (
+              <span class="turn-total">
+                {hand.soft && hand.total < 21 ? `soft ${hand.total}` : hand.total} against {table.dealer.total}
+              </span>
+            )}
           </span>
           <span class="hint-line">
             <button class={`hint-toggle${hints ? ' on' : ''}`} onClick={toggleHints} aria-pressed={hints}>

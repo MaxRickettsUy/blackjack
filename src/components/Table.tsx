@@ -3,6 +3,7 @@ import type { Action, ClientMessage, HandView, PlayerView, TableView } from '../
 import { money } from '../format.ts';
 import { PlayingCard } from './Card.tsx';
 import { BankStacks, ChipStack } from './Chip.tsx';
+import { useShowTotals } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { CompactTable } from './CompactTable.tsx';
 import { Countdown } from './Countdown.tsx';
@@ -177,11 +178,12 @@ function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { s
 /** Dealer's cards spread side by side, with the total underneath. */
 export function DealerHand({ table, cw = 84, spread = 58 }: { table: TableView; cw?: number; spread?: number }) {
   const { cards, total, soft, blackjack } = table.dealer;
+  const [showTotals] = useShowTotals();
   const revealed = cards.length > 0 && !cards.some((c) => 'hidden' in c);
   let label = '';
   if (blackjack) label = 'Blackjack';
-  else if (total !== null && total > 21) label = `Bust with ${total}`;
-  else if (total !== null) label = revealed ? (soft && total < 21 ? `Soft ${total}` : `${total}`) : `Shows ${total}`;
+  else if (total !== null && total > 21) label = showTotals ? `Bust with ${total}` : 'Bust';
+  else if (total !== null && showTotals) label = revealed ? (soft && total < 21 ? `Soft ${total}` : `${total}`) : `Shows ${total}`;
   const width = cw + Math.max(0, cards.length - 1) * spread;
   return (
     <>
@@ -201,6 +203,7 @@ export function DealerHand({ table, cw = 84, spread = 58 }: { table: TableView; 
 
 /** One line on the felt saying what the table is waiting for. */
 export function Message({ table, skew }: { table: TableView; skew: number }) {
+  const [showTotals] = useShowTotals();
   const ready = table.players.filter((p) => p.ready).length;
   let text: preact.ComponentChildren = null;
   switch (table.phase) {
@@ -224,7 +227,7 @@ export function Message({ table, skew }: { table: TableView; skew: number }) {
       break;
     case 'settling': {
       const d = table.dealer;
-      text = d.blackjack ? 'Dealer has blackjack' : d.total && d.total > 21 ? 'Dealer busts' : `Dealer stands on ${d.total}`;
+      text = d.blackjack ? 'Dealer has blackjack' : d.total && d.total > 21 ? 'Dealer busts' : showTotals ? `Dealer stands on ${d.total}` : 'Dealer stands';
       break;
     }
   }
@@ -450,11 +453,13 @@ export function Hand({
   pill?: boolean;
 }) {
   const n = hand.cards.length;
+  const [showTotals] = useShowTotals();
   let label = '';
   if (n) {
+    // With totals hidden (Settings), only the outcome words show: Blackjack, Bust, the result.
     if (hand.status === 'blackjack') label = 'Blackjack';
-    else if (hand.status === 'bust') label = `Bust ${hand.total}`;
-    else label = hand.soft && hand.total < 21 ? `Soft ${hand.total}` : `${hand.total}`;
+    else if (hand.status === 'bust') label = showTotals ? `Bust ${hand.total}` : 'Bust';
+    else if (showTotals) label = hand.soft && hand.total < 21 ? `Soft ${hand.total}` : `${hand.total}`;
   }
   const result = hand.outcome
     ? OUTCOME[hand.outcome]
@@ -478,10 +483,10 @@ export function Hand({
           <PlayingCard key={c.id} card={c} style={{ left: `${i * dx}px`, bottom: `${i * dy}px`, zIndex: i }} />
         ))}
       </div>
-      {pill && label && (
+      {pill && (label || result) && (
         <div class={`total-pill${hand.status === 'bust' ? ' bust' : ''}${hand.status === 'blackjack' ? ' bj' : ''}`}>
           {label}
-          {result && <span class={`pill-result ${hand.outcome ?? ''}`}>{result}</span>}
+          {result && <span class={`pill-result ${hand.outcome ?? ''}${label ? '' : ' alone'}`}>{result}</span>}
         </div>
       )}
     </div>

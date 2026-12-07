@@ -11,10 +11,12 @@ import type {
   PlayerStats,
   PlayerView,
   PublicCard,
+  RebetSize,
   Rules,
   TableListing,
   TableView,
 } from '../shared/types.ts';
+import { rebetAmount } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, PEAK, busyness, newNpc, npcBet, npcPlay, npcTakesInsurance, npcTarget, npcThinkMs, validTimeZone } from './npc.ts';
 import { isIcon } from '../shared/emoji.ts';
@@ -83,6 +85,8 @@ export interface Player {
   lastNet: number | null;
   lastBet: number | null;
   rebet: boolean;
+  /** ...at last round's bet, half it, or double it. */
+  rebetSize: RebetSize;
   /** Ran out of time on a hand this round, so probably not at the screen. */
   timedOut: boolean;
   /** Set for house NPCs, who play on the server and give up their seat to people. */
@@ -196,6 +200,7 @@ export class Room {
       lastNet: null,
       lastBet: null,
       rebet: false,
+      rebetSize: 'same',
       timedOut: false,
       npc: null,
       waitingForSeat: false,
@@ -240,6 +245,7 @@ export class Room {
       lastNet: null,
       lastBet: null,
       rebet: false,
+      rebetSize: 'same',
       timedOut: false,
       npc: null,
       waitingForSeat: false,
@@ -387,17 +393,32 @@ export class Room {
     void this.startRound();
   }
 
-  /** While a round settles, choose to go again at the same stake without pressing "Deal me in". */
-  setRebet(token: string, on: boolean) {
+  /**
+   * While a round settles, choose to go again without pressing "Deal me in": at last round's bet,
+   * half it or double it.
+   */
+  setRebet(token: string, on: boolean, size: RebetSize = 'same') {
     const p = this.seated(token);
     if (this.phase !== 'settling') throw new GameError('You can only choose that while a round is ending.');
-    if (on && !this.canRebet(p)) throw new GameError("You can't cover last round's bet.");
+    if (on && !this.canRebet(p, size)) {
+      throw new GameError(
+        size === 'double'
+          ? "You can't cover double last round's bet."
+          : size === 'half'
+            ? `Half last round's bet is under the $${RULES.minBet} minimum.`
+            : "You can't cover last round's bet.",
+      );
+    }
     p.rebet = on;
+    p.rebetSize = on ? size : 'same';
     this.emit();
   }
 
-  private canRebet(p: Player) {
-    return p.lastBet !== null && p.lastBet >= RULES.minBet && p.lastBet <= Math.min(RULES.maxBet, p.wallet.bankroll);
+  /** Whether last round's bet, resized, is a bet you can make now. */
+  private canRebet(p: Player, size: RebetSize = 'same') {
+    if (p.lastBet === null) return false;
+    const bet = rebetAmount(p.lastBet, size);
+    return bet >= RULES.minBet && bet <= Math.min(RULES.maxBet, p.wallet.bankroll);
   }
 
   rebuy(token: string) {
@@ -451,6 +472,7 @@ export class Room {
       p.hands = [];
       p.lastNet = null;
       p.rebet = false;
+      p.rebetSize = 'same';
       p.timedOut = false;
       p.insurance = null;
       p.insuranceDecided = false;
@@ -774,6 +796,7 @@ export class Room {
       if (p.npc) p.npc.staying--;
       // Go again at the same stake unless they choose to change it, or seem to have walked away.
       p.rebet = p.sockets > 0 && !p.leaving && !p.timedOut && this.canRebet(p);
+      p.rebetSize = 'same';
       p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);
       p.wallet.history.push(p.wallet.bankroll);
       if (p.wallet.history.length > HISTORY) p.wallet.history.splice(0, p.wallet.history.length - HISTORY);
@@ -807,10 +830,12 @@ export class Room {
       // The last bet stays in the circle, like at a real table, if it's still affordable.
       if (p.bet > p.wallet.bankroll) p.bet = 0;
       if (p.rebet && p.seat !== null && p.sockets > 0 && this.canRebet(p)) {
-        p.bet = p.lastBet!;
+        // Resized as they chose if that still works; otherwise the same bet.
+        p.bet = rebetAmount(p.lastBet!, this.canRebet(p, p.rebetSize) ? p.rebetSize : 'same');
         p.ready = true;
       }
       p.rebet = false;
+      p.rebetSize = 'same';
     }
     this.seatWaiting();
     this.manageNpcs(!this.seatedPlayers().some((p) => p.npc));
@@ -901,6 +926,7 @@ export class Room {
       lastNet: null,
       lastBet: null,
       rebet: false,
+      rebetSize: 'same',
       timedOut: false,
       npc,
       waitingForSeat: false,
@@ -1074,6 +1100,7 @@ export class Room {
       lastNet: p.lastNet,
       lastBet: p.lastBet,
       rebet: p.rebet,
+      rebetSize: p.rebetSize,
       history: p.wallet.history,
       stats: p.wallet.stats,
     };
@@ -1133,6 +1160,7 @@ export class Room {
         lastNet: null,
         lastBet: null,
         rebet: false,
+        rebetSize: 'same',
         timedOut: false,
         npc: null,
         waitingForSeat: false,

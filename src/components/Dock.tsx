@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Action, ClientMessage, PlayerView, TableView } from '../../shared/types.ts';
+import { type Action, type ClientMessage, type PlayerView, type RebetSize, type TableView, rebetAmount } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { useShowTotals } from '../settings.ts';
 import { useBetSounds } from '../sound.ts';
@@ -115,6 +115,16 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
   const sameBet =
     me.lastBet !== null && me.lastBet >= rules.minBet && me.lastBet <= maxAffordable ? me.lastBet : null;
   const settling = table.phase === 'settling';
+  // Between rounds you can also go again at half or double last round's bet, when that's a bet you
+  // can make (half rounds down to the $5 below and must meet the minimum).
+  const resized = (size: RebetSize) => {
+    if (me.lastBet === null) return null;
+    const bet = rebetAmount(me.lastBet, size);
+    return bet >= rules.minBet && bet <= maxAffordable && bet !== me.lastBet ? bet : null;
+  };
+  const halfBet = resized('half');
+  const doubleBet = resized('double');
+  const comingBet = me.rebet && sameBet !== null ? (me.rebetSize === 'same' ? sameBet : (resized(me.rebetSize) ?? sameBet)) : null;
   // On the betting screen, "Same bet" only puts last round's bet back; Deal me in still deals.
   const betSame = () => {
     if (!betting || me.ready || sameBet === null || me.bet === sameBet) return;
@@ -156,7 +166,9 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
         if (k === ' ') {
           e.preventDefault();
           send({ t: 'rebet', on: true });
-        } else if (k === 'backspace') send({ t: 'rebet', on: false });
+        } else if (k === 'd' && doubleBet !== null) send({ t: 'rebet', on: true, size: 'double' });
+        else if (k === 'h' && halfBet !== null) send({ t: 'rebet', on: true, size: 'half' });
+        else if (k === 'backspace') send({ t: 'rebet', on: false });
       } else if (betting && me.ready && table.deadline && k === ' ' && !target.closest('button')) {
         e.preventDefault();
         send({ t: 'deal' });
@@ -344,7 +356,7 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
         note = (
           <>
             {note} Next round in <Countdown deadline={table.deadline} skew={skew} />s
-            {me.rebet && sameBet !== null ? <>, and you're in for {money(sameBet)}.</> : '.'}
+            {comingBet !== null ? <>, and you're in for {money(comingBet)}.</> : '.'}
           </>
         );
         break;
@@ -355,22 +367,42 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
       <div class="dock-row">
         <p class="dock-note">{note}</p>
         {settling && sameBet !== null && (
-          <div class="dock-buttons" role="group" aria-label="Next round">
+          <div class="dock-buttons bet-buttons" role="group" aria-label="Next round">
+            {halfBet !== null && (
+              <button
+                class={`btn ${me.rebet && me.rebetSize === 'half' ? 'primary' : 'ghost'}`}
+                aria-pressed={me.rebet && me.rebetSize === 'half'}
+                onClick={() => send({ t: 'rebet', on: true, size: 'half' })}
+                title={`Deal me in for half: ${money(halfBet)} (H)`}
+              >
+                <Label long={`Half ${money(halfBet)}`} short={`½ ${money(halfBet)}`} /> <kbd>H</kbd>
+              </button>
+            )}
             <button
-              class={`btn ${me.rebet ? 'primary' : 'ghost'}`}
-              aria-pressed={me.rebet}
+              class={`btn ${me.rebet && me.rebetSize === 'same' ? 'primary' : 'ghost'}`}
+              aria-pressed={me.rebet && me.rebetSize === 'same'}
               onClick={() => send({ t: 'rebet', on: true })}
               title={`Deal me in again for ${money(sameBet)} (Space)`}
             >
-              Same bet {money(sameBet)} <kbd>Space</kbd>
+              <Label long={`Same bet ${money(sameBet)}`} short={`Same ${money(sameBet)}`} /> <kbd>Space</kbd>
             </button>
+            {doubleBet !== null && (
+              <button
+                class={`btn ${me.rebet && me.rebetSize === 'double' ? 'primary' : 'ghost'}`}
+                aria-pressed={me.rebet && me.rebetSize === 'double'}
+                onClick={() => send({ t: 'rebet', on: true, size: 'double' })}
+                title={`Deal me in for double: ${money(doubleBet)} (D)`}
+              >
+                <Label long={`Double ${money(doubleBet)}`} short={`×2 ${money(doubleBet)}`} /> <kbd>D</kbd>
+              </button>
+            )}
             <button
               class="btn ghost"
               aria-pressed={!me.rebet}
               onClick={() => send({ t: 'rebet', on: false })}
               title="Pick a new bet when betting opens (Backspace)"
             >
-              Change bet
+              <Label long="Change bet" short="Change" />
             </button>
           </div>
         )}

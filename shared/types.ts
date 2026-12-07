@@ -66,6 +66,8 @@ export interface PlayerView {
   lastBet: number | null;
   /** Chose "Same bet" while the last round settled: dealt in again automatically when betting opens. */
   rebet: boolean;
+  /** ...at last round's bet, half it, or double it. */
+  rebetSize: RebetSize;
   /** Bankroll after each settled round, oldest first. */
   history: number[];
   stats: PlayerStats;
@@ -118,6 +120,16 @@ export interface TableView {
   waiting: { id: string; name: string }[];
   /** Listed in the lobby for anyone to join. */
   public: boolean;
+}
+
+/** Going again between rounds: last round's bet, half it (to the $5 below), or double it. */
+export type RebetSize = 'same' | 'half' | 'double';
+
+/** The bet a rebet of `size` makes from last round's bet. */
+export function rebetAmount(lastBet: number, size: RebetSize) {
+  if (size === 'double') return lastBet * 2;
+  if (size === 'half') return Math.floor(lastBet / 2 / 5) * 5;
+  return lastBet;
 }
 
 /** A public table as the lobby lists it. */
@@ -173,7 +185,7 @@ export type ClientMessage =
   | { t: 'action'; action: Action }
   | { t: 'insurance'; take: boolean }
   | { t: 'deal' }
-  | { t: 'rebet'; on: boolean }
+  | { t: 'rebet'; on: boolean; size?: RebetSize }
   | { t: 'rebuy' }
   | { t: 'leave' };
 

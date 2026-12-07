@@ -425,7 +425,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           room.dealNow(token);
           break;
         case 'rebet':
-          room.setRebet(token, Boolean(msg.on));
+          room.setRebet(token, Boolean(msg.on), msg.size === 'half' || msg.size === 'double' ? msg.size : 'same');
           break;
         case 'rebuy':
           room.rebuy(token);

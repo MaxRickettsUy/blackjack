@@ -38,6 +38,14 @@ const TIMING = {
   settle: 5_500,
 };
 
+/**
+ * Development only (`pnpm dev:inspect`): a person's decisions are never forced, so the UI can be
+ * inspected at leisure. The turn clock still runs and its bar still shows, but it starts over
+ * instead of standing you; insurance and the betting countdown have no clock. A production
+ * server ignores it.
+ */
+export const NO_TIMERS = process.env.NODE_ENV !== 'production' && process.env.NO_TIMERS === '1';
+
 const MAX_HANDS = 4;
 /** Players a table remembers, seated or not (see forgetDeparted). */
 const MAX_REMEMBERED = 30;
@@ -417,7 +425,7 @@ export class Room {
       void this.startRound();
       return;
     }
-    if (!this.deadline) this.setDeadline(TIMING.betCountdown, () => void this.startRound());
+    if (!this.deadline && !NO_TIMERS) this.setDeadline(TIMING.betCountdown, () => void this.startRound());
   }
 
   // ─── The round ─────────────────────────────────────────────────────────
@@ -480,7 +488,7 @@ export class Room {
       }
       const done = new Promise<void>((resolve) => (this.insuranceDone = resolve));
       this.busy = false;
-      this.setDeadline(TIMING.insurance, () => this.closeInsurance());
+      if (!NO_TIMERS) this.setDeadline(TIMING.insurance, () => this.closeInsurance());
       this.checkInsurance();
       this.emit();
       await done;
@@ -577,7 +585,7 @@ export class Room {
           hand.status = 'stood';
           continue;
         }
-        this.setDeadline(p.sockets > 0 ? TIMING.turn : TIMING.turnAway, () => this.autoStand());
+        this.setDeadline(p.sockets > 0 ? TIMING.turn : TIMING.turnAway, () => this.turnTimeUp());
         this.emit();
         if (p.npc) this.npcTurn(p);
         return;
@@ -585,6 +593,16 @@ export class Room {
     }
     this.turn = null;
     await this.runDealer();
+  }
+
+  /** The turn clock ran out: stand the hand, or with timers off, start the clock again. */
+  private turnTimeUp() {
+    const p = this.turn ? this.players.get(this.turn.token) : undefined;
+    if (NO_TIMERS && p && !p.npc && p.sockets > 0 && this.phase === 'playing' && !this.busy) {
+      this.setDeadline(TIMING.turn, () => this.turnTimeUp());
+      return;
+    }
+    this.autoStand();
   }
 
   private autoStand() {
@@ -681,7 +699,7 @@ export class Room {
         // Clear busy before emitting, or clients get an all-false options set
         // and the action buttons stay disabled until the turn times out.
         this.busy = false;
-        this.setDeadline(p.npc ? TIMING.turnAway : TIMING.turn, () => this.autoStand());
+        this.setDeadline(p.npc ? TIMING.turnAway : TIMING.turn, () => this.turnTimeUp());
         this.emit();
         if (p.npc) this.npcTurn(p);
         return;

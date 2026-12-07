@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
-import { GameError, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
+import { GameError, NO_TIMERS, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
 import { type Wallet, Wallets } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -472,6 +472,7 @@ load();
 openPermanentTables();
 server.listen(PORT, HOST, () => {
   console.log(`BLKJK is open${DEV ? ' (dev)' : ''}`);
+  if (NO_TIMERS) console.log('  Timers off: turns never run out (the bar restarts); no clock on insurance or betting');
   console.log(`  This computer: http://localhost:${PORT}`);
   if (HOST === '0.0.0.0' || HOST === '::') {
     for (const addrs of Object.values(networkInterfaces())) {

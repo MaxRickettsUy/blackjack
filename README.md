@@ -7,6 +7,7 @@ Multiplayer blackjack in the browser. One person opens a table and shares the fo
 ```bash
 pnpm install
 pnpm dev          # http://localhost:3100, with hot reload for the client
+pnpm dev:inspect  # the same, but your turns never run out, for inspecting the UI
 ```
 
 For production:

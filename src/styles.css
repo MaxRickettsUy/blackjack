@@ -1282,18 +1282,18 @@ input {
   transform: scale(0.94);
 }
 
-/* Wide table: to the right of the betting circle (radius 40), resting level with its lower edge;
-   to its left at the far-right seat, where the felt curves in. */
+/* Wide table: beside the betting circle (radius 40), resting level with its middle so the stacks
+   clear the name cards of the seats next door; on its left at the far-right seat. */
 .seat-bank {
   position: absolute;
-  left: 50px;
-  top: 26px;
+  left: 46px;
+  top: 0;
   transform: translateY(-100%);
 }
 
 .seat-bank.left {
   left: auto;
-  right: 50px;
+  right: 46px;
 }
 
 .seat-bank.left .bank {

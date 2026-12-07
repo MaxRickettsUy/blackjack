@@ -70,19 +70,22 @@ export function BankStacks({
   amount,
   size = 22,
   max = 10,
+  kinds = 5,
   label,
   onClick,
 }: {
   amount: number;
   size?: number;
   max?: number;
+  /** At most this many stacks, the largest chip sizes; the smallest change is left out. */
+  kinds?: number;
   label: string;
   onClick?: () => void;
 }) {
   const counts = toCasinoChips(amount);
   if (counts.size === 0) return null;
   const step = Math.max(2, Math.round(size / 7));
-  const stacks = [...counts].map(([d, count]) => {
+  const stacks = [...counts].slice(0, kinds).map(([d, count]) => {
     const n = Math.min(count, max);
     return (
       <div key={d} class="stack" style={{ '--chip': `${size}px`, height: `${size + (n - 1) * step}px` }}>

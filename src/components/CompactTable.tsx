@@ -141,7 +141,8 @@ function MySeat({
       <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
       {/* Your bankroll in chips, bottom right of your seat; tap them to hear them. */}
       <div class="c-bank">
-        <BankStacks amount={p.bankroll} size={20} max={8} label={`Your chips: ${money(p.bankroll)}`} onClick={playChipRiffle} />
+        {/* Three stacks at most (the biggest chips), so split hands don't run into them. */}
+        <BankStacks amount={p.bankroll} size={20} max={8} kinds={3} label={`Your chips: ${money(p.bankroll)}`} onClick={playChipRiffle} />
       </div>
       <div class={`c-hands n${Math.min(n, 3)}`}>
         {n === 0 ? (

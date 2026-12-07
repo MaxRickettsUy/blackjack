@@ -3,7 +3,7 @@ import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/hanken-grotesk';
 import './styles.css';
 
-import { Menu, Volume2, VolumeX } from 'lucide-preact';
+import { LogOut, Menu, Volume2, VolumeX } from 'lucide-preact';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
@@ -106,6 +106,20 @@ function App() {
             <span class="topbar-value">{money(me.bankroll)}</span>
           </span>
         )}
+        {/* Leave the table: a labelled button on desktop, an exit icon on a phone. */}
+        <button
+          class="leave-btn"
+          onClick={() => {
+            setSheet(false);
+            conn.leave();
+            setCode(null);
+          }}
+          aria-label="Leave table"
+          title="Leave table"
+        >
+          <LogOut size={18} aria-hidden="true" />
+          <span class="leave-label">Leave table</span>
+        </button>
         {/* Opens the table menu (code, invite link, bankrolls, leaderboard, log) on a phone. */}
         <button
           class="table-btn"
@@ -140,11 +154,6 @@ function App() {
           onClose={() => setSheet(false)}
           leaderboard={conn.leaderboard}
           send={conn.send}
-          onLeave={() => {
-            setSheet(false);
-            conn.leave();
-            setCode(null);
-          }}
         />
       </main>
       {toast && (

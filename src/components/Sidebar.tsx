@@ -196,7 +196,6 @@ function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null;
 export function Sidebar({
   table,
   me,
-  onLeave,
   open,
   onClose,
   leaderboard,
@@ -204,7 +203,6 @@ export function Sidebar({
 }: {
   table: TableView;
   me: string | null;
-  onLeave: () => void;
   open: boolean;
   onClose: () => void;
   leaderboard: Leaderboard | null;
@@ -296,9 +294,6 @@ export function Sidebar({
         </ol>
       </section>
 
-      <button class="btn ghost small leave" onClick={onLeave}>
-        Leave table
-      </button>
     </aside>
   );
 }

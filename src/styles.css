@@ -399,6 +399,45 @@ input {
   color: var(--faint);
 }
 
+/* Leave table, in the top bar: an exit icon on a phone (matching the sound and menu buttons), a
+   labelled button on desktop. It sits at the right, after the bankroll when that shows. */
+.leave-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  min-width: 36px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgb(201 164 92 / 0.3);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.topbar-bank ~ .leave-btn {
+  margin-left: 0;
+}
+
+.leave-label {
+  display: none;
+}
+
+@media (min-width: 961px) {
+  .topbar-bank ~ .leave-btn,
+  .leave-btn {
+    margin-left: auto;
+    padding: 0 14px;
+  }
+  .leave-label {
+    display: inline;
+  }
+}
+
 /* The hamburger that opens the table menu; matches the sound button beside the logo. */
 .table-btn {
   display: grid;
@@ -2233,10 +2272,6 @@ input {
   background: var(--down) !important;
 }
 
-.leave {
-  align-self: flex-start;
-  flex-shrink: 0;
-}
 
 /* ─── Compact table (phones) ──────────────────────────────────────────────
    Budget at 390px wide: topbar 44, dealer 96, felt line 26, other players 58,

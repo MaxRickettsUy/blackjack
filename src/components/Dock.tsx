@@ -113,10 +113,10 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
   const sameBet =
     me.lastBet !== null && me.lastBet >= rules.minBet && me.lastBet <= maxAffordable ? me.lastBet : null;
   const settling = table.phase === 'settling';
-  const dealSame = () => {
-    if (!betting || me.ready || sameBet === null) return;
-    if (me.bet !== sameBet) send({ t: 'bet', amount: sameBet });
-    send({ t: 'ready', ready: true });
+  // On the betting screen, "Same bet" only puts last round's bet back; Deal me in still deals.
+  const betSame = () => {
+    if (!betting || me.ready || sameBet === null || me.bet === sameBet) return;
+    send({ t: 'bet', amount: sameBet });
   };
 
   const addChip = (v: number) => {
@@ -125,7 +125,8 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
   };
 
   // Keyboard: H S D P R to play, 1-5 for chips, Enter to deal, Backspace to clear,
-  // Space for the same bet as last round (while a round ends, or while betting), or to skip the countdown once dealt in.
+  // Space: while a round ends, go again at the same bet; while betting, put last round's bet back
+  // (without dealing); once dealt in, skip the countdown.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -147,7 +148,7 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
         else if (k === 'enter' && me.bet >= rules.minBet && !target.closest('button')) send({ t: 'ready', ready: true });
         else if (k === ' ' && sameBet !== null && !target.closest('button')) {
           e.preventDefault();
-          dealSame();
+          betSame();
         }
       } else if (settling && sameBet !== null && !target.closest('button')) {
         if (k === ' ') {
@@ -209,15 +210,21 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
             <Label long="Double bet" short="×2" />
           </button>
           {sameBet !== null && me.bet !== sameBet && (
-            <button class="btn ghost" onClick={dealSame} title={`Deal me in for ${money(sameBet)} (Space)`}>
+            <button class="btn ghost" onClick={betSame} title={`Bet ${money(sameBet)} again (Space)`}>
               <Label long={`Same bet ${money(sameBet)}`} short={`Same ${money(sameBet)}`} />
             </button>
           )}
-          <button class="btn primary" disabled={me.bet < rules.minBet} onClick={() => send({ t: 'ready', ready: true })}>
+          {/* Short of the minimum, this bets the minimum and deals you in, in one tap. */}
+          <button
+            class="btn primary"
+            disabled={me.bet < rules.minBet && maxAffordable < rules.minBet}
+            onClick={() => {
+              if (me.bet < rules.minBet) send({ t: 'bet', amount: rules.minBet });
+              send({ t: 'ready', ready: true });
+            }}
+          >
             {me.bet < rules.minBet ? (
-              <Label long={`Bet at least ${money(rules.minBet)}`} short={`Min ${money(rules.minBet)}`} />
-            ) : me.bet === sameBet ? (
-              'Same bet'
+              <Label long={`Bet ${money(rules.minBet)} and deal me in`} short={`Min ${money(rules.minBet)}`} />
             ) : (
               'Deal me in'
             )}

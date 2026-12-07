@@ -2611,6 +2611,11 @@ input {
   justify-content: center;
 }
 
+.c-me-wager {
+  color: var(--brass-hi);
+  font-weight: 600;
+}
+
 .c-me-state {
   color: var(--muted);
   padding-left: 10px;
@@ -2657,14 +2662,15 @@ input {
   .lbl-short {
     display: inline;
   }
-  .bet-buttons .btn {
-    flex: 1 1 auto;
+  /* Every button in the bottom bar gets the same width, whatever its label. */
+  .dock-buttons .btn {
+    flex: 1 1 0;
     min-width: 0;
-    padding: 0 10px;
-    white-space: nowrap;
   }
-  .bet-buttons .btn.primary {
-    flex-grow: 2;
+  .bet-buttons .btn {
+    padding: 0 5px;
+    font-size: 14px;
+    white-space: nowrap;
   }
   /* Your seat already shows the hand and its total, so the dock keeps only the hint line. */
   .turn-title {
@@ -2676,22 +2682,15 @@ input {
   .dock-buttons.actions {
     display: flex;
   }
-  /* Each button starts at its label's width and the spare room is shared out,
-     so a long label like "Surrender" still fits when all five are showing. */
   .actions .btn,
   .actions .act-hit,
   .actions .act-stand {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
     height: 50px;
     padding: 0 6px;
     font-size: 15px;
     white-space: nowrap;
-  }
-  .actions .act-hit,
-  .actions .act-stand {
-    flex-grow: 1.6;
-    font-size: 16px;
   }
 }
 
@@ -2707,8 +2706,8 @@ input {
     gap: 8px;
   }
   .bet-buttons .btn {
-    padding: 0 7px;
-    font-size: 14px;
+    padding: 0 3px;
+    font-size: 13px;
   }
   .actions .btn,
   .actions .act-hit,

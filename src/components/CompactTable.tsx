@@ -166,6 +166,8 @@ function MySeat({
         {state && (
           <span class="c-me-state">
             {state}
+            {/* While bets are open, your wager sits beside "Betting" or "Ready". */}
+            {table.phase === 'betting' && p.bet > 0 && <span class="c-me-wager"> · {money(p.bet)}</span>}
             {!turn && p.insurance ? `, insured for ${money(p.insurance)}` : ''}
           </span>
         )}

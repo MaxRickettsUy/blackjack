@@ -403,10 +403,20 @@ export function NpcTag() {
   );
 }
 
-export function NetBadge({ net, style }: { net: number; style?: Record<string, string> }) {
+/**
+ * A round's result as chips: a win's chips rise into place, a loss's fade up and away, and a push
+ * shows nothing. The exact amount is in the dock ("You won $25") and read out here.
+ */
+export function NetBadge({ net, style, size = 40 }: { net: number; style?: Record<string, string>; size?: number }) {
+  if (net === 0) return null;
   return (
-    <div class={`net-badge ${net > 0 ? 'up' : net < 0 ? 'down' : 'even'}`} style={style}>
-      {net === 0 ? 'Push' : money(net, { sign: true })}
+    <div
+      class={`net-badge ${net > 0 ? 'up' : 'down'}`}
+      style={style}
+      role="img"
+      aria-label={net > 0 ? `Won ${money(net)}` : `Lost ${money(-net)}`}
+    >
+      <ChipStack amount={Math.abs(net)} size={size} />
     </div>
   );
 }

@@ -136,7 +136,7 @@ function MySeat({
 
   return (
     <section class={`c-me${turn ? ' active' : ''}`} aria-label="Your seat">
-      {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} />}
+      {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} size={30} />}
       {/* Reactions, from the top-right corner of your seat. */}
       <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
       {/* Your bankroll in chips, bottom right of your seat; tap them to hear them. */}

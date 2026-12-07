@@ -264,7 +264,7 @@ export function Sidebar({
 
       <div class="menu-tabs" role="tablist" aria-label="Menu">
         <button type="button" role="tab" class={`menu-tab${tab === 'lobby' ? ' on' : ''}`} aria-selected={tab === 'lobby'} onClick={() => setTab('lobby')}>
-          Lobby
+          Table
         </button>
         <button
           type="button"

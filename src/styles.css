@@ -2451,7 +2451,7 @@ input {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 10px 10px 9px;
+  padding: 18px 10px 9px;
   border-radius: 14px;
   background: rgb(20 8 8 / 0.24);
   border: 1px solid rgb(201 164 92 / 0.3);
@@ -2516,18 +2516,27 @@ input {
   justify-content: center;
   align-items: flex-end;
   gap: 12px;
-  /* One card, a little fan room and the total pill, so the seat doesn't jump on the deal. */
-  min-height: calc(76px * 1.405 + 10px + 32px);
+  /* One card and a little fan room, so the seat doesn't jump on the deal, plus room for the
+     total that hangs below the cards. */
+  min-height: calc(76px * 1.405 + 10px);
+  padding-bottom: 12px;
 }
 
 .c-hands .hand {
-  gap: 6px;
+  position: relative;
 }
 
+/* Each hand's total overlaps the bottom edge of its cards, like the dealer's. */
 .c-hands .total-pill {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  z-index: 10;
   height: 24px;
   font-size: 13px;
   padding: 0 9px;
+  white-space: nowrap;
 }
 
 .c-hands.n2 {

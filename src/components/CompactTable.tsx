@@ -4,7 +4,7 @@ import { BankStacks, ChipStack } from './Chip.tsx';
 import { playChipRiffle } from '../sound.ts';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
-import { NameIcon, Reactions } from './Emoji.tsx';
+import { NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 import { DealerHand, Hand, Message, NetBadge, NpcTag, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
@@ -137,6 +137,8 @@ function MySeat({
   return (
     <section class={`c-me${turn ? ' active' : ''}`} aria-label="Your seat">
       {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} />}
+      {/* Reactions, from the top-right corner of your seat. */}
+      <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
       {/* Your bankroll in chips, bottom right of your seat; tap them to hear them. */}
       <div class="c-bank">
         <BankStacks amount={p.bankroll} size={20} max={8} label={`Your chips: ${money(p.bankroll)}`} onClick={playChipRiffle} />

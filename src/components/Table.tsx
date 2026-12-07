@@ -74,8 +74,9 @@ export function Table(props: TableProps) {
       ) : (
         <WideTable {...props} scale={Math.max(0.2, Math.min(width / W, height / H))} />
       )}
-      {/* Anyone seated can react; it floats up from their seat on every screen. */}
-      {width > 0 && props.table.players.some((p) => p.id === props.me) && (
+      {/* Anyone seated can react; it floats up from their seat on every screen. On a phone the
+          button lives in your own seat instead (CompactTable). */}
+      {width > 0 && !compact && props.table.players.some((p) => p.id === props.me) && (
         <ReactButton onReact={(emoji) => props.send({ t: 'react', emoji })} />
       )}
     </div>

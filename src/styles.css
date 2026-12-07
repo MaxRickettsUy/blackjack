@@ -1236,13 +1236,25 @@ input {
   height: 64%;
   border-radius: 50%;
   background: var(--base);
-  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--base), #000 25%), inset 0 0 0 2px var(--base), inset 0 0 0 3px var(--spot);
+  /* The ring around the label scales with the chip (1.5 / 2 / 3px on a 56px chip), so on the
+     small bankroll chips it doesn't swallow the label's room. */
+  box-shadow:
+    0 0 0 calc(var(--chip) * 0.027) color-mix(in oklab, var(--base), #000 25%),
+    inset 0 0 0 calc(var(--chip) * 0.036) var(--base),
+    inset 0 0 0 calc(var(--chip) * 0.054) var(--spot);
   color: var(--chip-ink);
   font-family: var(--serif);
   font-weight: 700;
   font-variation-settings: 'opsz' 14;
   font-size: calc(var(--chip) * 0.24);
   line-height: 1;
+}
+
+/* Three-figure labels run a little smaller and tighter to stay inside the ring. */
+.chip-100 .chip-face,
+.chip-500 .chip-face {
+  font-size: calc(var(--chip) * 0.205);
+  letter-spacing: -0.04em;
 }
 
 .stack {

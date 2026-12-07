@@ -24,16 +24,20 @@ export function Chip({ value, size = 56 }: { value: Denomination; size?: number 
   );
 }
 
-/** A short stack in a betting circle. Stacks are capped so a large bet doesn't tower over the cards. */
-export function ChipStack({ amount, size = 46 }: { amount: number; size?: number }) {
+/**
+ * A short stack in a betting circle. Stacks are capped so a large bet doesn't tower over the cards:
+ * at most `max` chips, each a step higher than the last (4px on a 46px chip, tighter on small ones).
+ */
+export function ChipStack({ amount, size = 46, max = 9 }: { amount: number; size?: number; max?: number }) {
   const chips = toChips(amount);
   if (chips.length === 0) return null;
-  // Show the largest chips at the bottom, smallest on top, at most 9 high.
-  const shown = chips.length > 9 ? chips.slice(chips.length - 9) : chips;
+  // Show the largest chips at the bottom, smallest on top.
+  const shown = chips.length > max ? chips.slice(chips.length - max) : chips;
+  const step = Math.max(2, Math.round(size / 12));
   return (
-    <div class="stack" style={{ '--chip': `${size}px`, height: `${size + (shown.length - 1) * 4}px` }}>
+    <div class="stack" style={{ '--chip': `${size}px`, height: `${size + (shown.length - 1) * step}px` }}>
       {shown.map((v, i) => (
-        <span key={`${i}-${v}`} class={`chip chip-${v} in-stack`} style={{ bottom: `${i * 4}px` }}>
+        <span key={`${i}-${v}`} class={`chip chip-${v} in-stack`} style={{ bottom: `${i * step}px` }}>
           <span class="chip-face">{LABEL[v]}</span>
         </span>
       ))}

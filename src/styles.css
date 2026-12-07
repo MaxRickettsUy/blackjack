@@ -2602,13 +2602,23 @@ input {
 }
 
 .c-ring {
+  position: relative;
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: 50%;
   border: 1.5px solid rgb(201 164 92 / 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+
+/* The bottom chip sits centred in the circle and the rest stack up from it, rising above the
+   ring as a real stack would, rather than the whole stack being centred and spilling below. */
+.c-ring .stack {
+  position: absolute;
+  left: 50%;
+  /* Centred in the ring (1.5px), plus the 2px edge each chip shows beneath it, plus a touch, so
+     the chip as a whole reads as sitting in the middle. */
+  bottom: 4.5px;
+  transform: translateX(-50%);
 }
 
 .c-me-wager {

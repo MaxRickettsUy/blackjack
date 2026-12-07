@@ -161,7 +161,8 @@ function MySeat({
         )}
         {/* The chips alone show the wager; the amount is in the dock and read out here. */}
         <div class="c-ring" role="img" aria-label={stake ? `Your wager: ${money(stake)}` : 'No bet'}>
-          <ChipStack amount={stake} size={28} />
+          {/* 28px chips two pixels apart: four fit the 34px circle exactly. */}
+          <ChipStack amount={stake} size={28} max={4} />
         </div>
         {state && (
           <span class="c-me-state">

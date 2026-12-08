@@ -262,6 +262,16 @@ export function staked(p: PlayerView) {
   return p.hands.length ? p.hands.reduce((s, h) => s + h.bet, 0) : p.bet;
 }
 
+/**
+ * The chips left in the wager circle. Once a round settles, what was lost leaves the circle at once
+ * (it's shown leaving as the badge heading to the dealer); a push or a win stays until the felt
+ * clears. A partial loss (a surrender, or one losing hand of a split) leaves the rest.
+ */
+export function circleStake(p: PlayerView, table: TableView) {
+  const stake = staked(p);
+  return showNet(p, table) && p.lastNet! < 0 ? Math.max(0, stake + p.lastNet!) : stake;
+}
+
 export function showNet(p: PlayerView, table: TableView) {
   // Only while the round's cards are still on the felt; once betting opens the hands are gone.
   return p.lastNet !== null && table.phase === 'settling';
@@ -285,7 +295,7 @@ function Seat({
   reactions: Reaction[];
 }) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
-  const stake = staked(p);
+  const stake = circleStake(p, table);
   const many = p.hands.length > 1;
   const handGap = p.hands.length > 2 ? 78 : 104;
   const state = seatState(p, table);

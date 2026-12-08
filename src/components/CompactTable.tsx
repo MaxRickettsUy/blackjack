@@ -8,7 +8,7 @@ import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
 import { NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
-import { DealerHand, Hand, Message, NetBadge, NpcTag, seatState, showNet, staked, type TableProps } from './Table.tsx';
+import { DealerHand, Hand, Message, NetBadge, NpcTag, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
@@ -130,7 +130,7 @@ function MySeat({
   reactions: Reaction[];
 }) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
-  const stake = staked(p);
+  const stake = circleStake(p, table);
   const n = p.hands.length;
   // Shrink cards as hands multiply so four split hands still fit across a phone.
   const cw = n > 2 ? 46 : n === 2 ? 62 : 76;

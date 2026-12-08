@@ -64,6 +64,8 @@ The server saves every wallet and who sits at which table to `rooms.json` in `$D
 
 The server caps itself so a script can't run it out of memory: at most 500 tables (an empty table quiet for 15 minutes makes way for a new one), 10,000 wallets (the longest-unused wallet not at a table makes way), 30 remembered players per table, and only the game's own pages may connect. Each address can open 5 tables a minute and 20 an hour, make 30 join attempts a minute and hold 20 connections, and each connection gets 10 joins a minute and 20 messages a second. None of this is felt in normal play.
 
+To serve the game from your own domain, see [docs/custom-domain.md](docs/custom-domain.md): with `CANONICAL_HOST` set (for example `CANONICAL_HOST=buddies.casino`), every other address hands players off to it with their bankroll and settings.
+
 To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works.
 
 ## Layout

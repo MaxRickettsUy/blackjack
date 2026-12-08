@@ -147,9 +147,63 @@ setInterval(() => {
 
 let handler: http.RequestListener;
 const server = http.createServer((req, res) => {
+  if (handOff(req, res)) return;
   if (req.url?.startsWith('/api/')) return api(req, res);
   handler(req, res);
 });
+
+/**
+ * One address for everyone: with CANONICAL_HOST set (e.g. "buddies.casino"), opening the game on
+ * any other address (the old Railway one, www) lands on a tiny hand-off page that forwards the
+ * browser there, carrying its saved BLKJK data (player token, name, icon, last table, settings)
+ * after a "#", which browsers never send to a server; src/migrate.ts adopts it on arrival. A
+ * server redirect couldn't: only the browser can read what it saved for the old address.
+ *
+ * Only page loads are handed off, with a 200 so Railway's health check still passes. Files, the
+ * API and the game socket keep working on every address, so a tab opened before still plays.
+ */
+const CANONICAL_HOST = (() => {
+  const h = process.env.CANONICAL_HOST?.trim().toLowerCase();
+  if (!h) return null;
+  if (/^[a-z0-9.-]+$/.test(h)) return h;
+  console.warn(`Ignoring CANONICAL_HOST "${h}": give a bare host name like buddies.casino`);
+  return null;
+})();
+
+function handOff(req: http.IncomingMessage, res: http.ServerResponse) {
+  if (!CANONICAL_HOST || req.method !== 'GET') return false;
+  const fwd = req.headers['x-forwarded-host'];
+  const host = String((Array.isArray(fwd) ? fwd[0] : fwd) ?? req.headers.host ?? '')
+    .split(':')[0]
+    .toLowerCase();
+  if (!host || host === CANONICAL_HOST) return false;
+  const path = new URL(req.url ?? '/', 'http://x').pathname;
+  // Page loads only: not the API, the socket, or files (anything with an extension).
+  if (path.startsWith('/api/') || path === '/ws' || /\.[a-z0-9]+$/i.test(path)) return false;
+  const target = JSON.stringify(`https://${CANONICAL_HOST}`);
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(`<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BLKJK has moved</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1210;color:#f5eddc;font:16px system-ui,sans-serif">
+<p>BLKJK has moved to <a style="color:#e6cc90" href="https://${CANONICAL_HOST}/">${CANONICAL_HOST}</a>…</p>
+<script>
+  var data = {};
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (key && key.indexOf('holecard.') === 0) data[key] = localStorage.getItem(key);
+    }
+  } catch (e) {}
+  var to = ${target} + location.pathname + location.search;
+  location.replace(Object.keys(data).length ? to + '#migrate=' + encodeURIComponent(JSON.stringify(data)) : to);
+</script>
+</body>
+</html>`);
+  return true;
+}
 
 /**
  * Three read-only HTTP endpoints:
@@ -520,6 +574,7 @@ load();
 openPermanentTables();
 server.listen(PORT, HOST, () => {
   console.log(`BLKJK is open${DEV ? ' (dev)' : ''}`);
+  if (CANONICAL_HOST) console.log(`  Other addresses hand off to https://${CANONICAL_HOST}`);
   if (NO_TIMERS) console.log('  Timers off: turns never run out (the bar restarts); no clock on insurance or betting');
   console.log(`  This computer: http://localhost:${PORT}`);
   if (HOST === '0.0.0.0' || HOST === '::') {

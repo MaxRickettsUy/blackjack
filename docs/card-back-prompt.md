@@ -1,6 +1,6 @@
 # Themed card back prompt
 
-One master prompt for generating the card backs of the themed private tables (XMAS, MEOW, RIBS, WEED, WIFF) with an image generator. The fixed parts keep the set consistent with each other and with the game's look (green felt, walnut and brass, ivory cards, a classic serif). Fill in the four bracketed slots per table.
+One master prompt for generating the card backs of the themed private tables (XMAS, MEOW, RIBS, WEED, WIFF, CODE) with an image generator. The fixed parts keep the set consistent with each other and with the game's look (green felt, walnut and brass, ivory cards, a classic serif). Fill in the four bracketed slots per table.
 
 ## What to send back
 
@@ -46,6 +46,7 @@ RIBS is a guess at the theme; change it as needed.
 | **RIBS** (barbecue) | smoky burgundy (#4A1C1C) | a rack of ribs crossed with a basting brush over flames | small flames | Southern barbecue smokehouse, warm and hearty |
 | **WEED** | dark forest green (#1E2E1A) | a single five-point leaf in a laurel wreath | small leaves | relaxed and laid-back, tasteful rather than cartoonish |
 | **WIFF** (whiffle ball) | deep cobalt blue (#1E3566) | a slim plastic bat crossed over a plastic ball with oval cut-out holes | small perforated plastic balls | a nostalgic backyard summer game of whiffle ball, fun and sporty |
+| **CODE** (software) | dark slate (#1B2228) | a square microchip with circuit traces branching out symmetrically to all four sides | tiny circuit nodes joined by short traces | a programmer's deck: clean, technical and precise, like a circuit board drawn by an engraver |
 
 ## Keeping the set consistent
 

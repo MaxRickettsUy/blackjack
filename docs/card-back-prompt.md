@@ -37,7 +37,7 @@ must run to every edge); rounded corners; card suits or pips; people's faces; dr
 
 ## Slots per table
 
-RIBS and WIFF are guesses at the theme; change them as needed.
+RIBS is a guess at the theme; change it as needed.
 
 | Table | Base colour | Central motif | Small pattern element | Theme description |
 | --- | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ RIBS and WIFF are guesses at the theme; change them as needed.
 | **MEOW** | deep plum (#3A2340) | a cat's face with pointed ears and whiskers | tiny paw prints | playful but refined, a cat lover's deck |
 | **RIBS** (barbecue) | smoky burgundy (#4A1C1C) | a rack of ribs crossed with a basting brush over flames | small flames | Southern barbecue smokehouse, warm and hearty |
 | **WEED** | dark forest green (#1E2E1A) | a single five-point leaf in a laurel wreath | small leaves | relaxed and laid-back, tasteful rather than cartoonish |
-| **WIFF** (a smell joke) | muted olive brown (#3B3520) | a cheeky cartoon cloud with stink lines | little swirling wisps | a light-hearted gag deck, silly but still elegant |
+| **WIFF** (whiffle ball) | deep cobalt blue (#1E3566) | a slim plastic bat crossed over a plastic ball with oval cut-out holes | small perforated plastic balls | a nostalgic backyard summer game of whiffle ball, fun and sporty |
 
 ## Keeping the set consistent
 

@@ -1148,6 +1148,17 @@ input {
   letter-spacing: -0.06em;
 }
 
+/* K and Q are wide letters that reach in toward the middle of the card; nudge them toward the
+   edge. The bottom index is turned 180deg, so the same shift moves it outward there too. */
+.idx-rank.idx-k {
+  transform: translateX(calc(var(--u) * -1.5));
+}
+
+/* The Q's tail makes it sit low over its suit symbol too: lift it as well. */
+.idx-rank.idx-q {
+  transform: translate(calc(var(--u) * -1.5), calc(var(--u) * -1.5));
+}
+
 .idx-suit {
   width: calc(var(--u) * 11);
   height: calc(var(--u) * 11);
@@ -1167,6 +1178,13 @@ input {
 
 .pip.flip {
   transform: translate(-50%, -50%) rotate(180deg);
+}
+
+/* A heart's two lobes fill the top corners of its square, so heart pips at full size crowd the
+   corner index (the 10 touched the nearest one). Draw them a size smaller. */
+.s-h .pip {
+  width: calc(var(--u) * 14.5);
+  height: calc(var(--u) * 14.5);
 }
 
 .ace {
@@ -1213,6 +1231,12 @@ input {
   font-variation-settings: 'opsz' 60;
   line-height: 1;
   margin-top: 1px;
+}
+
+/* The Q's tail hangs below the baseline, which makes it look low beside the J and K: lift it so
+   the letter reads as centred. */
+.court-rank.court-q {
+  transform: translateY(calc(var(--u) * -3));
 }
 
 .court-suit {
@@ -2029,6 +2053,94 @@ input {
 
 .lobby-leaders {
   margin-top: 12px;
+}
+
+/* ─── Card gallery (/cards) ────────────────────────────────────────────── */
+
+.cg-page {
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px 48px;
+  background: radial-gradient(ellipse 120% 80% at 50% 20%, var(--felt-hi), var(--felt) 55%, var(--felt-lo));
+}
+
+.cg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+
+.cg-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 30px;
+}
+
+.cg-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cg-size {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgb(201 164 92 / 0.35);
+  background: rgb(0 0 0 / 0.2);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cg-size.on {
+  background: rgb(201 164 92 / 0.25);
+  color: var(--text);
+}
+
+.cg-where {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.cg-row {
+  margin-bottom: 22px;
+}
+
+.cg-suit {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cg-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cg-slot {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cg-card {
+  position: relative;
+}
+
+.cg-slot figcaption {
+  font-size: 12px;
+  color: var(--faint);
 }
 
 /* ─── Leaderboard page ─────────────────────────────────────────────────── */

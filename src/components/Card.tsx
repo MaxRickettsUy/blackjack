@@ -45,13 +45,13 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 function Face({ rank, suit }: { rank: Rank; suit: Suit }) {
   const isFace = rank === 'J' || rank === 'Q' || rank === 'K';
   return (
-    <div class="card-face">
+    <div class={`card-face s-${suit.toLowerCase()}`}>
       <div class="idx idx-top">
-        <span class="idx-rank">{rank}</span>
+        <span class={`idx-rank idx-${rank.toLowerCase()}`}>{rank}</span>
         <SuitIcon suit={suit} class="idx-suit" />
       </div>
       <div class="idx idx-bottom">
-        <span class="idx-rank">{rank}</span>
+        <span class={`idx-rank idx-${rank.toLowerCase()}`}>{rank}</span>
         <SuitIcon suit={suit} class="idx-suit" />
       </div>
       {rank === 'A' ? (
@@ -61,7 +61,7 @@ function Face({ rank, suit }: { rank: Rank; suit: Suit }) {
       ) : isFace ? (
         <div class="court">
           <SuitIcon suit={suit} class="court-suit" />
-          <span class="court-rank">{rank}</span>
+          <span class={`court-rank court-${rank.toLowerCase()}`}>{rank}</span>
           <SuitIcon suit={suit} class="court-suit flip" />
         </div>
       ) : (

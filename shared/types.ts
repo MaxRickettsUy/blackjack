@@ -144,6 +144,10 @@ export interface TableListing {
   open: number;
   /** A hand is being played right now. */
   playing: boolean;
+  /** Not listed in production; development lists every table (see /api/tables). */
+  private: boolean;
+  /** A themed table's code, if it is one. */
+  theme: string | null;
 }
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';

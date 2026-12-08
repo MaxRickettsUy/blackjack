@@ -341,17 +341,23 @@ export class Room {
   }
 
   /** How the lobby shows this table, or null if it shouldn't be listed. */
-  listing(): TableListing | null {
-    if (!this.isPublic) return null;
+  /**
+   * How the lobby shows this table, or null if it shouldn't be listed. With `everything`
+   * (development only), private and empty tables are listed too.
+   */
+  listing(everything = false): TableListing | null {
+    if (!this.isPublic && !everything) return null;
     const seated = this.seatedPlayers();
     const people = seated.filter((p) => !p.npc && p.sockets > 0);
-    if (people.length === 0) return null;
+    if (people.length === 0 && !everything) return null;
     return {
       code: this.code,
       people: people.map((p) => ({ name: p.name, emoji: p.wallet.emoji ?? null })),
       npcs: seated.filter((p) => p.npc).length,
       open: RULES.seats - seated.filter((p) => !p.npc).length,
       playing: this.phase !== 'betting',
+      private: !this.isPublic,
+      theme: this.theme,
     };
   }
 

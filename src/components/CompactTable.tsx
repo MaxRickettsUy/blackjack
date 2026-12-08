@@ -1,6 +1,7 @@
 import type { PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { BankStacks, ChipStack } from './Chip.tsx';
+import { feltPrint } from '../../shared/themes.ts';
 import { useShowTotals } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { Countdown } from './Countdown.tsx';
@@ -19,6 +20,7 @@ export function CompactTable({ table, me, skew, send, reactions }: TableProps) {
   const open = table.rules.seats - table.players.length;
   // The felt line shows what the table is waiting for, and the printed payout the rest of the time.
   const hasMessage = table.phase === 'betting' || table.phase === 'insurance' || table.phase === 'settling';
+  const print = feltPrint(table.theme);
 
   return (
     <div class="compact">
@@ -32,7 +34,7 @@ export function CompactTable({ table, me, skew, send, reactions }: TableProps) {
         </div>
       </div>
 
-      <div class="c-message">{hasMessage ? <Message table={table} skew={skew} /> : <span class="c-print">Blackjack pays 3 to 2</span>}</div>
+      <div class="c-message">{hasMessage ? <Message table={table} skew={skew} /> : <span class={`c-print${print.mono ? ' mono' : ''}`}>{print.lines[0]}</span>}</div>
 
       {others.length > 0 ? (
         <ul class="c-others" aria-label="Other players">

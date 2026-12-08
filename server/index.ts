@@ -160,9 +160,15 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
   if (req.method !== 'GET' || (path !== '/api/leaderboard' && path !== '/api/tables')) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
   if (path === '/api/tables') {
-    const listed = [...rooms.values()].map((r) => r.listing()).filter((l) => l !== null);
-    listed.sort((a, b) => b.people.length - a.people.length || b.open - a.open);
-    return reply(200, listed.slice(0, 20));
+    // Development lists every table, private and empty ones too (themed tables first), so they
+    // can be opened from the lobby while working on them. Production lists public tables with
+    // people at them.
+    const listed = [...rooms.values()].map((r) => r.listing(DEV)).filter((l) => l !== null);
+    listed.sort(
+      (a, b) =>
+        Number(!!b.theme) - Number(!!a.theme) || b.people.length - a.people.length || b.open - a.open || a.code.localeCompare(b.code),
+    );
+    return reply(200, listed.slice(0, DEV ? 100 : 20));
   }
   const header = req.headers['x-player-token'];
   const token = typeof header === 'string' && header.length >= 16 && header.length <= 64 ? header : null;

@@ -99,6 +99,7 @@ function App() {
   return (
     <div
       class={`app${theme ? ' themed' : ''}`}
+      data-theme={theme ?? undefined}
       // A themed table's card back, used by every face-down card (see .themed .card-back).
       style={theme ? { '--back-img': `url(${themeBack(theme)})` } : undefined}
     >

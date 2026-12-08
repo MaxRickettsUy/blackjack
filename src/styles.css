@@ -12,6 +12,12 @@
   --felt-hi: #2a7a4c;
   --felt-lo: #0f3a22;
 
+  /* The table's wooden rail, top to bottom; and an optional stripe along it (themes). */
+  --rail-hi: #4a2c20;
+  --rail: #2c1912;
+  --rail-lo: #1e110c;
+  --rail-stripe: none;
+
   --brass: #c9a45c;
   --brass-hi: #e6cc90;
   --brass-lo: #8e7038;
@@ -512,6 +518,103 @@ input {
   font-family: var(--serif);
   font-style: italic;
   fill: var(--text);
+}
+
+/* The developer table prints its felt as code. */
+.felt-print.mono,
+.c-print.mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.rail-stripe {
+  stroke: var(--rail-stripe);
+}
+
+/* ─── Themed tables (shared/themes.ts): felt, rail and trim ─────────────
+   Each sets the felt gradient, the rail, and the brass that trims the felt edge, the betting
+   circles and the table's accents. */
+
+/* Holiday: cranberry felt, a candy-cane rail, silver trim. */
+.app[data-theme='XMAS'] {
+  --felt: #7a1f2b;
+  --felt-hi: #9a2a38;
+  --felt-lo: #4c1119;
+  --rail-hi: #a3202f;
+  --rail: #8e1b28;
+  --rail-lo: #6a121c;
+  --rail-stripe: #f4efe6;
+  --brass: #b8bec7;
+  --brass-hi: #e4e8ee;
+  --brass-lo: #7d848e;
+}
+
+.app[data-theme='XMAS'] .compact {
+  border-top: 6px solid;
+  border-image: repeating-linear-gradient(90deg, #8e1b28 0 14px, #f4efe6 14px 28px) 1;
+}
+
+/* Cat: plum felt, a cream rail, gold trim. */
+.app[data-theme='MEOW'] {
+  --felt: #4a2a52;
+  --felt-hi: #63386d;
+  --felt-lo: #2c1832;
+  --rail-hi: #efe3c8;
+  --rail: #d8c7a2;
+  --rail-lo: #b39f78;
+}
+
+/* Barbecue: burgundy felt charring to black at the edges, a smoked-wood rail, copper trim. */
+.app[data-theme='RIBS'] {
+  --felt: #5a1f1c;
+  --felt-hi: #7a2b25;
+  --felt-lo: #1c100e;
+  --rail-hi: #2a1a14;
+  --rail: #17100c;
+  --rail-lo: #0e0907;
+  --brass: #c27a4a;
+  --brass-hi: #e3a77a;
+  --brass-lo: #8a4f2c;
+}
+
+/* Green: forest felt, a light natural-wood rail, muted gold trim. */
+.app[data-theme='WEED'] {
+  --felt: #1f4a2b;
+  --felt-hi: #2d6a3c;
+  --felt-lo: #102917;
+  --rail-hi: #b98a5e;
+  --rail: #946a43;
+  --rail-lo: #6e4c2d;
+  --brass: #b5a065;
+  --brass-hi: #d6c690;
+  --brass-lo: #7f6f40;
+}
+
+/* Whiffle ball: mowed-grass felt, an outfield-wall green rail, plastic-bat yellow trim. */
+.app[data-theme='WIFF'] {
+  --felt: #2f7d3a;
+  --felt-hi: #3f9a49;
+  --felt-lo: #1d5426;
+  --rail-hi: #1f5a34;
+  --rail: #164427;
+  --rail-lo: #0e2f1a;
+  --brass: #e5c23a;
+  --brass-hi: #f6dc6a;
+  --brass-lo: #a8891f;
+}
+
+/* Developer: slate felt, a gunmetal rail, terminal-green trim. */
+.app[data-theme='CODE'] {
+  --felt: #22303a;
+  --felt-hi: #2e404c;
+  --felt-lo: #141c22;
+  --rail-hi: #4a5258;
+  --rail: #30363b;
+  --rail-lo: #1d2125;
+  --brass: #5fd38d;
+  --brass-hi: #9af0b9;
+  --brass-lo: #2f8a56;
 }
 
 .felt-print-a {
@@ -1981,6 +2084,21 @@ input {
   color: var(--muted);
 }
 
+.open-private {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgb(255 255 255 / 0.12);
+}
+
+.open-empty-seat {
+  font-weight: 500;
+  color: var(--faint);
+}
+
 .open-code {
   font-family: var(--serif);
   font-weight: 600;
@@ -2430,7 +2548,7 @@ input {
   gap: 8px;
   padding: 12px 12px 10px;
   background: radial-gradient(ellipse 130% 75% at 50% 28%, var(--felt-hi), var(--felt) 55%, var(--felt-lo));
-  border-top: 6px solid #2c1912;
+  border-top: 6px solid var(--rail);
   box-shadow: inset 0 1px 0 rgb(201 164 92 / 0.45);
 }
 

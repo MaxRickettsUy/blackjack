@@ -3,6 +3,7 @@ import type { Action, ClientMessage, HandView, PlayerView, TableView } from '../
 import { money } from '../format.ts';
 import { PlayingCard } from './Card.tsx';
 import { BankStacks, ChipStack } from './Chip.tsx';
+import { feltPrint } from '../../shared/themes.ts';
 import { useShowTotals } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { CompactTable } from './CompactTable.tsx';
@@ -87,6 +88,7 @@ export function Table(props: TableProps) {
 function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { scale: number }) {
   const bySeat = new Map(table.players.map((p) => [p.seat!, p]));
   const discards = table.shoe.total - table.shoe.remaining;
+  const print = feltPrint(table.theme);
 
   return (
     <div
@@ -101,9 +103,9 @@ function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { s
             <stop offset="1" stop-color="var(--felt-lo)" />
           </radialGradient>
           <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#4a2c20" />
-            <stop offset=".5" stop-color="#2c1912" />
-            <stop offset="1" stop-color="#1e110c" />
+            <stop offset="0" stop-color="var(--rail-hi)" />
+            <stop offset=".5" stop-color="var(--rail)" />
+            <stop offset="1" stop-color="var(--rail-lo)" />
           </linearGradient>
           <filter id="grain" x="0" y="0" width="100%" height="100%">
             <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
@@ -114,18 +116,23 @@ function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { s
           <path id="arc-b" d={ARCS[1]} />
         </defs>
         <path d={FELT} fill="none" stroke="url(#rail)" stroke-width="44" stroke-linejoin="round" />
+        {/* A stripe along the rail for themes that have one (the holiday table's candy cane). Drawn
+            before the felt, which covers its inner half, so it shows only on the rail. */}
+        <path d={FELT} class="rail-stripe" fill="none" stroke-width="26" stroke-dasharray="18 18" stroke-linejoin="round" />
         <path d={FELT} fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2" transform="translate(0 3)" />
         <path d={FELT} fill="url(#felt)" />
         <path d={FELT} fill="#000" filter="url(#grain)" opacity=".18" />
         <path d={FELT} fill="none" stroke="var(--brass)" stroke-opacity=".55" stroke-width="1.5" />
-        <text class="felt-print felt-print-a">
+        {/* Each line follows a curve of fixed length (about 640 and 520 units), so a long line is
+            set smaller rather than running off the end of its curve. */}
+        <text class={`felt-print felt-print-a${print.mono ? ' mono' : ''}`} style={{ fontSize: `${fitPrint(print.lines[0], 44, 640, print.mono)}px` }}>
           <textPath href="#arc-a" startOffset="50%" text-anchor="middle">
-            Blackjack pays 3 to 2
+            {print.lines[0]}
           </textPath>
         </text>
-        <text class="felt-print felt-print-b">
+        <text class={`felt-print felt-print-b${print.mono ? ' mono' : ''}`} style={{ fontSize: `${fitPrint(print.lines[1], 17, 520, print.mono)}px` }}>
           <textPath href="#arc-b" startOffset="50%" text-anchor="middle">
-            Dealer stands on all 17s. Insurance pays 2 to 1
+            {print.lines[1]}
           </textPath>
         </text>
         {SEATS.map(([x, y], i) => (
@@ -330,6 +337,16 @@ function Seat({
       <Reactions list={reactions} playerId={p.id} />
     </div>
   );
+}
+
+/**
+ * The font size that fits a felt line on its curve: full `size` when it fits, smaller when not.
+ * Widths are generous estimates (a serif averages about half its size per character, code more),
+ * with 8% spare.
+ */
+function fitPrint(text: string, size: number, curve: number, mono: boolean) {
+  const perChar = mono ? 0.62 : 0.52;
+  return Math.min(size, Math.floor((curve * 0.92) / (text.length * perChar)));
 }
 
 /** Card size of a hand at a seat on the wide table, matching Hand's defaults. */

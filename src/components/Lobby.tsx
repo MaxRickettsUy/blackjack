@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Card, TableListing } from '../../shared/types.ts';
 import { PlayingCard } from './Card.tsx';
+import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 
 /** Public tables with people at them, refreshed every ten seconds while the lobby is open. */
@@ -36,6 +37,7 @@ function OpenTables({ tables, canJoin, busy, onJoin }: { tables: TableListing[] 
             <li key={t.code} class="open-row">
               <div class="open-main">
                 <span class="open-people">
+                  {t.people.length === 0 && <span class="open-empty-seat">Nobody here yet</span>}
                   {t.people.map((p, i) => (
                     <span key={i} class="open-person">
                       <NameIcon emoji={p.emoji} />
@@ -45,6 +47,9 @@ function OpenTables({ tables, canJoin, busy, onJoin }: { tables: TableListing[] 
                 </span>
                 <span class="open-meta">
                   <span class="open-code">{t.code}</span>
+                  {t.private && (
+                    <span class="open-private">{t.theme && isThemeCode(t.theme) ? THEMES[t.theme].name : 'private'}</span>
+                  )}
                   {t.npcs > 0 && ` · ${t.npcs} 🤖`}
                   {` · ${t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`}`}
                   {t.playing && ' · in a hand'}

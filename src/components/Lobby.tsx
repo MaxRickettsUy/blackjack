@@ -174,9 +174,14 @@ export function Lobby({
 
         {!code && <OpenTables tables={tables} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} />}
 
-        <a class="lobby-leaders" href="/leaderboard">
-          See the leaderboard →
-        </a>
+        <div class="lobby-links">
+          <a class="lobby-leaders" href="/leaderboard">
+            See the leaderboard →
+          </a>
+          <a class="lobby-leaders" href="/profile">
+            Your profile &amp; card backs →
+          </a>
+        </div>
       </div>
     </main>
   );

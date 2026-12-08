@@ -146,18 +146,32 @@ const server = http.createServer((req, res) => {
 });
 
 /**
- * Two read-only HTTP endpoints:
+ * Three read-only HTTP endpoints:
  * - GET /api/leaderboard: the top 50 for the leaderboard page. The page sends your player token in
  *   a header (never the URL) so the server can mark where you stand.
  * - GET /api/tables: public tables with people at them, for the lobby, busiest first.
+ * - GET /api/profile: your own profile and card back collection, by the token header.
+ * And in development only, POST /api/dev/reset?what=collection|everything, to start your
+ * collection (or bankroll and stats too) over while testing; production answers 404.
  */
 function api(req: http.IncomingMessage, res: http.ServerResponse) {
   const reply = (status: number, body: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));
   };
-  const path = new URL(req.url ?? '/', 'http://x').pathname;
-  if (req.method !== 'GET' || (path !== '/api/leaderboard' && path !== '/api/tables')) return reply(404, { error: 'Not found' });
+  const url = new URL(req.url ?? '/', 'http://x');
+  const path = url.pathname;
+  const header = req.headers['x-player-token'];
+  const token = typeof header === 'string' && header.length >= 16 && header.length <= 64 ? header : null;
+  if (DEV && req.method === 'POST' && path === '/api/dev/reset') {
+    const everything = url.searchParams.get('what') === 'everything';
+    if (!token || !wallets.reset(token, everything)) return reply(404, { error: 'No profile to reset.' });
+    // Anyone at a table with this player sees the new bankroll straight away.
+    for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
+    scheduleSave();
+    return reply(200, wallets.profile(token));
+  }
+  if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile'].includes(path)) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
   if (path === '/api/tables') {
     // Development lists every table, private and empty ones too (themed tables first), so they
@@ -170,8 +184,7 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     );
     return reply(200, listed.slice(0, DEV ? 100 : 20));
   }
-  const header = req.headers['x-player-token'];
-  const token = typeof header === 'string' && header.length >= 16 && header.length <= 64 ? header : null;
+  if (path === '/api/profile') return reply(200, token ? wallets.profile(token) : null);
   reply(200, wallets.leaderboard(token, 50));
 }
 
@@ -417,6 +430,15 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         sockets.get(room)!.add(ws);
         send({ t: 'welcome', code: room.code, playerId: player.id });
         room.connect(token);
+        // The first visit to a secret themed table adds its card back to your collection.
+        if (room.theme) {
+          const w = wallets.get(token);
+          if (!w.backs?.includes(room.theme)) {
+            w.backs = [...(w.backs ?? []), room.theme];
+            send({ t: 'unlocked', theme: room.theme });
+            scheduleSave();
+          }
+        }
         return;
       }
 

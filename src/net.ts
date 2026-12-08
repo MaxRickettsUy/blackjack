@@ -70,6 +70,9 @@ export interface Connection {
   setEmoji(emoji: string | null): void;
   /** The all-time leaderboard, once asked for. */
   leaderboard: Leaderboard | null;
+  /** A secret table's card back you just collected, until the reward pop-up is dismissed. */
+  unlocked: string | null;
+  dismissUnlocked(): void;
 }
 
 export function useConnection(): Connection {
@@ -80,6 +83,7 @@ export function useConnection(): Connection {
   const [skew, setSkew] = useState(0);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [leaderboard, setLeaderboard] = useState<Leaderboard | null>(null);
+  const [unlocked, setUnlocked] = useState<string | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string } | null>(null);
   const retry = useRef(0);
@@ -137,6 +141,9 @@ export function useConnection(): Connection {
           setTimeout(() => setReactions((list) => list.filter((x) => x !== r)), REACTION_MS);
           break;
         }
+        case 'unlocked':
+          setUnlocked(msg.theme);
+          break;
         case 'leaderboard':
           setLeaderboard(msg.board);
           break;
@@ -212,5 +219,7 @@ export function useConnection(): Connection {
     [send],
   );
 
-  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, leaderboard };
+  const dismissUnlocked = useCallback(() => setUnlocked(null), []);
+
+  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, leaderboard, unlocked, dismissUnlocked };
 }

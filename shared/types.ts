@@ -152,6 +152,18 @@ export interface TableListing {
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
+/** Your own profile panel: who you are, how you're doing, and the card backs you've collected. */
+export interface Profile {
+  name: string | null;
+  emoji: string | null;
+  bankroll: number;
+  /** Rebuys count as money put in. */
+  profit: number;
+  stats: PlayerStats;
+  /** Theme codes of the secret tables you've found. */
+  backs: string[];
+}
+
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
 export interface LeaderRow {
   rank: number;
@@ -201,5 +213,7 @@ export type ServerMessage =
   | { t: 'error'; message: string; fatal?: boolean }
   | { t: 'left' }
   | { t: 'leaderboard'; board: Leaderboard }
+  /** You found a secret themed table: its card back is now in your collection. */
+  | { t: 'unlocked'; theme: string }
   /** Someone at the table reacted; shown for a moment and not kept anywhere. */
   | { t: 'reaction'; id: number; playerId: string; emoji: string };

@@ -36,6 +36,10 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 
 The landing page lists public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
 
+## Secret tables and your collection
+
+Six themed private tables exist only for people who know their codes, each with its own card back, felt and printing (see `shared/themes.ts`). The first time you sit down at one, its card back is added to your collection with a reward pop-up. Your profile, from the top bar or the lobby, shows your bankroll, stats and the card backs you've collected; ones you haven't found stay hidden as "Secret table".
+
 ## Leaderboard
 
 The table menu has an all-time leaderboard across every table: the top 10 by profit, with rebuys counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu.

@@ -3,7 +3,7 @@ import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/hanken-grotesk';
 import './styles.css';
 
-import { LogOut, Menu, Volume2, VolumeX } from 'lucide-preact';
+import { CircleUser, LogOut, Menu, Volume2, VolumeX } from 'lucide-preact';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
@@ -11,6 +11,7 @@ import { Dock } from './components/Dock.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby } from './components/Lobby.tsx';
+import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { Table } from './components/Table.tsx';
 import { money } from './format.ts';
@@ -121,6 +122,10 @@ function App() {
             <span class="topbar-value">{money(me.bankroll)}</span>
           </span>
         )}
+        {/* Your profile and card back collection. */}
+        <a class="profile-btn" href="/profile" aria-label="Your profile" title="Your profile">
+          <CircleUser size={20} aria-hidden="true" />
+        </a>
         {/* Leave the table: a labelled button on desktop, an exit icon on a phone. */}
         <button
           class="leave-btn"
@@ -176,6 +181,16 @@ function App() {
           {toast}
         </div>
       )}
+      {conn.unlocked && (
+        <UnlockPopup
+          theme={conn.unlocked}
+          onClose={conn.dismissUnlocked}
+          onViewCollection={() => {
+            conn.dismissUnlocked();
+            location.href = '/profile';
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -183,6 +198,6 @@ function App() {
 const path = location.pathname.replace(/\/$/, '');
 render(
   // The card gallery is a development tool: production builds leave it out entirely.
-  path === '/leaderboard' ? <LeaderboardPage /> : import.meta.env.DEV && path === '/cards' ? <CardGallery /> : <App />,
+  path === '/leaderboard' ? <LeaderboardPage /> : path === '/profile' ? <ProfilePage /> : import.meta.env.DEV && path === '/cards' ? <CardGallery /> : <App />,
   document.getElementById('app')!,
 );

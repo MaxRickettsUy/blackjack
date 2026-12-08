@@ -1,0 +1,158 @@
+import { useEffect, useState } from 'preact/hooks';
+import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../shared/themes.ts';
+import type { Profile } from '../../shared/types.ts';
+import { money } from '../format.ts';
+import { lastTable, playerToken } from '../net.ts';
+import { NameIcon } from './Emoji.tsx';
+
+/** A card back on its own, framed like the cards at the table. */
+function BackTile({ src, locked, size }: { src: string; locked?: boolean; size: number }) {
+  return (
+    <span class={`back-tile${locked ? ' locked' : ''}`} style={{ width: `${size}px`, height: `${size * 1.405}px`, '--u': `${size / 84}px` }}>
+      {locked ? <span class="back-lock">?</span> : <span class="back-art" style={{ backgroundImage: `url(${src})` }} />}
+    </span>
+  );
+}
+
+/** Closes an overlay on Escape. */
+function useEscape(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+}
+
+/**
+ * The reward for finding a secret themed table: its card back rises into view with a glow, and
+ * it's now in your collection.
+ */
+export function UnlockPopup({ theme, onClose, onViewCollection }: { theme: string; onClose: () => void; onViewCollection: () => void }) {
+  useEscape(true, onClose);
+  if (!isThemeCode(theme)) return null;
+  return (
+    <div class="overlay unlock" role="dialog" aria-modal="true" aria-labelledby="unlock-title" onClick={onClose}>
+      <div class="unlock-card" onClick={(e) => e.stopPropagation()}>
+        <div class="unlock-art">
+          <span class="unlock-rays" aria-hidden="true" />
+          <BackTile src={themeBack(theme)} size={150} />
+        </div>
+        <p class="unlock-kicker">Secret table found</p>
+        <h2 id="unlock-title" class="unlock-title">{THEMES[theme].name}</h2>
+        <p class="unlock-text">Its card back is now in your collection.</p>
+        <div class="unlock-actions">
+          <button type="button" class="btn ghost" onClick={onViewCollection}>
+            View collection
+          </button>
+          <button type="button" class="btn primary" onClick={onClose} autoFocus>
+            Play
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** /profile: your name, bankroll, stats, and the card backs you've collected. A full page, like
+ * the leaderboard, with a way back to your table. */
+export function ProfilePage() {
+  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
+  useEffect(() => {
+    document.title = 'Profile · BLKJK';
+    fetch('/api/profile', { headers: { 'x-player-token': playerToken() } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: Profile | null) => setProfile(p))
+      .catch(() => setProfile(null));
+  }, []);
+  const reset = async (what: 'collection' | 'everything') => {
+    if (what === 'everything' && !window.confirm('Reset your bankroll, stats and collection?')) return;
+    const res = await fetch(`/api/dev/reset?what=${what}`, { method: 'POST', headers: { 'x-player-token': playerToken() } });
+    if (res.ok) setProfile((await res.json()) as Profile);
+  };
+
+  const table = lastTable();
+  const found = profile?.backs.filter(isThemeCode) ?? [];
+  const winRate = profile && profile.stats.hands ? Math.round((profile.stats.won / profile.stats.hands) * 100) : null;
+
+  return (
+    <main class="lb-page profile-page">
+      <header class="lb-head">
+        <a class="wordmark small lb-home" href="/">
+          BLKJK
+        </a>
+        <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
+          {table ? `Back to table ${table}` : 'Play'}
+        </a>
+      </header>
+      <div class="profile">
+        {profile === undefined ? (
+          <p class="profile-note">Loading…</p>
+        ) : profile === null ? (
+          <>
+            <h1 class="profile-name">Your profile</h1>
+            <p class="profile-note">Sit down at a table to start your bankroll and your collection.</p>
+          </>
+        ) : (
+          <>
+            <h1 class="profile-name">
+              <NameIcon emoji={profile.emoji} />
+              {profile.name ?? 'You'}
+            </h1>
+            <div class="profile-money">
+              <span class="profile-bank">{money(profile.bankroll)}</span>
+              <span class={`profile-profit ${profile.profit > 0 ? 'up' : profile.profit < 0 ? 'down' : ''}`}>
+                {money(profile.profit, { sign: true })} all time
+              </span>
+            </div>
+            <p class="profile-stats">
+              {profile.stats.hands.toLocaleString()} {profile.stats.hands === 1 ? 'hand' : 'hands'}
+              {winRate !== null && <>, {winRate}% won</>}
+              {profile.stats.blackjacks > 0 && <>, {profile.stats.blackjacks} blackjack{profile.stats.blackjacks > 1 ? 's' : ''}</>}
+              {profile.stats.rebuys > 0 && <>, {profile.stats.rebuys} rebuy{profile.stats.rebuys > 1 ? 's' : ''}</>}, best {money(profile.stats.peak)}
+            </p>
+          </>
+        )}
+
+        <section class="collection" aria-labelledby="collection-title">
+          <h3 id="collection-title" class="collection-title">
+            Card backs <span class="collection-count">{found.length} of {THEME_CODES.length} secret tables found</span>
+          </h3>
+          <ul class="collection-grid">
+            <li class="collection-item">
+              <BackTile src="/backs/default.jpg" size={84} />
+              <span class="collection-name">Classic</span>
+            </li>
+            {THEME_CODES.map((code) => {
+              const have = found.includes(code);
+              return (
+                <li key={code} class="collection-item">
+                  <BackTile src={themeBack(code)} locked={!have} size={84} />
+                  {/* A locked back keeps its table secret: no name, no code. */}
+                  <span class="collection-name">{have ? THEMES[code].name : 'Secret table'}</span>
+                  {have && <span class="collection-code">{code}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/* Development only: start over to see the secret-table rewards again. */}
+        {import.meta.env.DEV && profile && (
+          <section class="profile-dev">
+            <h3 class="collection-title">Developer</h3>
+            <div class="profile-dev-actions">
+              <button type="button" class="btn ghost small" onClick={() => reset('collection')}>
+                Reset collection
+              </button>
+              <button type="button" class="btn ghost small" onClick={() => reset('everything')}>
+                Reset everything
+              </button>
+            </div>
+            <p class="profile-note">Collection: forget the secret tables you've found. Everything: also start your bankroll and stats over.</p>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

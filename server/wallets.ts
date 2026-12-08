@@ -1,4 +1,4 @@
-import type { Leaderboard, LeaderRow, PlayerStats } from '../shared/types.ts';
+import type { Leaderboard, LeaderRow, PlayerStats, Profile } from '../shared/types.ts';
 import { GameError, RULES } from './room.ts';
 
 /**
@@ -17,6 +17,8 @@ export interface Wallet {
   emoji?: string | null;
   /** The name they last sat down with, for the leaderboard. Missing in older saves. */
   name?: string;
+  /** Themed card backs collected by finding their secret tables (theme codes). */
+  backs?: string[];
 }
 
 /** Wallets nobody has touched in this long are forgotten. */
@@ -86,6 +88,36 @@ export class Wallets {
 
   get size() {
     return this.map.size;
+  }
+
+  /**
+   * Development only (see /api/dev/reset): forget the card backs you've collected, or with
+   * `everything`, also start your bankroll, history and stats over. False if there's no wallet.
+   */
+  reset(token: string, everything: boolean) {
+    const w = this.map.get(token);
+    if (!w) return false;
+    w.backs = [];
+    if (everything) {
+      w.bankroll = RULES.startingBankroll;
+      w.history = [RULES.startingBankroll];
+      w.stats = { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 };
+    }
+    return true;
+  }
+
+  /** Your own profile, for the profile panel; null if this token has never sat down. */
+  profile(token: string): Profile | null {
+    const w = this.map.get(token);
+    if (!w) return null;
+    return {
+      name: w.name ?? null,
+      emoji: w.emoji ?? null,
+      bankroll: w.bankroll,
+      profit: w.bankroll - RULES.startingBankroll * (1 + w.stats.rebuys),
+      stats: w.stats,
+      backs: w.backs ?? [],
+    };
   }
 
   /** The all-time top `size` players by profit (rebuys count as money put in), and where `token` stands. */

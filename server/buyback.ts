@@ -40,21 +40,26 @@ function start(game: BuybackGame, floor: number): Session {
   const base = { game, floor, touched: Date.now(), hidden: {} as Session['hidden'] };
   switch (game) {
     case 'wheel': {
-      // Twelve segments, laid out so big and small prizes alternate around the wheel.
-      const segments = [1000, 100, 250, 500, 100, 250, floor, 750, 100, 250, 500, floor].map((v) => prize(v, floor));
+      // Twelve segments, small and big prizes spread around the wheel: about $146 on average,
+      // and one segment in twelve is $1,000.
+      const segments = [1000, 25, 50, 100, 25, 50, 250, 25, 50, 100, 25, 50].map((v) => prize(v, floor));
       const result = randomInt(segments.length);
       return { ...base, view: { game, segments, result, payout: segments[result], done: true } };
     }
     case 'plinko': {
-      // Eight rows of pegs: each bounce is a fair coin, so the middle slots are the likeliest.
+      // Eight rows of pegs: each bounce is a fair coin, so the middle slots are the likeliest and
+      // the $1,000 edges come up once in 128 drops. About $144 on average.
       const rows = 8;
-      const slots = [1000, 750, 400, 200, 100, 200, 400, 750, 1000].map((v) => prize(v, floor));
+      const slots = [1000, 500, 250, 100, 25, 100, 250, 500, 1000].map((v) => prize(v, floor));
       const path = Array.from({ length: rows }, () => randomInt(2));
       const slot = path.reduce((a, b) => a + b, 0);
       return { ...base, view: { game, rows, slots, path, payout: slots[slot], done: true } };
     }
     case 'scratch': {
-      const cells = shuffle([1000, 500, 250, 100, 100, 100, floor, floor, floor].map((v) => prize(v, floor)));
+      // Keep the best of three panels: mostly small prizes, with a top panel of $250, or $1,000 on
+      // one card in eight (so a $1,000 win about once in 24 cards). About $157 on average.
+      const top = randomInt(8) === 0 ? 1000 : 250;
+      const cells = shuffle([top, 100, 50, 50, 25, 25, 10, 10, 10].map((v) => prize(v, floor)));
       return {
         ...base,
         hidden: { cells },
@@ -65,8 +70,9 @@ function start(game: BuybackGame, floor: number): Session {
       const suits: Suit[] = ['S', 'H', 'D', 'C'];
       const deck = shuffle(suits.flatMap((suit) => HIGHLOW_RANKS.map((rank): Card => ({ id: `hl-${rank}${suit}`, rank, suit }))));
       const card = deck.pop()!;
-      // The minimum is guaranteed; each right guess climbs to the next prize.
-      const ladder = [floor, ...[250, 500, 1000].filter((v) => v > floor)];
+      // The minimum is guaranteed; each right guess climbs to the next prize. Six right guesses
+      // reach $1,000; about $178 on average with perfect play, less in practice.
+      const ladder = [floor, ...[25, 50, 100, 250, 500, 1000].filter((v) => v > floor)];
       return { ...base, hidden: { deck }, view: { game, card, ladder, step: 0, last: null, payout: null, done: false } };
     }
   }

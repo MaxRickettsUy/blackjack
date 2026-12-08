@@ -2772,12 +2772,13 @@ input {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 96px;
 }
 
 .bb-ladder li {
-  padding: 5px 10px;
+  padding: 3px 10px;
+  font-size: 13.5px;
   border-radius: 8px;
   border: 1px solid rgb(201 164 92 / 0.2);
   color: var(--faint);

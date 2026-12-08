@@ -133,10 +133,20 @@ function ProfileDetails({
             const have = found.includes(code);
             return (
               <li key={code} class="collection-item">
-                <BackTile src={themeBack(code)} locked={!have} size={tile} />
-                {/* A locked back keeps its table secret: no name, no code. */}
-                <span class="collection-name">{have ? THEMES[code].name : 'Secret table'}</span>
-                {have && <span class="collection-code">{code}</span>}
+                {have ? (
+                  // A back you've found takes you back to its table.
+                  <a class="collection-link" href={`/t/${code}`} title={`Play at the ${THEMES[code].name.toLowerCase()}`}>
+                    <BackTile src={themeBack(code)} size={tile} />
+                    <span class="collection-name">{THEMES[code].name}</span>
+                    <span class="collection-code">{code} · Play →</span>
+                  </a>
+                ) : (
+                  <>
+                    {/* A locked back keeps its table secret: no name, no code, no link. */}
+                    <BackTile src={themeBack(code)} locked size={tile} />
+                    <span class="collection-name">Secret table</span>
+                  </>
+                )}
               </li>
             );
           })}

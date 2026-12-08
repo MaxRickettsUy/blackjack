@@ -2546,6 +2546,30 @@ input {
   text-align: center;
 }
 
+.collection-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+  transition: transform 0.15s var(--ease-out);
+}
+
+.collection-link:hover .back-tile,
+.collection-link:focus-visible .back-tile {
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 4) var(--ivory),
+    inset 0 0 0 calc(var(--u) * 5) var(--brass),
+    0 0 0 2px var(--brass-hi),
+    0 8px 18px -8px rgb(0 0 0 / 0.7);
+}
+
+.collection-link:active {
+  transform: scale(0.96);
+}
+
 .collection-name {
   font-size: 12px;
   font-weight: 600;

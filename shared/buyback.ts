@@ -1,14 +1,21 @@
 import type { Card } from './types.ts';
 
 /**
- * Buyback mini games: instead of a free $1,000 when your bankroll can't cover the table minimum,
- * you play one of these for between the table minimum and $1,000. The server decides or holds
- * every outcome; the browser only animates it. These are the shapes both sides agree on.
+ * Buyback mini games: instead of a free $1,000 when you've run out, you play one of these for
+ * between $10 and $1,000. The server decides or holds every result; the browser only animates
+ * it. These are the shapes both sides agree on.
  */
 
 export type BuybackGame = 'wheel' | 'plinko' | 'scratch' | 'highlow';
 
 export const BUYBACK_MAX = 1000;
+
+/**
+ * A buyback opens only when your whole bankroll is under this, the lowest minimum of any table,
+ * and pays at least this much. Being short of a pricier table's minimum (WEED's $420) isn't
+ * enough: you play somewhere cheaper, so a high-stakes table can't be farmed for big buybacks.
+ */
+export const BUYBACK_BELOW = 10;
 
 export const BUYBACK_NAMES: Record<BuybackGame, string> = {
   wheel: 'Prize wheel',

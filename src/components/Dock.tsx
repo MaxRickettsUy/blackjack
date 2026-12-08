@@ -1,3 +1,4 @@
+import { BUYBACK_BELOW } from '../../shared/buyback.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { type Action, type ClientMessage, type PlayerView, type RebetSize, type TableView, rebetAmount } from '../../shared/types.ts';
 import { money } from '../format.ts';
@@ -97,7 +98,20 @@ function Label({ long, short }: { long: string; short: string }) {
 }
 
 /** Everything the current player can do right now, at the foot of the table. */
-export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerView; send: (m: ClientMessage) => void; skew: number }) {
+export function Dock({
+  table,
+  me,
+  send,
+  skew,
+  onLeave,
+}: {
+  table: TableView;
+  me: PlayerView;
+  send: (m: ClientMessage) => void;
+  skew: number;
+  /** Leave for the lobby, when this table's minimum is more than you have. */
+  onLeave: () => void;
+}) {
   const [hints, toggleHints] = useHints();
   const [showTotals] = useShowTotals();
   useBetSounds(table, me);
@@ -190,10 +204,22 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
         </button>
       </div>
     );
+  } else if (broke && me.bank >= BUYBACK_BELOW) {
+    // Short of this table's minimum, but not out: find a cheaper table rather than a buyback.
+    body = (
+      <div class="dock-row">
+        <p class="dock-note">
+          Your {money(me.bank)} bankroll is below this table's {money(rules.minBet)} minimum.
+        </p>
+        <button class="btn primary" onClick={onLeave}>
+          Find a cheaper table
+        </button>
+      </div>
+    );
   } else if (broke) {
     body = (
       <div class="dock-row">
-        <p class="dock-note">Your bankroll is below the {money(rules.minBet)} minimum.</p>
+        <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
         <button class="btn primary" onClick={() => send({ t: 'buyback' })}>
           Play for a buyback · win up to $1,000
         </button>

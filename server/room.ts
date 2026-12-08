@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
+import { BUYBACK_BELOW } from '../shared/buyback.ts';
 import type {
   Action,
   ActionOptions,
@@ -533,14 +534,15 @@ export class Room {
   }
 
   /**
-   * A buyback can start when your bankroll can't cover this table's minimum and you're not in a
-   * hand. Returns the least it will pay: this table's minimum.
+   * A buyback can start when your whole bankroll is under $10 (the lowest minimum anywhere) and
+   * you're not in a hand, whatever this table's minimum. Returns the least it will pay: $10.
    */
   buybackFloor(token: string) {
     const p = this.seated(token);
     if (p.inRound) throw new GameError('Wait for this round to finish.');
-    if (p.wallet.bankroll >= this.rules.minBet) throw new GameError('You can play for a buyback once your bankroll drops below the minimum bet.');
-    return this.rules.minBet;
+    if (p.wallet.bankroll >= BUYBACK_BELOW)
+      throw new GameError(`You can play for a buyback once your bankroll drops below $${BUYBACK_BELOW}.`);
+    return BUYBACK_BELOW;
   }
 
   /** Credits a buyback's winnings, refilling a table stack too. False if they aren't here any more. */

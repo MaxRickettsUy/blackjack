@@ -33,7 +33,7 @@ interface Session {
   hidden: { cells?: number[]; deck?: Card[] };
 }
 
-/** At least the table minimum, at most $1,000. */
+/** At least the floor ($10), at most $1,000. */
 const prize = (value: number, floor: number) => Math.min(BUYBACK_MAX, Math.max(floor, value));
 
 function start(game: BuybackGame, floor: number): Session {
@@ -131,12 +131,14 @@ export class Buybacks {
   private readonly sessions = new Map<string, Session>();
 
   /**
-   * The player's game: the one in progress, or a new random one paying at least `floor`. With
-   * `game` (development only, to try each), a new game of that kind replaces any in progress.
+   * The player's game: the one not yet collected (finished or not), or a new random one paying at
+   * least `floor`. A finished game stays until it's collected, so asking again can't reroll a
+   * wheel or chip drop, which arrive already decided. With `game` (development only, to try
+   * each), a new game of that kind replaces any open one.
    */
   begin(token: string, floor: number, game?: BuybackGame): BuybackView {
     let s = this.sessions.get(token);
-    if (game || !s || s.view.done) {
+    if (game || !s) {
       s = start(game ?? pick(GAMES), floor);
       this.sessions.set(token, s);
     }

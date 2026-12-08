@@ -7,7 +7,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
-import { BUYBACK_NAMES } from '../shared/buyback.ts';
+import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
 import { GameError, NO_TIMERS, Room, creditBuyback, isGameError, newCode, type RoomSnapshot } from './room.ts';
 import { type Wallet, Wallets } from './wallets.ts';
@@ -537,7 +537,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'buyback': {
           // Development can pick a game and play it whatever your bankroll; production can't.
           const game = DEV && msg.game && msg.game in BUYBACK_NAMES ? msg.game : undefined;
-          const floor = game ? room.rules.minBet : room.buybackFloor(token);
+          const floor = game ? BUYBACK_BELOW : room.buybackFloor(token);
           send({ t: 'buyback', view: buybacks.begin(token, floor, game) });
           break;
         }

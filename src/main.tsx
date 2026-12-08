@@ -146,7 +146,17 @@ function App() {
         <div class="table-col">
           <Table table={table} me={conn.playerId} skew={conn.skew} send={conn.send} reactions={conn.reactions} />
           {me ? (
-            <Dock table={table} me={me} send={conn.send} skew={conn.skew} />
+            <Dock
+              table={table}
+              me={me}
+              send={conn.send}
+              skew={conn.skew}
+              onLeave={() => {
+                setSheet(false);
+                conn.leave();
+                setCode(null);
+              }}
+            />
           ) : (
             <section class="dock">
               <p class="dock-note">

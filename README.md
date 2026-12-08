@@ -26,7 +26,7 @@ To play with friends on other networks, deploy it to any host that runs a long-l
 - Blackjack pays 3 to 2, insurance pays 2 to 1
 - Double on any two cards, including after a split. Split up to four hands. Split aces get one card each
 - Late surrender on your first two cards
-- Bets run from $10 to $5,000. Everyone starts with $1,000; once you drop below the minimum you play a buyback mini game for more
+- Bets run from $10 to $5,000. Everyone starts with $1,000; once your bankroll drops below $10 you play a buyback mini game for more
 
 A round deals once every connected player has pressed **Deal me in**, or 20 seconds after the first one does. Anyone who hasn't bet by then sits that round out. You get 30 seconds per decision before you automatically stand.
 
@@ -38,7 +38,7 @@ The landing page lists public tables with people at them: who's there, how many 
 
 ## Buybacks
 
-When your bankroll can't cover the table minimum, you play a mini game for between the table minimum and $1,000: a prize wheel, a chip drop, a scratch card (click three of nine panels, keep the best) or high–low (each right guess climbs a prize ladder; cash out any time). The game is picked at random. The server decides or holds every result, a started game can't be rerolled by leaving it, and one left for 15 minutes pays what it had secured. Older saves' rebuys still count as $1,000 put in.
+When your whole bankroll drops below $10, the lowest minimum of any table, you play a mini game for between $10 and $1,000: a prize wheel, a chip drop, a scratch card (click three of nine panels, keep the best) or high–low (each right guess climbs a prize ladder; cash out any time). The game is picked at random. The server decides or holds every result, a started game can't be rerolled by leaving it, and one left for 15 minutes pays what it had secured. Being short of a pricier table's minimum (say $300 at a $420 table) doesn't open a buyback: the controls send you to find a cheaper table instead. Older saves' rebuys still count as $1,000 put in.
 
 ## Table stacks
 

@@ -388,34 +388,16 @@ input {
   font-variation-settings: 'opsz' 24;
 }
 
-.sound-btn {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 8px;
-  border: 1px solid rgb(201 164 92 / 0.3);
-  background: rgb(255 255 255 / 0.03);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.sound-btn.muted {
-  color: var(--faint);
-}
-
 /* Leave table, in the top bar: an exit icon on a phone (matching the sound and menu buttons), a
    labelled button on desktop. It sits at the right, after the bankroll when that shows. */
-.leave-btn,
-.profile-btn {
+.leave-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   height: 36px;
   min-width: 36px;
-  margin-left: 0;
+  margin-left: auto;
   padding: 0;
   border-radius: 8px;
   border: 1px solid rgb(201 164 92 / 0.3);
@@ -426,12 +408,8 @@ input {
   cursor: pointer;
 }
 
-/* The profile button starts the right-hand group (after the bankroll when that shows). */
-.profile-btn {
-  margin-left: auto;
-}
-
-.topbar-bank ~ .profile-btn {
+/* Leave starts the right-hand group, unless the bankroll does (on phones). */
+.topbar-bank ~ .leave-btn {
   margin-left: 0;
 }
 
@@ -440,11 +418,9 @@ input {
 }
 
 @media (min-width: 961px) {
-  .topbar-bank ~ .profile-btn,
-  .profile-btn {
-    margin-left: auto;
-  }
+  .topbar-bank ~ .leave-btn,
   .leave-btn {
+    margin-left: auto;
     padding: 0 14px;
   }
   .leave-label {
@@ -1766,7 +1742,8 @@ input {
   right: 0;
   bottom: 0;
   z-index: 30;
-  max-height: 86dvh;
+  /* A fixed height, so the sheet doesn't jump as you switch tabs; longer tabs scroll inside. */
+  height: 86dvh;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -1822,6 +1799,7 @@ input {
   .sidebar {
     position: static;
     z-index: auto;
+    height: auto;
     max-height: none;
     min-height: 0;
     gap: 26px;
@@ -1869,6 +1847,23 @@ input {
 }
 
 /* Tabs across the top of the menu panel. */
+/* The menu's Profile tab: the profile page's content, sized for the panel. */
+.sidebar .profile-name {
+  font-size: 26px;
+}
+
+.sidebar .profile-bank {
+  font-size: 20px;
+}
+
+.sidebar .collection-grid {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+
+.settings-gap {
+  margin-top: 18px;
+}
+
 .menu-tabs {
   display: flex;
   gap: 4px;
@@ -2112,6 +2107,47 @@ input {
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--brass-hi);
+}
+
+/* Table stack: All, or part of your bankroll. */
+.stack-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.stack-choices {
+  display: flex;
+  gap: 4px;
+}
+
+.stack-choice {
+  flex: 1;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgb(201 164 92 / 0.3);
+  background: rgb(0 0 0 / 0.2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stack-choice.on {
+  background: rgb(201 164 92 / 0.22);
+  border-color: var(--brass-hi);
+  color: var(--text);
+}
+
+.stack-choice:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.topbar-bank-total {
+  font-size: 12px;
+  color: var(--faint);
 }
 
 .listed {
@@ -2741,12 +2777,14 @@ input {
   .leader-row {
     padding: 3px 8px;
   }
-  .log-panel {
-    flex: none;
-    min-height: 0;
+  /* The sheet is a fixed height: sections keep their size, and the log takes whatever room is
+     left (at least 132px), scrolling inside it. */
+  .sidebar > * {
+    flex-shrink: 0;
   }
-  .log-panel .log {
-    max-height: 132px;
+  .log-panel {
+    flex: 1 1 0;
+    min-height: 132px;
   }
   .log {
     gap: 5px;

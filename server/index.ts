@@ -20,6 +20,7 @@ const DEV = process.env.NODE_ENV !== 'production';
 const DATA_DIR = process.env.DATA_DIR ?? process.env.RAILWAY_VOLUME_MOUNT_PATH ?? path.join(root, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
+const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 
 // ─── Rooms and persistence ───────────────────────────────────────────────
 
@@ -123,6 +124,11 @@ function load() {
     console.error('Could not read saved tables, starting fresh:', e);
   }
 }
+
+// Every half minute, free the seats of people who've been away five minutes.
+setInterval(() => {
+  for (const room of rooms.values()) room.freeAwaySeats(AWAY_SEAT_MS);
+}, 30_000).unref();
 
 setInterval(() => {
   for (const [code, room] of rooms) {
@@ -474,6 +480,12 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           break;
         case 'visibility':
           room.setPublic(token, Boolean(msg.public));
+          break;
+        case 'stack':
+          room.setStack(token, msg.limit === null ? null : Number(msg.limit));
+          break;
+        case 'reload':
+          room.reload(token);
           break;
         case 'react': {
           // A few a second at most; extra taps are dropped rather than refused.

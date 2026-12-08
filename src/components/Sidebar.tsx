@@ -3,7 +3,9 @@ import type { ClientMessage, Leaderboard, LeaderRow, PlayerView, TableView } fro
 import { money } from '../format.ts';
 import { useShowTotals } from '../settings.ts';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
+import { useMuted } from '../sound.ts';
 import { NameIcon } from './Emoji.tsx';
+import { ProfileTab } from './Profile.tsx';
 import { NpcTag } from './Table.tsx';
 
 /**
@@ -105,7 +107,7 @@ function Sparkline({ values, start }: { values: number[]; start: number }) {
 function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; mine: boolean; starting: number }) {
   // Profit counts rebuys as money put in.
   const invested = starting * (1 + p.stats.rebuys);
-  const profit = p.bankroll - invested;
+  const profit = p.bank - invested;
   const winRate = p.stats.hands ? Math.round((p.stats.won / p.stats.hands) * 100) : null;
   return (
     <li class={`player-row${mine ? ' mine' : ''}${p.connected ? '' : ' away'}`}>
@@ -118,7 +120,7 @@ function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; m
             {p.npc && <NpcTag />}
             {!p.connected && <span class="pr-away"> away</span>}
           </span>
-          <span class="pr-bank">{money(p.bankroll)}</span>
+          <span class="pr-bank">{money(p.bank)}</span>
         </div>
         <div class="pr-bottom">
           <Sparkline values={p.history} start={starting} />
@@ -198,9 +200,20 @@ function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null;
 /** The menu's Settings tab: per-device preferences. */
 function SettingsTab() {
   const [showTotals, setShowTotals] = useShowTotals();
+  const [muted, toggleMute] = useMuted();
   return (
     <section class="panel">
-      <h2 class="panel-title">Display</h2>
+      <h2 class="panel-title">Sound</h2>
+      <label class="listed">
+        <span>
+          Card and chip sounds
+          <span class="listed-note">{muted ? 'Off' : 'Dealing, chips and wins'}</span>
+        </span>
+        {/* Turning sound on plays a sample card. */}
+        <input type="checkbox" role="switch" checked={!muted} onChange={toggleMute} />
+      </label>
+
+      <h2 class="panel-title settings-gap">Display</h2>
       <label class="listed">
         <span>
           Show hand totals
@@ -238,10 +251,12 @@ export function Sidebar({
     return () => mq.removeEventListener('change', on);
   }, []);
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'lobby' | 'settings'>('lobby');
+  const [tab, setTab] = useState<'lobby' | 'settings' | 'profile'>('lobby');
   const sheet = useRef<HTMLElement>(null);
   useDragToClose(sheet, open, onClose);
-  const ranked = [...table.players].sort((a, b) => b.bankroll - a.bankroll);
+  // Ranked by whole bankrolls: table stacks are just what each player brought to this table.
+  const mine = table.players.find((p) => p.id === me);
+  const ranked = [...table.players].sort((a, b) => b.bank - a.bank);
   const invite = `${location.origin}/t/${table.code}`;
 
   const copy = async () => {
@@ -276,9 +291,20 @@ export function Sidebar({
         >
           Settings
         </button>
+        <button
+          type="button"
+          role="tab"
+          class={`menu-tab${tab === 'profile' ? ' on' : ''}`}
+          aria-selected={tab === 'profile'}
+          onClick={() => setTab('profile')}
+        >
+          Profile
+        </button>
       </div>
 
-      {tab === 'settings' ? (
+      {tab === 'profile' ? (
+        <ProfileTab />
+      ) : tab === 'settings' ? (
         <SettingsTab />
       ) : (
         <>
@@ -293,6 +319,35 @@ export function Sidebar({
       </div>
 
       {/* Anyone seated can list the table in the lobby or keep it to people with the code. */}
+      {/* Bring only part of your bankroll to this table. */}
+      {mine && (
+        <div class="stack-setting">
+          <span>
+            Table stack
+            <span class="listed-note">
+              {mine.stackLimit === null
+                ? 'Playing with your whole bankroll'
+                : `Playing with ${money(mine.stackLimit)} at a time; reload from your bankroll when it runs out`}
+            </span>
+          </span>
+          <div class="stack-choices" role="radiogroup" aria-label="Table stack">
+            {([null, 100, 250, 500, 1000] as const).map((limit) => (
+              <button
+                key={String(limit)}
+                type="button"
+                role="radio"
+                aria-checked={mine.stackLimit === limit}
+                class={`stack-choice${mine.stackLimit === limit ? ' on' : ''}`}
+                disabled={mine.hands.length > 0 || (limit !== null && limit < table.rules.minBet)}
+                onClick={() => send({ t: 'stack', limit })}
+              >
+                {limit === null ? 'All' : money(limit)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Themed tables stay private, so they have no switch. */}
       {!table.theme && table.players.some((p) => p.id === me) && (
         <label class="listed">

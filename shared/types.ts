@@ -47,7 +47,12 @@ export interface PlayerView {
   id: string;
   name: string;
   seat: number | null;
+  /** What they're playing with at this table: their table stack if they set one, else their bankroll. */
   bankroll: number;
+  /** Their whole bankroll, across every table. */
+  bank: number;
+  /** The buy-in they chose to bring to this table, or null for their whole bankroll. */
+  stackLimit: number | null;
   connected: boolean;
   /** Chips sitting in the betting circle (not yet taken from the bankroll). */
   bet: number;
@@ -197,6 +202,10 @@ export type ClientMessage =
   | { t: 'emoji'; emoji: string | null }
   | { t: 'leaderboard' }
   | { t: 'visibility'; public: boolean }
+  /** Bring only this much to the table (null: the whole bankroll). */
+  | { t: 'stack'; limit: number | null }
+  /** Refill a spent table stack from the bankroll. */
+  | { t: 'reload' }
   | { t: 'react'; emoji: string }
   | { t: 'bet'; amount: number }
   | { t: 'ready'; ready: boolean }

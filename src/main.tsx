@@ -3,7 +3,7 @@ import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/hanken-grotesk';
 import './styles.css';
 
-import { CircleUser, LogOut, Menu, Volume2, VolumeX } from 'lucide-preact';
+import { LogOut, Menu } from 'lucide-preact';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
@@ -17,7 +17,7 @@ import { Table } from './components/Table.tsx';
 import { money } from './format.ts';
 import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
-import { useMuted, useTableSounds } from './sound.ts';
+import { useTableSounds } from './sound.ts';
 
 const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -76,7 +76,6 @@ function App() {
     new Image().src = tableTheme && isThemeCode(tableTheme) ? themeBack(tableTheme) : '/backs/default.jpg';
   }, [tableTheme]);
 
-  const [muted, toggleMute] = useMuted();
   useTableSounds(joined ? conn.table : null, conn.playerId);
 
   if (!joined) {
@@ -106,26 +105,15 @@ function App() {
     >
       <header class="topbar">
         <span class="wordmark small">BLKJK</span>
-        <button
-          class={`sound-btn${muted ? ' muted' : ''}`}
-          onClick={toggleMute}
-          aria-pressed={!muted}
-          aria-label={muted ? 'Turn card sounds on' : 'Turn card sounds off'}
-          title={muted ? 'Sound off' : 'Sound on'}
-        >
-          {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-        </button>
         {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
         {me && (
           <span class="topbar-bank">
-            <span class="topbar-label">Bankroll</span>
+            {/* With a table stack set, the top bar shows the stack and, smaller, the whole bankroll. */}
+            <span class="topbar-label">{me.stackLimit !== null ? 'Stack' : 'Bankroll'}</span>
             <span class="topbar-value">{money(me.bankroll)}</span>
+            {me.stackLimit !== null && <span class="topbar-bank-total">of {money(me.bank)}</span>}
           </span>
         )}
-        {/* Your profile and card back collection. */}
-        <a class="profile-btn" href="/profile" aria-label="Your profile" title="Your profile">
-          <CircleUser size={20} aria-hidden="true" />
-        </a>
         {/* Leave the table: a labelled button on desktop, an exit icon on a phone. */}
         <button
           class="leave-btn"

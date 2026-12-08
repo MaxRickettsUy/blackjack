@@ -36,9 +36,13 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 
 The landing page lists public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
 
+## Table stacks
+
+To practise with less than your whole bankroll, pick a table stack in the menu's Table tab: All (the default), $100, $250, $500 or $1,000. Your bets, doubles, splits and insurance are capped by the stack; wins and losses still come out of your bankroll, and the stack moves with them. When the stack can't cover the minimum, reload it from your bankroll. The top bar shows the stack and your whole bankroll; the Bankrolls panel, leaderboard and profile always use whole bankrolls.
+
 ## Secret tables and your collection
 
-Six themed private tables exist only for people who know their codes, each with its own card back, felt and printing (see `shared/themes.ts`). The first time you sit down at one, its card back is added to your collection with a reward pop-up. Your profile, from the top bar or the lobby, shows your bankroll, stats and the card backs you've collected; ones you haven't found stay hidden as "Secret table".
+Six themed private tables exist only for people who know their codes, each with its own card back, felt and printing (see `shared/themes.ts`). The first time you sit down at one, its card back is added to your collection with a reward pop-up. Your profile, in the menu's Profile tab or on its own page from the lobby, shows your bankroll, stats and the card backs you've collected; ones you haven't found stay hidden as "Secret table".
 
 ## Leaderboard
 
@@ -56,7 +60,7 @@ House regulars drift in and out of tables between rounds, in random numbers that
 
 Your browser keeps a random token in localStorage, and the server uses it to recognise you. Your bankroll, bet history and stats belong to that token, not to a table, so the same money follows you to any table you sit at. Close the tab or lose your connection and you'll come back to the same seat and bankroll; open the app again and it takes you back to the last table you were at.
 
-The server saves every wallet and who sits at which table to `rooms.json` in `$DATA_DIR`, the Railway volume when one is attached, or `data/` otherwise, so a restart doesn't wipe anyone out. If the server restarts mid-hand, the money on the table goes back to each player. Tables with nobody connected are forgotten after six hours, and wallets nobody has used in 90 days are forgotten too.
+The server saves every wallet and who sits at which table to `rooms.json` in `$DATA_DIR`, the Railway volume when one is attached, or `data/` otherwise, so a restart doesn't wipe anyone out. If the server restarts mid-hand, the money on the table goes back to each player. Someone who has been disconnected for five minutes loses their seat (not mid-hand) so it can go to someone else or an NPC; their bankroll is kept and coming back seats them again. Tables with nobody connected are forgotten after six hours, and wallets nobody has used in 90 days are forgotten too.
 
 The server caps itself so a script can't run it out of memory: at most 500 tables (an empty table quiet for 15 minutes makes way for a new one), 10,000 wallets (the longest-unused wallet not at a table makes way), 30 remembered players per table, and only the game's own pages may connect. Each address can open 5 tables a minute and 20 an hour, make 30 join attempts a minute and hold 20 connections, and each connection gets 10 joins a minute and 20 messages a second. None of this is felt in normal play.
 

@@ -180,7 +180,17 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
 
   let body: preact.ComponentChildren;
 
-  if (broke) {
+  if (broke && me.stackLimit !== null && me.bank >= rules.minBet) {
+    // Your table stack is spent, but your bankroll can refill it.
+    body = (
+      <div class="dock-row">
+        <p class="dock-note">Your table stack is below the {money(rules.minBet)} minimum.</p>
+        <button class="btn primary" onClick={() => send({ t: 'reload' })}>
+          Reload {money(Math.min(me.stackLimit, me.bank))} from your bankroll
+        </button>
+      </div>
+    );
+  } else if (broke) {
     body = (
       <div class="dock-row">
         <p class="dock-note">Your bankroll is below the {money(rules.minBet)} minimum.</p>

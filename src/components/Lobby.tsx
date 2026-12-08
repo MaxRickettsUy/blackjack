@@ -182,6 +182,8 @@ export function Lobby({
             Your profile &amp; card backs →
           </a>
         </div>
+
+        <footer class="lobby-version">Version {__APP_VERSION__}</footer>
       </div>
     </main>
   );

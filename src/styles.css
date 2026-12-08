@@ -2602,6 +2602,13 @@ input {
   gap: 4px 18px;
 }
 
+.lobby-version {
+  margin-top: 18px;
+  color: var(--faint);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
 /* ─── Buyback mini games ──────────────────────────────────────────────── */
 
 .buyback-card {

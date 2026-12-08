@@ -2506,6 +2506,10 @@ input {
   color: var(--muted);
 }
 
+.collection-note {
+  margin: -6px 0 12px;
+}
+
 .collection {
   margin-top: 28px;
   padding-top: 20px;

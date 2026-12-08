@@ -124,6 +124,7 @@ function ProfileDetails({
         <h3 class="collection-title">
           Card backs <span class="collection-count">{found.length} of {THEME_CODES.length} secret tables found</span>
         </h3>
+        {found.length > 0 && <p class="profile-note collection-note">Click a card back you've found to sit down at its table.</p>}
         <ul class="collection-grid">
           <li class="collection-item">
             <BackTile src="/backs/default.jpg" size={tile} />
@@ -138,7 +139,7 @@ function ProfileDetails({
                   <a class="collection-link" href={`/t/${code}`} title={`Play at the ${THEMES[code].name.toLowerCase()}`}>
                     <BackTile src={themeBack(code)} size={tile} />
                     <span class="collection-name">{THEMES[code].name}</span>
-                    <span class="collection-code">{code} · Play →</span>
+                    <span class="collection-code">{code}</span>
                   </a>
                 ) : (
                   <>

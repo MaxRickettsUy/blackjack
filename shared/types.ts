@@ -120,6 +120,8 @@ export interface TableView {
   waiting: { id: string; name: string }[];
   /** Listed in the lobby for anyone to join. */
   public: boolean;
+  /** A themed private table's code (XMAS, MEOW, ...), which dresses its cards; null for others. */
+  theme: string | null;
 }
 
 /** Going again between rounds: last round's bet, half it (to the $5 below), or double it. */

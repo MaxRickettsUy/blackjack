@@ -1104,14 +1104,14 @@ input {
   fill: currentColor;
 }
 
+/* Card backs are artwork (public/backs/): the gold medallion everywhere, unless a themed table
+   sets its own through --back-img. The navy shows only while the image loads. */
 .card-back {
   transform: rotateY(180deg);
   background-color: var(--back);
-  background-image:
-    radial-gradient(circle at 50% 50%, transparent 0 9px, rgb(201 164 92 / 0.5) 9px 10px, transparent 10px),
-    repeating-linear-gradient(45deg, rgb(201 164 92 / 0.32) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(-45deg, rgb(201 164 92 / 0.32) 0 1px, transparent 1px 6px);
-  background-size: 100% 100%, auto, auto;
+  background-image: var(--back-img, url('/backs/default.jpg'));
+  background-size: cover;
+  background-position: center;
   box-shadow:
     inset 0 0 0 calc(var(--u) * 4) var(--ivory),
     inset 0 0 0 calc(var(--u) * 5) var(--brass),

@@ -1,10 +1,12 @@
 import { useState } from 'preact/hooks';
 import type { PublicCard, Rank, Suit } from '../../shared/types.ts';
+import { THEME_CODES, themeBack } from '../../shared/themes.ts';
 import { PlayingCard, SUIT_NAMES } from './Card.tsx';
 
 /**
  * /cards: every card face and the back, drawn by the real PlayingCard component and styles at the
- * sizes the game uses, on the felt, for checking the designs side by side. Not linked from the app.
+ * sizes the game uses, on the felt, for checking the designs side by side. Development only
+ * (`pnpm dev`): production builds leave it out, so /cards there is just the landing page.
  */
 
 const SUITS: Suit[] = ['S', 'H', 'D', 'C'];
@@ -62,7 +64,15 @@ export function CardGallery() {
       <section class="cg-row" aria-label="Face down">
         <h2 class="cg-suit">Face down</h2>
         <div class="cg-cards">
-          <Slot card={{ id: 'back', hidden: true }} cw={cw} label="Back" />
+          <Slot card={{ id: 'back', hidden: true }} cw={cw} label="Default" />
+          {/* Each themed table's own back. */}
+          {THEME_CODES.map((code) => ({ key: code, src: themeBack(code), label: code })).map(
+            (b) => (
+              <div key={b.key} class="themed" style={{ '--back-img': `url(${b.src})` }}>
+                <Slot card={{ id: `back-${b.key}`, hidden: true }} cw={cw} label={b.label} />
+              </div>
+            ),
+          )}
         </div>
       </section>
     </main>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClientMessage, Leaderboard, LeaderRow, PlayerView, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { useShowTotals } from '../settings.ts';
+import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { NameIcon } from './Emoji.tsx';
 import { NpcTag } from './Table.tsx';
 
@@ -283,7 +284,7 @@ export function Sidebar({
         <>
       <div class="invite">
         <div>
-          <span class="invite-label">Table code</span>
+          <span class="invite-label">{table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
           <span class="invite-code">{table.code}</span>
         </div>
         <button class="btn ghost small" onClick={copy}>
@@ -292,7 +293,8 @@ export function Sidebar({
       </div>
 
       {/* Anyone seated can list the table in the lobby or keep it to people with the code. */}
-      {table.players.some((p) => p.id === me) && (
+      {/* Themed tables stay private, so they have no switch. */}
+      {!table.theme && table.players.some((p) => p.id === me) && (
         <label class="listed">
           <span>
             Listed in the lobby

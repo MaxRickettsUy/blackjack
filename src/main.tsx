@@ -14,6 +14,7 @@ import { Lobby } from './components/Lobby.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { Table } from './components/Table.tsx';
 import { money } from './format.ts';
+import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { useMuted, useTableSounds } from './sound.ts';
 
@@ -67,6 +68,13 @@ function App() {
     document.title = conn.table ? `Table ${conn.table.code}${me ? ` (${money(me.bankroll)})` : ''}` : 'BLKJK';
   }, [conn.table, conn.playerId]);
 
+  // The card back is fetched as you sit down (the default, or a themed table's own), so the
+  // dealer's hole card never shows blank while it loads.
+  const tableTheme = conn.table?.theme;
+  useEffect(() => {
+    new Image().src = tableTheme && isThemeCode(tableTheme) ? themeBack(tableTheme) : '/backs/default.jpg';
+  }, [tableTheme]);
+
   const [muted, toggleMute] = useMuted();
   useTableSounds(joined ? conn.table : null, conn.playerId);
 
@@ -85,10 +93,15 @@ function App() {
   }
 
   const table = conn.table!;
+  const theme = table.theme && isThemeCode(table.theme) ? table.theme : null;
   const me = table.players.find((p) => p.id === conn.playerId);
 
   return (
-    <div class="app">
+    <div
+      class={`app${theme ? ' themed' : ''}`}
+      // A themed table's card back, used by every face-down card (see .themed .card-back).
+      style={theme ? { '--back-img': `url(${themeBack(theme)})` } : undefined}
+    >
       <header class="topbar">
         <span class="wordmark small">BLKJK</span>
         <button
@@ -168,6 +181,7 @@ function App() {
 
 const path = location.pathname.replace(/\/$/, '');
 render(
-  path === '/leaderboard' ? <LeaderboardPage /> : path === '/cards' ? <CardGallery /> : <App />,
+  // The card gallery is a development tool: production builds leave it out entirely.
+  path === '/leaderboard' ? <LeaderboardPage /> : import.meta.env.DEV && path === '/cards' ? <CardGallery /> : <App />,
   document.getElementById('app')!,
 );

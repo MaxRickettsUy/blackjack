@@ -20,6 +20,7 @@ import { rebetAmount } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, PEAK, busyness, newNpc, npcBet, npcPlay, npcTakesInsurance, npcTarget, npcThinkMs, validTimeZone } from './npc.ts';
 import { isIcon } from '../shared/emoji.ts';
+import { type ThemeCode, isThemeCode } from '../shared/themes.ts';
 import type { Wallet, Wallets } from './wallets.ts';
 
 export const RULES: Rules = {
@@ -123,6 +124,8 @@ export class Room {
   round = 0;
   /** Listed in the lobby for anyone to join; new tables are, unless someone switches it off. */
   isPublic = true;
+  /** A themed private table (shared/themes.ts): never listed, dressed in its theme. */
+  readonly theme: ThemeCode | null;
   lastActive = Date.now();
 
   private shoe = new Shoe(RULES.decks);
@@ -144,7 +147,10 @@ export class Room {
     readonly code: string,
     private readonly onChange: (room: Room) => void,
     private readonly wallets: Wallets,
-  ) {}
+  ) {
+    this.theme = isThemeCode(code) ? code : null;
+    if (this.theme) this.isPublic = false;
+  }
 
   // ─── Seating ───────────────────────────────────────────────────────────
 
@@ -327,6 +333,7 @@ export class Room {
   /** Anyone seated can list the table in the lobby or take it off. */
   setPublic(token: string, on: boolean) {
     const p = this.seated(token);
+    if (this.theme) throw new GameError('This table stays private: only people who know the code can find it.');
     if (p.npc || this.isPublic === on) return;
     this.isPublic = on;
     this.addLog(on ? `${p.name} listed the table in the lobby` : `${p.name} made the table private`, 'info');
@@ -1070,6 +1077,7 @@ export class Room {
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
       public: this.isPublic,
+      theme: this.theme,
     };
   }
 
@@ -1128,7 +1136,7 @@ export class Room {
   static restore(s: RoomSnapshot, onChange: (room: Room) => void, wallets: Wallets): Room {
     const room = new Room(s.code, onChange, wallets);
     room.round = s.round;
-    room.isPublic = s.public ?? false;
+    room.isPublic = room.theme ? false : (s.public ?? false);
     for (const q of s.players) {
       // An older save: open the wallet from this table's bankroll. If the same player had money at
       // several tables, keep the largest.

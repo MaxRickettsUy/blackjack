@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
+import { THEME_CODES } from '../shared/themes.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
 import { type Wallet, Wallets } from './wallets.ts';
 
@@ -43,10 +44,14 @@ const PERMANENT = new Set(
     }),
 );
 
+// The themed private tables (shared/themes.ts) are permanent too, so their codes always work and
+// a random new table can never be given one.
+for (const code of THEME_CODES) PERMANENT.add(code);
+
 /** Make sure every permanent table exists, e.g. after a restart or the first time it's listed. */
 function openPermanentTables() {
   for (const code of PERMANENT) if (!rooms.has(code)) rooms.set(code, new Room(code, broadcast, wallets));
-  if (PERMANENT.size) console.log(`Permanent tables: ${[...PERMANENT].join(', ')}`);
+  console.log(`Permanent tables: ${[...PERMANENT].join(', ')}`);
 }
 
 /** What's saved to disk: everyone's wallet, and who sits at which table. */
@@ -182,6 +187,9 @@ if (DEV) {
     '.svg': 'image/svg+xml',
     '.woff2': 'font/woff2',
     '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
     '.ico': 'image/x-icon',
     '.webmanifest': 'application/manifest+json',
     '.mp3': 'audio/mpeg',

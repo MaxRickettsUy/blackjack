@@ -1,3 +1,5 @@
+import type { BuybackGame, BuybackMove, BuybackView } from './buyback.ts';
+
 // Wire protocol shared by the server and the browser. The server is the only
 // source of truth: it sends the whole public table state after every change.
 
@@ -41,6 +43,16 @@ export interface PlayerStats {
   blackjacks: number;
   peak: number;
   rebuys: number;
+  /**
+   * Money received from rebuys and buybacks, which profit counts as money put in. Missing in older
+   * saves, where every rebuy was $1,000 (see moneyIn).
+   */
+  granted?: number;
+}
+
+/** Everything a player has been given to play with: the starting bankroll plus rebuys and buybacks. */
+export function moneyIn(stats: PlayerStats, startingBankroll: number) {
+  return startingBankroll + (stats.granted ?? stats.rebuys * startingBankroll);
 }
 
 export interface PlayerView {
@@ -201,6 +213,11 @@ export type ClientMessage =
     }
   | { t: 'emoji'; emoji: string | null }
   | { t: 'leaderboard' }
+  /** Start (or resume) a buyback mini game, play a move in it, or collect its winnings. */
+  /** `game` (development only) picks which game, and skips the "below the minimum" rule. */
+  | { t: 'buyback'; game?: BuybackGame }
+  | { t: 'buyback-move'; move: BuybackMove }
+  | { t: 'buyback-collect' }
   | { t: 'visibility'; public: boolean }
   /** Bring only this much to the table (null: the whole bankroll). */
   | { t: 'stack'; limit: number | null }
@@ -222,6 +239,8 @@ export type ServerMessage =
   | { t: 'error'; message: string; fatal?: boolean }
   | { t: 'left' }
   | { t: 'leaderboard'; board: Leaderboard }
+  /** Your buyback mini game, as it stands; null once it's collected. */
+  | { t: 'buyback'; view: BuybackView | null }
   /** You found a secret themed table: its card back is now in your collection. */
   | { t: 'unlocked'; theme: string }
   /** Someone at the table reacted; shown for a moment and not kept anywhere. */

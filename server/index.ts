@@ -7,7 +7,9 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
-import { GameError, NO_TIMERS, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
+import { BUYBACK_NAMES } from '../shared/buyback.ts';
+import { Buybacks } from './buyback.ts';
+import { GameError, NO_TIMERS, Room, creditBuyback, isGameError, newCode, type RoomSnapshot } from './room.ts';
 import { type Wallet, Wallets } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,6 +29,7 @@ const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 const rooms = new Map<string, Room>();
 const sockets = new Map<Room, Set<WebSocket>>();
 // A wallet is in use while its owner is remembered at any table; those are never evicted.
+const buybacks = new Buybacks();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
 
 /**
@@ -125,9 +128,15 @@ function load() {
   }
 }
 
-// Every half minute, free the seats of people who've been away five minutes.
+// Every half minute, free the seats of people who've been away five minutes, and settle buyback
+// games left untouched for fifteen at whatever they'd secured.
 setInterval(() => {
   for (const room of rooms.values()) room.freeAwaySeats(AWAY_SEAT_MS);
+  for (const [token, amount] of buybacks.abandoned()) {
+    const at = [...rooms.values()].find((r) => r.players.has(token));
+    if (!at?.grantBuyback(token, amount, 'unfinished')) creditBuyback(wallets.get(token), amount);
+    scheduleSave();
+  }
 }, 30_000).unref();
 
 setInterval(() => {
@@ -211,8 +220,9 @@ function handOff(req: http.IncomingMessage, res: http.ServerResponse) {
  *   a header (never the URL) so the server can mark where you stand.
  * - GET /api/tables: public tables with people at them, for the lobby, busiest first.
  * - GET /api/profile: your own profile and card back collection, by the token header.
- * And in development only, POST /api/dev/reset?what=collection|everything, to start your
- * collection (or bankroll and stats too) over while testing; production answers 404.
+ * And in development only, POST /api/dev/reset?what=collection|everything|broke, to start your
+ * collection (or bankroll and stats too) over, or go broke to try the buyback games, while
+ * testing; production answers 404.
  */
 function api(req: http.IncomingMessage, res: http.ServerResponse) {
   const reply = (status: number, body: unknown) => {
@@ -224,8 +234,8 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
   const header = req.headers['x-player-token'];
   const token = typeof header === 'string' && header.length >= 16 && header.length <= 64 ? header : null;
   if (DEV && req.method === 'POST' && path === '/api/dev/reset') {
-    const everything = url.searchParams.get('what') === 'everything';
-    if (!token || !wallets.reset(token, everything)) return reply(404, { error: 'No profile to reset.' });
+    const what = url.searchParams.get('what');
+    if (!token || !wallets.reset(token, what === 'everything', what === 'broke')) return reply(404, { error: 'No profile to reset.' });
     // Anyone at a table with this player sees the new bankroll straight away.
     for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
     scheduleSave();
@@ -523,9 +533,27 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'rebet':
           room.setRebet(token, Boolean(msg.on), msg.size === 'half' || msg.size === 'double' ? msg.size : 'same');
           break;
-        case 'rebuy':
-          room.rebuy(token);
+        // Buyback mini games replace the free $1,000 rebuy (server/buyback.ts).
+        case 'buyback': {
+          // Development can pick a game and play it whatever your bankroll; production can't.
+          const game = DEV && msg.game && msg.game in BUYBACK_NAMES ? msg.game : undefined;
+          const floor = game ? room.rules.minBet : room.buybackFloor(token);
+          send({ t: 'buyback', view: buybacks.begin(token, floor, game) });
           break;
+        }
+        case 'buyback-move': {
+          const view = buybacks.move(token, msg.move);
+          if (view) send({ t: 'buyback', view });
+          break;
+        }
+        case 'buyback-collect': {
+          const game = buybacks.current(token)?.game;
+          const amount = buybacks.collect(token);
+          if (game && amount !== null) room.grantBuyback(token, amount, BUYBACK_NAMES[game]);
+          send({ t: 'buyback', view: null });
+          scheduleSave();
+          break;
+        }
         case 'emoji':
           room.setEmoji(token, msg.emoji);
           break;

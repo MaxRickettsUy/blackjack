@@ -1,4 +1,4 @@
-import type { Leaderboard, LeaderRow, PlayerStats, Profile } from '../shared/types.ts';
+import { type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { GameError, RULES } from './room.ts';
 
 /**
@@ -92,11 +92,18 @@ export class Wallets {
 
   /**
    * Development only (see /api/dev/reset): forget the card backs you've collected, or with
-   * `everything`, also start your bankroll, history and stats over. False if there's no wallet.
+   * `everything`, also start your bankroll, history and stats over, or with `broke`, drop your
+   * bankroll to $5. False if there's no wallet.
    */
-  reset(token: string, everything: boolean) {
+  reset(token: string, everything: boolean, broke = false) {
     const w = this.map.get(token);
     if (!w) return false;
+    if (broke) {
+      // Down to $5, under any table minimum, to try the buyback games.
+      w.bankroll = 5;
+      w.history.push(5);
+      return true;
+    }
     w.backs = [];
     if (everything) {
       w.bankroll = RULES.startingBankroll;
@@ -114,7 +121,7 @@ export class Wallets {
       name: w.name ?? null,
       emoji: w.emoji ?? null,
       bankroll: w.bankroll,
-      profit: w.bankroll - RULES.startingBankroll * (1 + w.stats.rebuys),
+      profit: w.bankroll - moneyIn(w.stats, RULES.startingBankroll),
       stats: w.stats,
       backs: w.backs ?? [],
     };
@@ -122,7 +129,7 @@ export class Wallets {
 
   /** The all-time top `size` players by profit (rebuys count as money put in), and where `token` stands. */
   leaderboard(token: string | null, size = LEADERBOARD_SIZE): Leaderboard {
-    const profit = (w: Wallet) => w.bankroll - RULES.startingBankroll * (1 + w.stats.rebuys);
+    const profit = (w: Wallet) => w.bankroll - moneyIn(w.stats, RULES.startingBankroll);
     const ranked = [...this.map.values()]
       .filter((w) => w.name && w.stats.hands >= MIN_HANDS)
       .sort((a, b) => profit(b) - profit(a) || b.stats.hands - a.stats.hands);

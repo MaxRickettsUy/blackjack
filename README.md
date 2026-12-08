@@ -26,7 +26,7 @@ To play with friends on other networks, deploy it to any host that runs a long-l
 - Blackjack pays 3 to 2, insurance pays 2 to 1
 - Double on any two cards, including after a split. Split up to four hands. Split aces get one card each
 - Late surrender on your first two cards
-- Bets run from $10 to $5,000. Everyone starts with $1,000 and can rebuy once they drop below the minimum
+- Bets run from $10 to $5,000. Everyone starts with $1,000; once you drop below the minimum you play a buyback mini game for more
 
 A round deals once every connected player has pressed **Deal me in**, or 20 seconds after the first one does. Anyone who hasn't bet by then sits that round out. You get 30 seconds per decision before you automatically stand.
 
@@ -35,6 +35,10 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 ## Open tables
 
 The landing page lists public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+
+## Buybacks
+
+When your bankroll can't cover the table minimum, you play a mini game for between the table minimum and $1,000: a prize wheel, a chip drop, a scratch card (click three of nine panels, keep the best) or high–low (each right guess climbs a prize ladder; cash out any time). The game is picked at random. The server decides or holds every result, a started game can't be rerolled by leaving it, and one left for 15 minutes pays what it had secured. Older saves' rebuys still count as $1,000 put in.
 
 ## Table stacks
 
@@ -46,7 +50,7 @@ Six themed private tables exist only for people who know their codes, each with 
 
 ## Leaderboard
 
-The table menu has an all-time leaderboard across every table: the top 10 by profit, with rebuys counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu.
+The table menu has an all-time leaderboard across every table: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu.
 
 ## Icons and reactions
 

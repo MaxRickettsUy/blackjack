@@ -194,8 +194,8 @@ export function Dock({ table, me, send, skew }: { table: TableView; me: PlayerVi
     body = (
       <div class="dock-row">
         <p class="dock-note">Your bankroll is below the {money(rules.minBet)} minimum.</p>
-        <button class="btn primary" onClick={() => send({ t: 'rebuy' })}>
-          Rebuy for {money(rules.startingBankroll)}
+        <button class="btn primary" onClick={() => send({ t: 'buyback' })}>
+          Play for a buyback · win up to $1,000
         </button>
       </div>
     );

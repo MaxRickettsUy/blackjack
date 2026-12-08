@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ClientMessage, Leaderboard, LeaderRow, PlayerView, TableView } from '../../shared/types.ts';
+import { type ClientMessage, type Leaderboard, type LeaderRow, type PlayerView, type TableView, moneyIn } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
 import { useShowTotals } from '../settings.ts';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { useMuted } from '../sound.ts';
@@ -105,8 +106,8 @@ function Sparkline({ values, start }: { values: number[]; start: number }) {
 }
 
 function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; mine: boolean; starting: number }) {
-  // Profit counts rebuys as money put in.
-  const invested = starting * (1 + p.stats.rebuys);
+  // Profit counts rebuys and buybacks as money put in.
+  const invested = moneyIn(p.stats, starting);
   const profit = p.bank - invested;
   const winRate = p.stats.hands ? Math.round((p.stats.won / p.stats.hands) * 100) : null;
   return (
@@ -130,7 +131,7 @@ function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; m
           {p.stats.hands} {p.stats.hands === 1 ? 'hand' : 'hands'}
           {winRate !== null && <>, {winRate}% won</>}
           {p.stats.blackjacks > 0 && <>, {p.stats.blackjacks} blackjack{p.stats.blackjacks > 1 ? 's' : ''}</>}
-          {p.stats.rebuys > 0 && <>, {p.stats.rebuys} rebuy{p.stats.rebuys > 1 ? 's' : ''}</>}
+          {p.stats.rebuys > 0 && <>, {p.stats.rebuys} buyback{p.stats.rebuys > 1 ? 's' : ''}</>}
         </div>
       </div>
     </li>
@@ -198,7 +199,7 @@ function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null;
 }
 
 /** The menu's Settings tab: per-device preferences. */
-function SettingsTab() {
+function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
   const [showTotals, setShowTotals] = useShowTotals();
   const [muted, toggleMute] = useMuted();
   return (
@@ -223,6 +224,21 @@ function SettingsTab() {
         </span>
         <input type="checkbox" role="switch" checked={showTotals} onChange={(e) => setShowTotals(e.currentTarget.checked)} />
       </label>
+
+      {/* Development only: open any buyback game to try it, whatever your bankroll. */}
+      {import.meta.env.DEV && (
+        <div class="dev-buybacks">
+          <h2 class="panel-title settings-gap">Try a buyback</h2>
+          <div class="profile-dev-actions">
+            {(Object.keys(BUYBACK_NAMES) as BuybackGame[]).map((game) => (
+              <button key={game} type="button" class="btn ghost small" onClick={() => send({ t: 'buyback', game })}>
+                {BUYBACK_NAMES[game]}
+              </button>
+            ))}
+          </div>
+          <p class="listed-note">Development only. Winnings are added to your bankroll as usual.</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -305,7 +321,7 @@ export function Sidebar({
       {tab === 'profile' ? (
         <ProfileTab />
       ) : tab === 'settings' ? (
-        <SettingsTab />
+        <SettingsTab send={send} />
       ) : (
         <>
       <div class="invite">

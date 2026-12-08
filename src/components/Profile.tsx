@@ -82,7 +82,7 @@ function ProfileDetails({
   heading: 'h1' | 'h2';
   tile: number;
 }) {
-  const reset = async (what: 'collection' | 'everything') => {
+  const reset = async (what: 'collection' | 'everything' | 'broke') => {
     if (what === 'everything' && !window.confirm('Reset your bankroll, stats and collection?')) return;
     const res = await fetch(`/api/dev/reset?what=${what}`, { method: 'POST', headers: { 'x-player-token': playerToken() } });
     if (res.ok) setProfile((await res.json()) as Profile);
@@ -115,7 +115,7 @@ function ProfileDetails({
             {profile.stats.hands.toLocaleString()} {profile.stats.hands === 1 ? 'hand' : 'hands'}
             {winRate !== null && <>, {winRate}% won</>}
             {profile.stats.blackjacks > 0 && <>, {profile.stats.blackjacks} blackjack{profile.stats.blackjacks > 1 ? 's' : ''}</>}
-            {profile.stats.rebuys > 0 && <>, {profile.stats.rebuys} rebuy{profile.stats.rebuys > 1 ? 's' : ''}</>}, best {money(profile.stats.peak)}
+            {profile.stats.rebuys > 0 && <>, {profile.stats.rebuys} buyback{profile.stats.rebuys > 1 ? 's' : ''}</>}, best {money(profile.stats.peak)}
           </p>
         </>
       )}
@@ -154,8 +154,14 @@ function ProfileDetails({
             <button type="button" class="btn ghost small" onClick={() => reset('everything')}>
               Reset everything
             </button>
+            <button type="button" class="btn ghost small" onClick={() => reset('broke')}>
+              Go broke
+            </button>
           </div>
-          <p class="profile-note">Collection: forget the secret tables you've found. Everything: also start your bankroll and stats over.</p>
+          <p class="profile-note">
+            Collection: forget the secret tables you've found. Everything: also start your bankroll and stats over. Go broke: drop
+            to $5, to try the buyback games.
+          </p>
         </section>
       )}
     </div>

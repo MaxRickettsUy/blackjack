@@ -532,16 +532,26 @@ export class Room {
     return bet >= this.rules.minBet && bet <= Math.min(this.rules.maxBet, this.funds(p));
   }
 
-  rebuy(token: string) {
+  /**
+   * A buyback can start when your bankroll can't cover this table's minimum and you're not in a
+   * hand. Returns the least it will pay: this table's minimum.
+   */
+  buybackFloor(token: string) {
     const p = this.seated(token);
     if (p.inRound) throw new GameError('Wait for this round to finish.');
-    if (p.wallet.bankroll >= this.rules.minBet) throw new GameError('You can rebuy once your bankroll drops below the minimum bet.');
-    p.wallet.bankroll += RULES.startingBankroll;
-    p.wallet.stats.rebuys++;
-    p.wallet.history.push(p.wallet.bankroll);
-    if (p.stackLimit !== null) p.stack = Math.min(p.stackLimit, p.wallet.bankroll); // and refill the stack
-    this.addLog(`${p.name} rebought for $${RULES.startingBankroll.toLocaleString()}`, 'info');
+    if (p.wallet.bankroll >= this.rules.minBet) throw new GameError('You can play for a buyback once your bankroll drops below the minimum bet.');
+    return this.rules.minBet;
+  }
+
+  /** Credits a buyback's winnings, refilling a table stack too. False if they aren't here any more. */
+  grantBuyback(token: string, amount: number, game: string) {
+    const p = this.players.get(token);
+    if (!p) return false;
+    creditBuyback(p.wallet, amount);
+    if (p.stackLimit !== null) p.stack = Math.min(p.stackLimit, p.wallet.bankroll);
+    this.addLog(`${p.name} won $${fmt(amount)} in the ${game.toLowerCase()} buyback`, 'win');
     this.emit();
+    return true;
   }
 
   private maybeStart() {
@@ -1299,6 +1309,14 @@ export class Room {
     }
     return room;
   }
+}
+
+/** Adds a buyback's winnings to a wallet, counted as money put in for profit. */
+export function creditBuyback(wallet: Wallet, amount: number) {
+  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * RULES.startingBankroll) + amount;
+  wallet.stats.rebuys++;
+  wallet.bankroll += amount;
+  wallet.history.push(wallet.bankroll);
 }
 
 export function isGameError(e: unknown): e is Error {

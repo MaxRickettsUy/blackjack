@@ -10,6 +10,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { Dock } from './components/Dock.tsx';
+import { BuybackModal } from './components/Buyback.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby } from './components/Lobby.tsx';
@@ -171,6 +172,7 @@ function App() {
           {toast}
         </div>
       )}
+      {conn.buyback && <BuybackModal view={conn.buyback} send={conn.send} />}
       {conn.unlocked && (
         <UnlockPopup
           theme={conn.unlocked}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { BuybackView } from '../shared/buyback.ts';
 import type { ClientMessage, Leaderboard, ServerMessage, TableView } from '../shared/types.ts';
 
 // Storage keys keep the app's old name: changing them would make every returning player a
@@ -70,6 +71,8 @@ export interface Connection {
   setEmoji(emoji: string | null): void;
   /** The all-time leaderboard, once asked for. */
   leaderboard: Leaderboard | null;
+  /** Your buyback mini game while one is open. */
+  buyback: BuybackView | null;
   /** A secret table's card back you just collected, until the reward pop-up is dismissed. */
   unlocked: string | null;
   dismissUnlocked(): void;
@@ -84,6 +87,7 @@ export function useConnection(): Connection {
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [leaderboard, setLeaderboard] = useState<Leaderboard | null>(null);
   const [unlocked, setUnlocked] = useState<string | null>(null);
+  const [buyback, setBuyback] = useState<BuybackView | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string } | null>(null);
   const retry = useRef(0);
@@ -141,6 +145,9 @@ export function useConnection(): Connection {
           setTimeout(() => setReactions((list) => list.filter((x) => x !== r)), REACTION_MS);
           break;
         }
+        case 'buyback':
+          setBuyback(msg.view);
+          break;
         case 'unlocked':
           setUnlocked(msg.theme);
           break;
@@ -221,5 +228,5 @@ export function useConnection(): Connection {
 
   const dismissUnlocked = useCallback(() => setUnlocked(null), []);
 
-  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, leaderboard, unlocked, dismissUnlocked };
+  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, leaderboard, unlocked, dismissUnlocked, buyback };
 }

@@ -4,6 +4,7 @@ This plan turns BLKJK into **buddies.casino**: one site and one bankroll, with s
 
 1. **The casino refactor:** make rooms, the protocol, saves and the client able to host more than one game, without changing how blackjack plays.
 2. **Texas Hold'em:** a six-seat no-limit cash game, played with friends and NPCs.
+3. **Collected table looks:** every card back you've found becomes a look for tables you open, at any game. It doesn't depend on the other two, so it can ship first, for blackjack.
 
 Each phase below ends in something that can ship on its own, and blackjack keeps working throughout.
 
@@ -17,7 +18,7 @@ Each of these has a recommendation. Change it before building if you'd rather go
 | Seats | **Six**, so the table fits a phone held upright |
 | Buybacks and poker | Buybacks look at your bankroll **plus chips on poker tables**, so you can't sit $5,000 on a poker table and claim a buyback. Allow **one buyback per hour** to stop friends farming them by passing chips to each other (see "Chip dumping") |
 | Leaderboard | Keep one **overall** leaderboard by profit, and add a **per-game** view with blackjack and poker results |
-| Secret tables | Keep the six secret codes as blackjack tables for now. Themes (felt, rail, card backs) work at any game, so secret poker tables can come later |
+| Secret tables | Keep the six secret codes as blackjack tables. A back you've collected becomes a look for tables you open, at any game, poker included (Part 3). Poker-only secret codes, with new backs, can come later |
 | Branding | The wordmark becomes **buddies.casino**. "BLKJK" becomes the blackjack room's name |
 | Rake | **None.** Play money; the house takes nothing |
 
@@ -160,7 +161,10 @@ Each NPC gets a poker brain built from the existing personalities.
 
 ### 2.8 The table UI
 
-- **Layout:** an oval felt reusing the blackjack felt, rail and themes. Six seats with your seat at the bottom centre, and the five community cards and the pot in the middle. Each player's bet sits in front of their seat, with a dealer button and blind markers.
+- **Layout (decided; built in the `/holdem` development preview):**
+  - **Desktop:** an oval table in the theme's felt, rail and trim. Six seats around it, with yours always at the bottom and the rest clockwise from you. Each seat has its name plate on the rail, hole cards inside it, chip stacks beside them, and its bet toward the pot. The deck, the five community cards and the pot sit in the middle.
+  - **Phone:** blackjack's phone layout. The board and pot at the top, everyone else two to a row in order clockwise from you, and your seat at the bottom.
+  - **The board:** cards land face down and turn over: the flop's three together, then the turn, then the river after a longer pause.
 - **Your hand:** your two hole cards shown large, with what you're holding spelled out ("Pair of jacks"). Other players' cards show as card backs, in your chosen or the table's themed back.
 - **Action bar:** **Fold**, **Check** or **Call $X**, and **Raise**. Raise has a slider and presets (½ pot, ¾ pot, pot, all-in) and confirms the amount.
 - **Pre-actions** (check/fold, call any) come in a later polish pass.
@@ -184,6 +188,43 @@ Each NPC gets a poker brain built from the existing personalities.
 - Secret poker tables with themes, plus new card backs to collect.
 - Dealer voicelines for both games (`docs/dealer-voice-script.md`).
 - A third game; roulette is the cheapest.
+
+## Part 3: Collected table looks
+
+Finding a secret table adds its card back to your collection; this makes the collection something you use. **Every back you've found becomes a look you can put on tables you open**, at blackjack and, once it exists, at poker. It needs neither the refactor nor Hold'em, so it can ship first for blackjack, and the same picker appears when opening a poker table later.
+
+### 3.1 How it plays
+
+1. You find MEOW, and the cat card back joins your collection, as it does today.
+2. When you **open a new table**, a **Table look** row appears: Classic, plus the backs you've collected, as small card-back tiles.
+3. You pick the cat. Your new table gets the cat table's felt, rail, trim, card backs and felt slogan, under its own random code.
+4. Friends you invite play on your cat table without having found MEOW themselves.
+
+Backs you haven't found aren't named; a line like "4 more looks to find at secret tables" hints at them without spoiling anything.
+
+### 3.2 What a look brings, and what it doesn't
+
+| Brings | Doesn't bring |
+|---|---|
+| Felt, rail and trim colours | **Stakes:** a secret table's minimum (WEED's $420, XMAS's $25) stays with that table. Your table uses normal limits, or the blinds you pick at poker |
+| Card backs for everyone at the table | **Secrecy:** your table can be listed in the lobby or kept private, like any other |
+| The felt slogan ("Purrfect hands only"), with the stakes line at poker | **Unlocking:** sitting at a cat-themed table doesn't add the cat back to anyone's collection. Only finding the secret code does, so a friend's table can't hand out free unlocks |
+
+### 3.3 Decisions
+
+| Question | Decision |
+|---|---|
+| Who picks the look? | Whoever opens the table, when they open it. It's fixed for that table's life; there's no host who can change it later, since tables don't have owners |
+| Spoilers | Accepted: people at a themed table see its card back before finding the secret themselves. It shows the secret tables exist and makes people want to find them. (If this ever bothers us, looks could be limited to private tables.) |
+| The lobby | A public table with a look shows a generic **Themed table** tag in the open tables list, not the look's name, so the lobby doesn't name secrets for people who haven't found them |
+
+### 3.4 Building it
+
+- **Already in place:** wallets record collected backs (`backs`); tables carry a `theme` that drives every colour and card back on both games' tables; the Hold'em preview's Theme picker shows looks work on the oval.
+- **Server:** opening a table accepts an optional `theme`, allowed only if the opener's wallet has collected it (every theme in development, for testing). A chosen theme is saved with the table so it survives a restart; today a table's theme comes only from its code. A table's minimum still comes from its code alone, so a look never changes the stakes.
+- **Lobby:** the Table look row of tiles when opening a table, and the generic "Themed table" tag in the open tables list.
+- **Profile:** a line under the collection: "Use any card back you've found as the look of a table you open."
+- **Tests:** opening a table with an uncollected theme is refused; a chosen theme survives a restart; a looked table keeps normal limits; sitting at one unlocks nothing.
 
 ## Risks
 

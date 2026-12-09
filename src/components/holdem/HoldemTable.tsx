@@ -13,8 +13,8 @@ import { COMPACT_BELOW, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
  * Texas Hold'em on an oval table, like a poker room's: players sit all the way around and face
  * each other, the five community cards and the pot are in the middle, and there's no dealer's
  * side. Your seat is always at the bottom, the rest clockwise from you. The felt, rail and brass
- * take the table's theme colours, as at blackjack. On a phone the oval stands upright, with the
- * other players around its edge and your cards below it.
+ * take the table's theme colours, as at blackjack. On a phone it's the blackjack phone layout
+ * instead: the board at the top, everyone else two to a row, and your seat at the bottom.
  */
 
 /** The oval felt on the wide table: a stadium shape, its ends full semicircles. */
@@ -25,16 +25,17 @@ const POT: Pt = [600, 390];
 
 /**
  * Where everything sits for each place around the table, clockwise from yours at the bottom: the
- * name plate (on the rail), the hole cards (inside it), the bet (toward the pot) and the dealer
- * button. Positions are for a full six; fewer players keep their places.
+ * name plate (on the rail), the hole cards (inside it), the player's chips (the bottom middle of
+ * their stacks), the bet (toward the pot) and the dealer button. Positions are for a full six;
+ * fewer players keep their places.
  */
-const PLACES: { plate: Pt; cards: Pt; bet: Pt; button: Pt }[] = [
-  { plate: [600, 668], cards: [600, 552], bet: [462, 560], button: [712, 600] },
-  { plate: [176, 520], cards: [300, 482], bet: [392, 432], button: [292, 576] },
-  { plate: [176, 186], cards: [300, 222], bet: [376, 300], button: [292, 136] },
-  { plate: [600, 50], cards: [600, 160], bet: [470, 170], button: [712, 130] },
-  { plate: [1024, 186], cards: [900, 222], bet: [824, 300], button: [908, 136] },
-  { plate: [1024, 520], cards: [900, 482], bet: [808, 432], button: [908, 576] },
+const PLACES: { plate: Pt; cards: Pt; chips: Pt; bet: Pt; button: Pt }[] = [
+  { plate: [600, 668], cards: [600, 552], chips: [722, 604], bet: [462, 560], button: [508, 622] },
+  { plate: [176, 520], cards: [300, 482], chips: [300, 580], bet: [392, 432], button: [374, 516] },
+  { plate: [176, 186], cards: [300, 222], chips: [300, 166], bet: [376, 300], button: [374, 176] },
+  { plate: [600, 50], cards: [600, 160], chips: [716, 174], bet: [470, 170], button: [520, 112] },
+  { plate: [1024, 186], cards: [900, 222], chips: [900, 166], bet: [824, 300], button: [826, 176] },
+  { plate: [1024, 520], cards: [900, 482], chips: [900, 580], bet: [808, 432], button: [826, 516] },
 ];
 
 /** A player's place around the table: 0 for you, then clockwise by seat. */
@@ -55,7 +56,7 @@ export function HoldemTable(props: HoldemTableProps) {
   const compact = width > 0 && width < COMPACT_BELOW;
   return (
     <div class={`stage-box ${compact ? 'is-compact' : 'is-wide'}`} ref={box}>
-      {width === 0 ? null : compact ? <CompactOval {...props} /> : <WideOval {...props} scale={Math.max(0.2, Math.min(width / W, height / H))} />}
+      {width === 0 ? null : compact ? <CompactHoldem {...props} /> : <WideOval {...props} scale={Math.max(0.2, Math.min(width / W, height / H))} />}
     </div>
   );
 }
@@ -247,6 +248,10 @@ function OvalSeat({ p, place, view, mine, skew, lit }: { p: HoldemPlayerView; pl
         <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} />
         {mine && p.best && view.street !== 'showdown' && <span class="total-pill pk-best">{p.best.name}</span>}
       </div>
+      {/* Their chips at the table, as stacks beside their cards. */}
+      <div class="ov-chips" style={at(pl.chips)}>
+        <BankStacks amount={p.stack} size={18} max={8} kinds={3} label={mine ? `Your chips: ${money(p.stack)}` : `${p.name}'s chips: ${money(p.stack)}`} />
+      </div>
       {p.bet > 0 && (
         <div class="pk-bet" style={at(pl.bet)}>
           <ChipStack amount={p.bet} size={32} max={6} denominations={POKER_DENOMINATIONS} />
@@ -276,99 +281,87 @@ function OvalSeat({ p, place, view, mine, skew, lit }: { p: HoldemPlayerView; pl
   );
 }
 
-/* ─── Phone: the oval stands upright ────────────────────────────────────── */
+/* ─── Phone: the blackjack phone layout ─────────────────────────────────────
+   The oval doesn't fit a phone held upright, so there the table is blackjack's zoomed-in view:
+   the board and pot at the top, everyone else two to a row, and your seat at the bottom. */
 
-/** Where the other players sit around the upright oval, clockwise from yours (place 0, below it). */
-const PHONE_PLACES: { side: 'left' | 'right' | 'top'; top: string }[] = [
-  { side: 'top', top: '0' },
-  { side: 'left', top: '76%' },
-  { side: 'left', top: '24%' },
-  { side: 'top', top: '0' },
-  { side: 'right', top: '24%' },
-  { side: 'right', top: '76%' },
-];
-
-function CompactOval({ view, me, skew }: HoldemTableProps) {
+function CompactHoldem({ view, me, skew }: HoldemTableProps) {
   const mine = view.players.find((p) => p.id === me) ?? null;
-  const others = view.players.filter((p) => p.id !== me);
+  // Everyone else in order clockwise from you, as they sit around the oval on a wider screen.
+  const others = view.players.filter((p) => p.id !== me).sort((a, b) => placeOf(a, view, me) - placeOf(b, view, me));
   const message = feltMessage(view, skew);
   const total = potTotal(view);
   const print = printFor(view);
   return (
-    <div class="ov-compact">
-      <div class="ov-ring">
-        <div class="ov-c-felt">
-          <div class="ov-c-middle">
-            <span id="shoe-mouth" class="ov-c-deck" aria-hidden="true" />
-            <Board view={view} cw={44} gap={4} />
-            <div class="ov-c-line">
-              {message ? (
-                <span class="message-text" role="status">
-                  {message}
-                </span>
-              ) : total > 0 ? (
-                <span class="pk-c-pot">
-                  {/* Before the first bets are gathered in, the pot line counts the blinds and bets out. */}
-                  Pot {money(view.pots[0]?.amount ?? total)}
-                  {view.pots.length > 1 && <span class="pk-c-side"> · Side {money(view.pots.slice(1).reduce((s, p) => s + p.amount, 0))}</span>}
-                </span>
-              ) : (
-                <span class={`c-print${print.mono ? ' mono' : ''}`}>{print.lines[1]}</span>
-              )}
-            </div>
-          </div>
-        </div>
-        {others.map((p) => (
-          <OvalMini key={p.id} p={p} place={placeOf(p, view, me)} view={view} skew={skew} />
-        ))}
+    <div class="compact pk-compact">
+      <div class="pk-c-top">
+        <Board view={view} cw={52} gap={5} />
       </div>
-      {mine && <OvalMe p={mine} view={view} skew={skew} />}
+      <div class="c-message">
+        {message ? (
+          <span class="message-text" role="status">
+            {message}
+          </span>
+        ) : total > 0 ? (
+          <span class="pk-c-pot">
+            {/* Before the first bets are gathered in, the pot line counts the blinds and bets out. */}
+            Pot {money(view.pots[0]?.amount ?? total)}
+            {view.pots.length > 1 && <span class="pk-c-side"> · Side {money(view.pots.slice(1).reduce((s, p) => s + p.amount, 0))}</span>}
+          </span>
+        ) : (
+          <span class={`c-print${print.mono ? ' mono' : ''}`}>{print.lines[1]}</span>
+        )}
+      </div>
+
+      <ul class="c-others" aria-label="Other players">
+        {others.map((p) => (
+          <MiniSeat key={p.id} p={p} view={view} skew={skew} />
+        ))}
+      </ul>
+
+      {mine && <MySeat p={mine} view={view} skew={skew} />}
     </div>
   );
 }
 
-function OvalMini({ p, place, view, skew }: { p: HoldemPlayerView; place: number; view: HoldemView; skew: number }) {
+function MiniSeat({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew: number }) {
   const turn = view.turn?.playerId === p.id;
-  const pl = PHONE_PLACES[place];
   const state = stateLine(p, view);
-  const shown = p.cards.some((c) => !('hidden' in c));
   return (
-    <div
-      class={`ov-mini ${pl.side}${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}${p.connected ? '' : ' away'}`}
-      style={pl.side === 'top' ? undefined : { top: pl.top }}
-    >
-      <div class="ov-mini-plate">
+    <li class={`mini-seat pk-mini${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}${p.connected ? '' : ' away'}`}>
+      <div class="pk-mini-cards">
+        {p.cards.length ? <HoleCards cards={p.cards} cw={p.cards.some((c) => !('hidden' in c)) ? 30 : 24} dx={p.cards.some((c) => !('hidden' in c)) ? 16 : 9} lit={null} /> : <span class="mini-empty pk-mini-empty" />}
+      </div>
+      <div class="mini-text">
         <span class="mini-name">
           <NameIcon emoji={p.emoji} />
           {p.name}
           {p.npc && <NpcTag />}
         </span>
         <span class="mini-bank">{money(p.stack)}</span>
-        <span class={p.won ? 'mini-net up' : 'mini-dim'}>{state}</span>
-        {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
+        <span class="mini-detail">
+          <span class={p.won ? 'mini-net up' : 'mini-dim'}>{state}</span>
+        </span>
       </div>
-      <div class="ov-mini-cards">
-        {p.cards.length > 0 && <HoleCards cards={p.cards} cw={shown ? 30 : 24} dx={shown ? 16 : 9} lit={null} />}
-        {view.button === p.seat && <span class="pk-dealer-btn small ov-mini-btn">D</span>}
-      </div>
-      {p.bet > 0 && <span class="ov-mini-bet">{money(p.bet)}</span>}
-    </div>
+      {view.button === p.seat && <span class="pk-dealer-btn small">D</span>}
+      {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
+    </li>
   );
 }
 
-function OvalMe({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew: number }) {
+function MySeat({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew: number }) {
   const turn = view.turn?.playerId === p.id;
   const lit = winningCards(view);
   const state = stateLine(p, view, true);
   return (
-    <section class={`c-me pk-me ov-me${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`} aria-label="Your seat">
+    <section class={`c-me pk-me${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`} aria-label="Your seat">
       {view.button === p.seat && <span class="pk-dealer-btn pk-me-btn">D</span>}
       <div class="c-bank">
         <BankStacks amount={p.stack} size={20} max={8} kinds={3} label={`Your chips: ${money(p.stack)}`} />
       </div>
-      <div class="pk-me-cards ov-me-cards">
+      <div class="pk-me-cards">
         {p.cards.length ? (
-          <HoleCards cards={p.cards} cw={70} dx={46} lit={lit} />
+          <HoleCards cards={p.cards} cw={76} dx={50} lit={lit} />
         ) : (
           <span class="c-hands-empty">{view.street === 'waiting' ? 'Your cards land here' : 'Folded'}</span>
         )}
@@ -378,7 +371,12 @@ function OvalMe({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew
         <div class="c-ring" role="img" aria-label={p.bet ? `Your bet: ${money(p.bet)}` : 'No bet'}>
           <ChipStack amount={p.bet} size={28} max={4} denominations={POKER_DENOMINATIONS} />
         </div>
-        {state && <span class="c-me-state">{state}</span>}
+        {(state || p.bet > 0) && (
+          <span class="c-me-state">
+            {state}
+            {p.bet > 0 && !p.last?.amount && <span class="c-me-wager"> · {money(p.bet)}</span>}
+          </span>
+        )}
       </div>
       {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
     </section>

@@ -210,6 +210,9 @@ export function sampleTable(scenario: Scenario, count: number, theme: string | n
         }
       : null,
     deadline: plan.turn ? Date.now() + 20_000 : plan.street === 'waiting' ? Date.now() + 5_000 : null,
+    log: [],
+    now: Date.now(),
+    waiting: [],
     players,
     hand: 42,
   };

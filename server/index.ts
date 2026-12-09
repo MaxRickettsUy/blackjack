@@ -4,13 +4,14 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
-import type { ClientMessage, ServerMessage } from '../shared/types.ts';
+import { type ClientMessage, type ServerMessage, isGameKind } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
-import { GameError, NO_TIMERS, Room, creditBuyback, isGameError, newCode, type RoomSnapshot } from './room.ts';
-import { type Wallet, Wallets } from './wallets.ts';
+import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable } from './games.ts';
+import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
+import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3100);
@@ -26,53 +27,72 @@ const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 
 // ─── Rooms and persistence ───────────────────────────────────────────────
 
-const rooms = new Map<string, Room>();
-const sockets = new Map<Room, Set<WebSocket>>();
+const rooms = new Map<string, AnyTable>();
+const sockets = new Map<AnyTable, Set<WebSocket>>();
+
+/** The table as a blackjack table, for blackjack's own moves; anything else refuses them. */
+function blackjack(room: AnyTable): Room {
+  if (room.game !== 'blackjack') throw new GameError("That isn't a move at this table.");
+  return room;
+}
 // A wallet is in use while its owner is remembered at any table; those are never evicted.
 const buybacks = new Buybacks();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
 
 /**
- * Tables that always exist and are never cleaned up, from PERMANENT_TABLES (comma-separated,
- * four letters each, e.g. "HOME,MAXX"). Handy for a standing table friends can bookmark.
+ * Tables that always exist and are never cleaned up, from PERMANENT_TABLES: comma-separated
+ * four-letter codes, each optionally followed by its game, e.g. "HOME,POKR:holdem" (blackjack when
+ * left out). Handy for a standing table friends can bookmark.
  */
-const PERMANENT = new Set(
-  (process.env.PERMANENT_TABLES ?? '')
-    .split(',')
-    .map((c) => c.trim().toUpperCase())
-    .filter((c) => {
-      if (!c) return false;
-      if (/^[A-Z]{4}$/.test(c)) return true;
-      console.warn(`Ignoring permanent table "${c}": codes are exactly four letters`);
-      return false;
-    }),
-);
+const permanent = parsePermanent(process.env.PERMANENT_TABLES ?? '');
+for (const w of permanent.warnings) console.warn(w);
+const PERMANENT = permanent.tables;
 
-// The themed private tables (shared/themes.ts) are permanent too, so their codes always work and
-// a random new table can never be given one.
-for (const code of THEME_CODES) PERMANENT.add(code);
+// The themed private tables (shared/themes.ts) are permanent blackjack tables too, so their codes
+// always work and a random new table can never be given one.
+for (const code of THEME_CODES) {
+  if (PERMANENT.has(code) && PERMANENT.get(code) !== 'blackjack') console.warn(`Ignoring PERMANENT_TABLES for ${code}: it's a secret blackjack table`);
+  PERMANENT.set(code, 'blackjack');
+}
 
-/** Make sure every permanent table exists, e.g. after a restart or the first time it's listed. */
+/**
+ * Make sure every permanent table exists, e.g. after a restart or the first time it's listed. A
+ * saved table that plays a different game from the one now asked for is closed and opened again
+ * as the new game.
+ */
 function openPermanentTables() {
-  for (const code of PERMANENT) if (!rooms.has(code)) rooms.set(code, new Room(code, broadcast, wallets));
-  console.log(`Permanent tables: ${[...PERMANENT].join(', ')}`);
+  for (const [code, game] of PERMANENT) {
+    const existing = rooms.get(code);
+    if (existing?.game === game) continue;
+    if (existing) {
+      console.warn(`Permanent table ${code} was ${GAME_NAMES[existing.game].toLowerCase()}; opening it as ${GAME_NAMES[game].toLowerCase()}`);
+      existing.destroy();
+    }
+    rooms.set(code, openTable(game, code, broadcast, wallets));
+  }
+  const list = [...PERMANENT].map(([code, game]) => (game === 'blackjack' ? code : `${code} (${GAME_NAMES[game]})`));
+  console.log(`Permanent tables: ${list.join(', ')}`);
 }
 
-/** What's saved to disk: everyone's wallet, and who sits at which table. */
+/**
+ * What's saved to disk: everyone's wallet, and who sits at which table. Version 3 records each
+ * table's game; version 2 (no game: all blackjack) and version 1 (a bare list of tables holding
+ * their own bankrolls) still load.
+ */
 interface SaveFile {
-  version: 2;
+  version: 2 | 3;
   wallets: Wallet[];
-  rooms: RoomSnapshot[];
+  rooms: TableSnapshot[];
 }
 
-function sendState(room: Room) {
+function sendState(room: AnyTable) {
   const set = sockets.get(room);
   if (!set?.size) return;
   const msg = JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage);
   for (const ws of set) if (ws.readyState === WebSocket.OPEN) ws.send(msg);
 }
 
-function broadcast(room: Room) {
+function broadcast(room: AnyTable) {
   sendState(room);
   // A wallet is shared between tables, so anyone also seated elsewhere shows the new balance there too.
   for (const other of rooms.values()) {
@@ -82,7 +102,7 @@ function broadcast(room: Room) {
 }
 
 /** Money a token has riding on rounds still being played, at any table. */
-const onTables = (token: string) => [...rooms.values()].reduce((sum, r) => sum + r.stakedFor(token), 0);
+const staked = (token: string) => [...rooms.values()].reduce((sum, r) => sum + r.stakedFor(token), 0);
 
 let saveTimer: NodeJS.Timeout | null = null;
 function scheduleSave() {
@@ -93,7 +113,7 @@ let saveFailed = false;
 function save() {
   saveTimer = null;
   try {
-    const data: SaveFile = { version: 2, wallets: wallets.snapshot(onTables), rooms: [...rooms.values()].map((r) => r.snapshot()) };
+    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map((r) => r.snapshot()) };
     mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     writeFileSync(DATA_FILE, JSON.stringify(data));
     if (saveFailed) console.log(`Saving tables to ${DATA_FILE} works again`);
@@ -115,12 +135,20 @@ function load() {
     return;
   }
   try {
-    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as SaveFile | RoomSnapshot[];
+    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as SaveFile | TableSnapshot[];
     // Older saves are a bare list of tables, each holding its own bankrolls; Room.restore turns
     // those into wallets.
     const saved = Array.isArray(data) ? { wallets: [], rooms: data } : data;
     for (const w of saved.wallets) wallets.put(w);
-    for (const s of saved.rooms) rooms.set(s.code, Room.restore(s, broadcast, wallets));
+    for (const s of saved.rooms) {
+      const table = restoreTable(s, broadcast, wallets);
+      if (table) rooms.set(s.code, table);
+      else console.warn(`Left out saved table ${s.code}: its game (${s.game}) isn't open here`);
+    }
+    // Chips a wallet had on a table that didn't come back go back into its bankroll.
+    for (const [token, amount] of reconcileChips(wallets, rooms.values())) {
+      console.log(`Returned $${amount} of chips to ${wallets.get(token).name ?? token.slice(0, 6)}'s bankroll from a table that's gone`);
+    }
     const note = Array.isArray(data) ? ', moving bankrolls from tables into wallets' : ` and ${saved.wallets.length} wallet(s)`;
     console.log(`Restored ${rooms.size} table(s)${note} from ${DATA_FILE}`);
   } catch (e) {
@@ -365,7 +393,7 @@ function sameOrigin(req: http.IncomingMessage) {
 /** Room for one more table: close the longest-quiet empty one if we're at the cap. */
 function makeRoomForTable() {
   if (rooms.size < MAX_ROOMS) return;
-  let quietest: Room | undefined;
+  let quietest: AnyTable | undefined;
   for (const r of rooms.values()) {
     if (
       !PERMANENT.has(r.code) &&
@@ -434,7 +462,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
   let second = 0;
   let messagesThisSecond = 0;
 
-  let room: Room | null = null;
+  let room: AnyTable | null = null;
   let token: string | null = null;
   const send = (m: ServerMessage) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
 
@@ -469,7 +497,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         if (!joinsHere.take('join') || !joinsPerMinute.take(ip))
           return send({ t: 'error', message: 'Too many tries. Wait a minute and try again.', fatal: true });
         detach();
-        let target: Room;
+        let target: AnyTable;
         if (msg.code) {
           const code = String(msg.code).toUpperCase().trim();
           const found = rooms.get(code);
@@ -477,10 +505,14 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
             return send({ t: 'error', message: `There's no table with the code ${code}. Check the code, or open a new table.`, fatal: true });
           target = found;
         } else {
+          // A new table plays the game asked for: blackjack unless told otherwise.
+          const game = msg.game ?? 'blackjack';
+          if (!isGameKind(game)) return send({ t: 'error', message: "That isn't a game this casino plays.", fatal: true });
+          if (!OPEN_GAMES.includes(game)) return send({ t: 'error', message: `${GAME_NAMES[game]} isn't open yet.`, fatal: true });
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
             return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
           makeRoomForTable();
-          target = new Room(newCode((c) => rooms.has(c)), broadcast, wallets);
+          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets);
           rooms.set(target.code, target);
         }
         let player;
@@ -514,25 +546,38 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
 
       if (!room || !token) return send({ t: 'error', message: 'Join a table first.' });
       switch (msg.t) {
+        // ─── Blackjack's moves ───
         case 'bet':
-          room.setBet(token, Number(msg.amount));
+          blackjack(room).setBet(token, Number(msg.amount));
           break;
         case 'ready':
-          room.setReady(token, Boolean(msg.ready));
+          blackjack(room).setReady(token, Boolean(msg.ready));
           break;
         case 'action':
           if (!['hit', 'stand', 'double', 'split', 'surrender'].includes(msg.action)) return;
-          await room.act(token, msg.action);
+          await blackjack(room).act(token, msg.action);
           break;
         case 'insurance':
-          room.insurance(token, Boolean(msg.take));
+          blackjack(room).insurance(token, Boolean(msg.take));
           break;
         case 'deal':
-          room.dealNow(token);
+          blackjack(room).dealNow(token);
           break;
         case 'rebet':
-          room.setRebet(token, Boolean(msg.on), msg.size === 'half' || msg.size === 'double' ? msg.size : 'same');
+          blackjack(room).setRebet(token, Boolean(msg.on), msg.size === 'half' || msg.size === 'double' ? msg.size : 'same');
           break;
+        case 'stack':
+          blackjack(room).setStack(token, msg.limit === null ? null : Number(msg.limit));
+          break;
+        case 'reload':
+          blackjack(room).reload(token);
+          break;
+
+        // ─── Hold'em's moves (no tables yet: docs/casino-plan.md, part 2) ───
+        case 'poker':
+          throw new GameError("That isn't a move at this table.");
+
+        // ─── Every table ───
         // Buyback mini games replace the free $1,000 rebuy (server/buyback.ts).
         case 'buyback': {
           // Development can pick a game and play it whatever your bankroll; production can't.
@@ -562,12 +607,6 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           break;
         case 'visibility':
           room.setPublic(token, Boolean(msg.public));
-          break;
-        case 'stack':
-          room.setStack(token, msg.limit === null ? null : Number(msg.limit));
-          break;
-        case 'reload':
-          room.reload(token);
           break;
         case 'react': {
           // A few a second at most; extra taps are dropped rather than refused.

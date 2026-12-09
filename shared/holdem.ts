@@ -1,4 +1,4 @@
-import type { Card, PublicCard } from './types.ts';
+import type { Card, PublicCard, TableCommon } from './types.ts';
 
 /**
  * Texas Hold'em: what the browser is shown of a table (docs/casino-plan.md, part 2). The server
@@ -9,6 +9,13 @@ import type { Card, PublicCard } from './types.ts';
 export type Street = 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown';
 
 export type PokerActionKind = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'allin';
+
+/** A move at a Hold'em table, as the client sends it. */
+export interface PokerAction {
+  kind: PokerActionKind;
+  /** What a bet or raise goes to. */
+  to?: number;
+}
 
 /** What a player last did this hand, for their name plate ("Raised to $30"). */
 export interface LastAction {
@@ -56,11 +63,8 @@ export interface PokerTurn {
   maxTo: number;
 }
 
-export interface HoldemView {
+export interface HoldemView extends TableCommon {
   game: 'holdem';
-  code: string;
-  theme: string | null;
-  public: boolean;
   street: Street;
   /** Up to five community cards. */
   board: Card[];
@@ -74,7 +78,6 @@ export interface HoldemView {
   smallBlind: number | null;
   bigBlind: number | null;
   turn: PokerTurn | null;
-  deadline: number | null;
   players: HoldemPlayerView[];
   hand: number;
 }

@@ -1,6 +1,6 @@
 import { BUYBACK_BELOW } from '../../shared/buyback.ts';
 import { useEffect, useState } from 'preact/hooks';
-import { type Action, type ClientMessage, type PlayerView, type RebetSize, type TableView, rebetAmount } from '../../shared/types.ts';
+import { type Action, type ClientMessage, type PlayerView, type RebetSize, type BlackjackView, rebetAmount } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { useShowTotals } from '../settings.ts';
 import { useBetSounds } from '../sound.ts';
@@ -54,7 +54,7 @@ export function ActionButtons({
   send,
   only,
 }: {
-  table: TableView;
+  table: BlackjackView;
   me: PlayerView;
   send: (m: ClientMessage) => void;
   only?: Action[];
@@ -105,7 +105,7 @@ export function Dock({
   skew,
   onLeave,
 }: {
-  table: TableView;
+  table: BlackjackView;
   me: PlayerView;
   send: (m: ClientMessage) => void;
   skew: number;

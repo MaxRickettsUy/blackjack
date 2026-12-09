@@ -1,4 +1,5 @@
 import type { BuybackGame, BuybackMove, BuybackView } from './buyback.ts';
+import type { HoldemView, PokerAction } from './holdem.ts';
 
 // Wire protocol shared by the server and the browser. The server is the only
 // source of truth: it sends the whole public table state after every change.
@@ -48,6 +49,17 @@ export interface PlayerStats {
    * saves, where every rebuy was $1,000 (see moneyIn).
    */
   granted?: number;
+}
+
+/** A player's Hold'em record, kept beside their blackjack stats (which stay in PlayerStats). */
+export interface HoldemStats {
+  hands: number;
+  /** Pots won, at showdown or when everyone else folded. */
+  won: number;
+  showdowns: number;
+  biggestPot: number;
+  /** Chips won less chips lost, over every hand. */
+  net: number;
 }
 
 /** Everything a player has been given to play with: the starting bankroll plus rebuys and buybacks. */
@@ -115,8 +127,33 @@ export interface Rules {
   seats: number;
 }
 
-export interface TableView {
+/** The games the casino plays. A table plays one, for its whole life. */
+export type GameKind = 'blackjack' | 'holdem';
+export const GAME_KINDS: readonly GameKind[] = ['blackjack', 'holdem'];
+export const isGameKind = (g: unknown): g is GameKind => GAME_KINDS.includes(g as GameKind);
+
+/** What every table's view has, whatever its game (docs/casino-plan.md, 1.2). */
+export interface TableCommon {
+  game: GameKind;
   code: string;
+  /** Epoch ms when the current countdown ends. */
+  deadline: number | null;
+  log: LogEntry[];
+  /** The server's clock when this view was made, to correct for the client's. */
+  now: number;
+  /** People waiting for an NPC to finish its hand and give up a seat. */
+  waiting: { id: string; name: string }[];
+  /** Listed in the lobby for anyone to join. */
+  public: boolean;
+  /** A themed private table's code (XMAS, MEOW, ...), which dresses its cards; null for others. */
+  theme: string | null;
+}
+
+/** A table as its players see it: blackjack or Hold'em (shared/holdem.ts). */
+export type TableView = BlackjackView | HoldemView;
+
+export interface BlackjackView extends TableCommon {
+  game: 'blackjack';
   phase: Phase;
   round: number;
   players: PlayerView[];
@@ -127,18 +164,8 @@ export interface TableView {
     blackjack: boolean;
   };
   turn: { playerId: string; hand: number; options: ActionOptions } | null;
-  /** Epoch ms when the current countdown ends (deal start, insurance, turn, next round). */
-  deadline: number | null;
   shoe: { remaining: number; total: number; shuffledRound: number };
-  log: LogEntry[];
   rules: Rules;
-  now: number;
-  /** People waiting for an NPC to finish its hand and give up a seat. */
-  waiting: { id: string; name: string }[];
-  /** Listed in the lobby for anyone to join. */
-  public: boolean;
-  /** A themed private table's code (XMAS, MEOW, ...), which dresses its cards; null for others. */
-  theme: string | null;
 }
 
 /** Going again between rounds: last round's bet, half it (to the $5 below), or double it. */
@@ -153,6 +180,7 @@ export function rebetAmount(lastBet: number, size: RebetSize) {
 
 /** A public table as the lobby lists it. */
 export interface TableListing {
+  game: GameKind;
   code: string;
   /** The people seated and connected (NPCs aren't listed). */
   people: { name: string; emoji: string | null }[];
@@ -203,6 +231,8 @@ export interface Leaderboard {
 export type ClientMessage =
   | {
       t: 'join';
+      /** The game to play when opening a new table (blackjack if left out); joining by code ignores it. */
+      game?: GameKind;
       code?: string;
       name: string;
       token: string;
@@ -213,6 +243,8 @@ export type ClientMessage =
     }
   | { t: 'emoji'; emoji: string | null }
   | { t: 'leaderboard' }
+  /** A move at a Hold'em table: fold, check, call, bet, raise or all in. */
+  | { t: 'poker'; action: PokerAction }
   /** Start (or resume) a buyback mini game, play a move in it, or collect its winnings. */
   /** `game` (development only) picks which game, and skips the "below the minimum" rule. */
   | { t: 'buyback'; game?: BuybackGame }

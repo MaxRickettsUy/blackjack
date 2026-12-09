@@ -1,4 +1,4 @@
-import type { PlayerView, TableView } from '../../shared/types.ts';
+import type { PlayerView, BlackjackView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { BankStacks, ChipStack } from './Chip.tsx';
 import { feltPrint } from '../../shared/themes.ts';
@@ -61,7 +61,7 @@ export function CompactTable({ table, me, skew, send, reactions }: TableProps) {
   );
 }
 
-function MiniSeat({ p, table, skew }: { p: PlayerView; table: TableView; skew: number }) {
+function MiniSeat({ p, table, skew }: { p: PlayerView; table: BlackjackView; skew: number }) {
   const [showTotals] = useShowTotals();
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = staked(p);
@@ -124,7 +124,7 @@ function MySeat({
   reactions,
 }: {
   p: PlayerView;
-  table: TableView;
+  table: BlackjackView;
   skew: number;
   send: TableProps['send'];
   reactions: Reaction[];

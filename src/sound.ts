@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { PlayerView, TableView } from '../shared/types.ts';
+import type { PlayerView, BlackjackView } from '../shared/types.ts';
 
 /**
  * Table sounds. Recorded clips in public/sounds play when they've loaded (both from Pixabay, by
@@ -202,7 +202,7 @@ export function playChipsClear() {
 }
 
 /** Chip sounds whenever your bet changes while bets are open, however it was changed. */
-export function useBetSounds(table: TableView, me: PlayerView) {
+export function useBetSounds(table: BlackjackView, me: PlayerView) {
   const prev = useRef<{ bet: number; betting: boolean } | null>(null);
   useEffect(() => {
     const now = { bet: me.bet, betting: table.phase === 'betting' };
@@ -245,7 +245,7 @@ export function useMuted(): [boolean, () => void] {
   return [m, toggle];
 }
 
-function countCards(table: TableView) {
+function countCards(table: BlackjackView) {
   let dealt = table.dealer.cards.length;
   let hidden = 0;
   for (const c of table.dealer.cards) if ('hidden' in c) hidden++;
@@ -266,7 +266,7 @@ export function playPayout(blackjack: boolean) {
 }
 
 /** Plays a sound for each card that lands, the hole card turning over, and your winnings. */
-export function useTableSounds(table: TableView | null, me: string | null) {
+export function useTableSounds(table: BlackjackView | null, me: string | null) {
   const prev = useRef<ReturnType<typeof countCards> | null>(null);
   useEffect(() => {
     if (!table) {

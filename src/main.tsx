@@ -9,7 +9,6 @@ import { LogOut, Menu } from 'lucide-preact';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
-import { Dock } from './components/Dock.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
@@ -17,11 +16,11 @@ import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby } from './components/Lobby.tsx';
 import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
-import { Table } from './components/Table.tsx';
 import { money } from './format.ts';
 import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
-import { useTableSounds } from './sound.ts';
+import { BlackjackBank, BlackjackBankrolls, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
+import { HoldemBank, HoldemPlay } from './games/holdem.tsx';
 
 const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -70,7 +69,9 @@ function App() {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    document.title = conn.table ? `Table ${conn.table.code}${me ? ` (${money(me.bankroll)})` : ''}` : 'BLKJK';
+    // Your chips at this table: blackjack's bankroll (or stack), or your Hold'em stack.
+    const chips = me ? ('bankroll' in me ? me.bankroll : me.stack) : null;
+    document.title = conn.table ? `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}` : 'BLKJK';
   }, [conn.table, conn.playerId]);
 
   // The card back is fetched as you sit down (the default, or a themed table's own), so the
@@ -80,8 +81,6 @@ function App() {
     new Image().src = tableTheme && isThemeCode(tableTheme) ? themeBack(tableTheme) : '/backs/default.jpg';
   }, [tableTheme]);
 
-  useTableSounds(joined ? conn.table : null, conn.playerId);
-
   if (!joined) {
     return (
       <Lobby
@@ -89,16 +88,39 @@ function App() {
         initialName={savedName()}
         busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
         error={conn.error?.message ?? null}
-        onJoin={(name, c) => conn.join(name, c)}
+        onJoin={(name, c, game) => conn.join(name, c, game)}
         emoji={emoji}
         onEmoji={setEmoji}
       />
     );
   }
 
+  // The shell around every table: the top bar, the menu, pop-ups and the connection. The game
+  // supplies its table and dock, the chips in the top bar, and its own sections of the menu.
   const table = conn.table!;
   const theme = table.theme && isThemeCode(table.theme) ? table.theme : null;
-  const me = table.players.find((p) => p.id === conn.playerId);
+  const leave = () => {
+    setSheet(false);
+    conn.leave();
+    setCode(null);
+  };
+  let play: preact.ComponentChildren;
+  let bank: preact.ComponentChildren = null;
+  let menuTop: preact.ComponentChildren = null;
+  let menuBottom: preact.ComponentChildren = null;
+  if (table.game === 'blackjack') {
+    const me = table.players.find((p) => p.id === conn.playerId);
+    play = <BlackjackPlay table={table} conn={conn} onLeave={leave} />;
+    if (me) {
+      bank = <BlackjackBank me={me} />;
+      menuTop = <BlackjackStackSetting table={table} me={me} send={conn.send} />;
+    }
+    menuBottom = <BlackjackBankrolls table={table} me={conn.playerId} />;
+  } else {
+    const me = table.players.find((p) => p.id === conn.playerId);
+    play = <HoldemPlay table={table} conn={conn} />;
+    if (me) bank = <HoldemBank me={me} />;
+  }
 
   return (
     <div
@@ -110,22 +132,11 @@ function App() {
       <header class="topbar">
         <span class="wordmark small">BLKJK</span>
         {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
-        {me && (
-          <span class="topbar-bank">
-            {/* With a table stack set, the top bar shows the stack and, smaller, the whole bankroll. */}
-            <span class="topbar-label">{me.stackLimit !== null ? 'Stack' : 'Bankroll'}</span>
-            <span class="topbar-value">{money(me.bankroll)}</span>
-            {me.stackLimit !== null && <span class="topbar-bank-total">of {money(me.bank)}</span>}
-          </span>
-        )}
+        {bank}
         {/* Leave the table: a labelled button on desktop, an exit icon on a phone. */}
         <button
           class="leave-btn"
-          onClick={() => {
-            setSheet(false);
-            conn.leave();
-            setCode(null);
-          }}
+          onClick={leave}
           aria-label="Leave table"
           title="Leave table"
         >
@@ -144,30 +155,7 @@ function App() {
         </button>
       </header>
       <main class="room">
-        <div class="table-col">
-          <Table table={table} me={conn.playerId} skew={conn.skew} send={conn.send} reactions={conn.reactions} />
-          {me ? (
-            <Dock
-              table={table}
-              me={me}
-              send={conn.send}
-              skew={conn.skew}
-              onLeave={() => {
-                setSheet(false);
-                conn.leave();
-                setCode(null);
-              }}
-            />
-          ) : (
-            <section class="dock">
-              <p class="dock-note">
-                {table.waiting.some((w) => w.id === conn.playerId)
-                  ? "The table's full for this hand. You'll sit down as soon as it ends."
-                  : "You've left your seat."}
-              </p>
-            </section>
-          )}
-        </div>
+        <div class="table-col">{play}</div>
         {sheet && <div class="sheet-backdrop" onClick={() => setSheet(false)} />}
         <Sidebar
           table={table}
@@ -176,6 +164,8 @@ function App() {
           onClose={() => setSheet(false)}
           leaderboard={conn.leaderboard}
           send={conn.send}
+          gameTop={menuTop}
+          gameBottom={menuBottom}
         />
       </main>
       {toast && (

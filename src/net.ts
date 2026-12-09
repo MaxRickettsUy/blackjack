@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { BuybackView } from '../shared/buyback.ts';
-import type { ClientMessage, Leaderboard, ServerMessage, TableView } from '../shared/types.ts';
+import type { ClientMessage, GameKind, Leaderboard, ServerMessage, TableView } from '../shared/types.ts';
 
 // Storage keys keep the app's old name: changing them would make every returning player a
 // stranger to the server, losing their seat and bankroll.
@@ -63,7 +63,8 @@ export interface Connection {
   error: { message: string; at: number } | null;
   /** Server time minus local time, for countdowns. */
   skew: number;
-  join(name: string, code?: string): void;
+  /** Sit down at the table with `code`, or open a new table playing `game` (blackjack if left out). */
+  join(name: string, code?: string, game?: GameKind): void;
   send(msg: ClientMessage): void;
   leave(): void;
   reactions: Reaction[];
@@ -89,7 +90,7 @@ export function useConnection(): Connection {
   const [unlocked, setUnlocked] = useState<string | null>(null);
   const [buyback, setBuyback] = useState<BuybackView | null>(null);
   const ws = useRef<WebSocket | null>(null);
-  const wanted = useRef<{ name: string; code?: string } | null>(null);
+  const wanted = useRef<{ name: string; code?: string; game?: GameKind } | null>(null);
   const retry = useRef(0);
   const retryTimer = useRef<number | undefined>(undefined);
 
@@ -111,7 +112,8 @@ export function useConnection(): Connection {
       } catch {
         /* the server falls back to UTC */
       }
-      sock.send(JSON.stringify({ t: 'join', name: w.name, code: w.code, token: token(), tz, emoji: savedEmoji() } satisfies ClientMessage));
+      // A code joins that table, whatever it plays; without one, a new table plays the game asked for.
+      sock.send(JSON.stringify({ t: 'join', name: w.name, code: w.code, game: w.code ? undefined : w.game, token: token(), tz, emoji: savedEmoji() } satisfies ClientMessage));
     };
     sock.onmessage = (ev) => {
       const msg = JSON.parse(ev.data) as ServerMessage;
@@ -191,9 +193,9 @@ export function useConnection(): Connection {
   }, [open]);
 
   const join = useCallback(
-    (name: string, code?: string) => {
+    (name: string, code?: string, game?: GameKind) => {
       store(NAME_KEY, name);
-      wanted.current = { name, code: code || undefined };
+      wanted.current = { name, code: code || undefined, game };
       retry.current = 0;
       setError(null);
       open();

@@ -348,6 +348,45 @@ input {
   font-weight: 400;
 }
 
+/* The look of a table you open: the classic back, then each one you've found. */
+.look-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: -6px 0 16px;
+}
+
+.look-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.look-tile {
+  padding: 3px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: none;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.12s var(--ease-out);
+}
+
+.look-tile:hover {
+  border-color: rgb(201 164 92 / 0.45);
+}
+
+.look-tile.on {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 2px rgb(230 204 144 / 0.15);
+}
+
+.look-hint {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .lobby-form {
   display: flex;
   flex-direction: column;

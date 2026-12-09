@@ -145,8 +145,13 @@ export interface TableCommon {
   waiting: { id: string; name: string }[];
   /** Listed in the lobby for anyone to join. */
   public: boolean;
-  /** A themed private table's code (XMAS, MEOW, ...), which dresses its cards; null for others. */
+  /**
+   * The look the table is dressed in (a theme code: felt, rail, card backs, printing): a secret
+   * table's own, or one its opener chose from their collection. Null for the classic look.
+   */
   theme: string | null;
+  /** A secret table (its code is the theme's): never listed, and finding it unlocks its card back. */
+  secret: boolean;
 }
 
 /** A table as its players see it: blackjack or Hold'em (shared/holdem.ts). */
@@ -191,8 +196,10 @@ export interface TableListing {
   playing: boolean;
   /** Not listed in production; development lists every table (see /api/tables). */
   private: boolean;
-  /** A themed table's code, if it is one. */
+  /** A secret table's theme code (listed in development only). */
   theme: string | null;
+  /** Dressed in a look its opener chose: shown as "Themed table", never by name, so no secret is spoiled. */
+  themed?: boolean;
   /** A Hold'em table's blinds, as shown ("$1/$2"). */
   stakes?: string;
 }
@@ -244,6 +251,8 @@ export type ClientMessage =
       game?: GameKind;
       /** A new Hold'em table's stakes (shared/holdem.ts STAKES; the lowest if left out). */
       stakes?: string;
+      /** A new table's look: the theme of a card back the opener has collected (docs/casino-plan.md, part 3). */
+      look?: string;
       code?: string;
       name: string;
       token: string;

@@ -62,6 +62,8 @@ To practise with less than your whole bankroll, pick a table stack in the menu's
 
 Six themed private tables exist only for people who know their codes, each with its own card back, felt and printing (see `shared/themes.ts`). The first time you sit down at one, its card back is added to your collection with a reward pop-up. Your profile, in the menu's Profile tab or on its own page from the lobby, shows your bankroll, stats and the card backs you've collected; ones you haven't found stay hidden as "Secret table".
 
+Every card back you've found is also a **table look**: when you open a table of either game, pick one from the **Table look** row in the lobby, and your table wears that secret table's felt, rail, card backs and printing under its own code. A look brings none of the secret table's stakes or secrecy: your table keeps the normal limits, can be listed in the lobby (as a "Themed table", never by name), and sitting at it unlocks nothing, so friends still have to find the secret tables themselves. The server checks that you've collected a look before opening a table in it; development offers every look, for testing.
+
 ## Leaderboard
 
 The table menu has an all-time leaderboard for the game you're playing: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu, overall or for one game: blackjack's profit, or Hold'em's net winnings, each needing 20 hands of that game. Your profile shows your Hold'em record beside your blackjack one.

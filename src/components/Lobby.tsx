@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Card, GameKind, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
+import { THEME_CODES, type ThemeCode, themeBack } from '../../shared/themes.ts';
+import { playerToken } from '../net.ts';
+import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
@@ -45,6 +48,56 @@ function savedStakes(): string {
   } catch {
     return STAKES[0].id;
   }
+}
+
+/**
+ * The card backs you've collected, to dress a table you open (docs/casino-plan.md, part 3).
+ * Development offers every one, for testing; the server checks the same.
+ */
+function useCollectedLooks(): ThemeCode[] {
+  const [backs, setBacks] = useState<ThemeCode[]>([]);
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      setBacks([...THEME_CODES]);
+      return;
+    }
+    void (async () => {
+      try {
+        const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
+        const p = (await res.json()) as { backs?: string[] } | null;
+        setBacks(THEME_CODES.filter((c) => p?.backs?.includes(c)));
+      } catch {
+        /* no looks offered: the classic table */
+      }
+    })();
+  }, []);
+  return backs;
+}
+
+/** Pick the look of the table you're opening: the classic table, or a card back you've found. */
+function LookPicker({ looks, look, onPick }: { looks: ThemeCode[]; look: string | null; onPick: (l: string | null) => void }) {
+  const missing = THEME_CODES.length - looks.length;
+  return (
+    <div class="look-picker">
+      <span class="stakes-label">Table look</span>
+      <div class="look-tiles" role="radiogroup" aria-label="Table look">
+        <button type="button" role="radio" aria-checked={look === null} class={`look-tile${look === null ? ' on' : ''}`} onClick={() => onPick(null)} title="Classic">
+          <BackTile src="/backs/default.jpg" size={34} />
+        </button>
+        {looks.map((c) => (
+          // You've found these, so they can go by name.
+          <button key={c} type="button" role="radio" aria-checked={look === c} class={`look-tile${look === c ? ' on' : ''}`} onClick={() => onPick(c)} title={`${THEMES[c].name} look`}>
+            <BackTile src={themeBack(c)} size={34} />
+          </button>
+        ))}
+      </div>
+      {missing > 0 && (
+        <span class="look-hint">
+          {missing} more {missing === 1 ? 'look' : 'looks'} to find at secret tables
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** Hold'em's stakes, each with the most you can bring (100 big blinds). */
@@ -151,6 +204,7 @@ function OpenTables({
                   {t.private && (
                     <span class="open-private">{t.theme && isThemeCode(t.theme) ? THEMES[t.theme].name : 'private'}</span>
                   )}
+                  {t.themed && <span class="open-private">Themed table</span>}
                   {t.stakes && <span class="open-private">{t.stakes}</span>}
                   {t.npcs > 0 && ` · ${t.npcs} 🤖`}
                   {` · ${t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`}`}
@@ -193,7 +247,7 @@ export function Lobby({
   initialName: string;
   busy: boolean;
   error: string | null;
-  onJoin: (name: string, code?: string, game?: GameKind, stakes?: string) => void;
+  onJoin: (name: string, code?: string, game?: GameKind, stakes?: string, look?: string | null) => void;
   emoji: string | null;
   onEmoji: (e: string | null) => void;
 }) {
@@ -201,6 +255,10 @@ export function Lobby({
   const [joinCode, setJoinCode] = useState('');
   const [game, setGame] = useState<GameKind>(savedGame);
   const [stakes, setStakes] = useState(savedStakes);
+  const looks = useCollectedLooks();
+  // The look of a table you open; a back you no longer have falls back to the classic table.
+  const [chosenLook, setLook] = useState<string | null>(null);
+  const look = chosenLook && looks.includes(chosenLook as ThemeCode) ? chosenLook : null;
   const trimmed = name.trim();
   // The list is for people arriving at the front door; an invite link goes straight to its table.
   const tables = useOpenTables(!code);
@@ -228,7 +286,7 @@ export function Lobby({
     e.preventDefault();
     if (!trimmed) return;
     // A code joins that table, whatever it plays; otherwise a new table of the chosen game.
-    onJoin(trimmed, withCode, withCode ? undefined : game, withCode || game !== 'holdem' ? undefined : stakes);
+    onJoin(trimmed, withCode, withCode ? undefined : game, withCode || game !== 'holdem' ? undefined : stakes, withCode ? null : look);
   };
 
   return (
@@ -251,6 +309,7 @@ export function Lobby({
 
         {!code && <GamePicker game={game} tables={tables} onPick={pick} />}
         {!code && game === 'holdem' && <StakesPicker stakes={stakes} onPick={pickStakes} />}
+        {!code && <LookPicker looks={looks} look={look} onPick={setLook} />}
 
         <form class="lobby-form" onSubmit={(e) => submit(e, code ?? undefined)}>
           <div class="field">

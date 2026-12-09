@@ -191,6 +191,8 @@ Each NPC gets a poker brain built from the existing personalities.
 
 ## Part 3: Collected table looks
 
+*Built as described below (README: "Secret tables and your collection").*
+
 Finding a secret table adds its card back to your collection; this makes the collection something you use. **Every back you've found becomes a look you can put on tables you open**, at blackjack and, once it exists, at poker. It needs neither the refactor nor Hold'em, so it can ship first for blackjack, and the same picker appears when opening a poker table later.
 
 ### 3.1 How it plays

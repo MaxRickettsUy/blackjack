@@ -53,6 +53,7 @@ export interface HoldemPlayer extends Seat {
 export interface HoldemSnapshot {
   game: 'holdem';
   code: string;
+  look?: string | null;
   hand: number;
   public: boolean;
   stakes: Stakes;
@@ -84,10 +85,10 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     private readonly onChange: (room: HoldemRoom) => void,
     wallets: Wallets,
     stakes: Stakes = DEFAULT_STAKES,
-    /** House NPCs come and go (tests turn them off). */
-    options: { npcs?: boolean } = {},
+    /** House NPCs come and go (tests turn them off), and a look from the opener's collection. */
+    options: { npcs?: boolean; look?: string | null } = {},
   ) {
-    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: options.npcs ?? true });
+    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: options.npcs ?? true }, options.look ?? null);
     this.stakes = stakes;
   }
 
@@ -516,7 +517,8 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
       public: this.isPublic,
-      theme: this.theme,
+      theme: this.dressedIn,
+      secret: !!this.theme,
       street: hand ? hand.street : 'waiting',
       board: hand ? hand.board : [],
       pots: hand && !hand.finished ? hand.pots() : [],
@@ -538,6 +540,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     return {
       game: 'holdem',
       code: this.code,
+      look: this.look,
       hand: this.handNumber,
       public: this.isPublic,
       stakes: this.stakes,
@@ -550,7 +553,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   }
 
   static restore(s: HoldemSnapshot, onChange: (room: HoldemRoom) => void, wallets: Wallets): HoldemRoom {
-    const room = new HoldemRoom(s.code, onChange, wallets, s.stakes);
+    const room = new HoldemRoom(s.code, onChange, wallets, s.stakes, { look: s.look ?? null });
     room.handNumber = s.hand;
     room.button = s.button;
     room.isPublic = room.theme ? false : s.public;

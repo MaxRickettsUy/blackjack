@@ -29,13 +29,15 @@ export function openTable(
   wallets: Wallets,
   /** A Hold'em table's stakes, by id (shared/holdem.ts STAKES); the lowest if unknown. */
   stakes?: string,
+  /** A look from the opener's collection (checked by the caller). */
+  look?: string | null,
 ): AnyTable {
   if (!OPEN_GAMES.includes(game)) throw new GameError(`${GAME_NAMES[game]} isn't open yet.`);
   switch (game) {
     case 'blackjack':
-      return new Room(code, onChange, wallets);
+      return new Room(code, onChange, wallets, look ?? null);
     case 'holdem':
-      return new HoldemRoom(code, onChange, wallets, STAKES.find((s) => s.id === stakes) ?? DEFAULT_STAKES);
+      return new HoldemRoom(code, onChange, wallets, STAKES.find((s) => s.id === stakes) ?? DEFAULT_STAKES, { look: look ?? null });
   }
 }
 

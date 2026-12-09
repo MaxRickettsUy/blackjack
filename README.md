@@ -1,6 +1,6 @@
 # BLKJK
 
-Multiplayer blackjack in the browser. One person opens a table and shares the four-letter code or invite link. Up to five friends sit down, and each plays from their own running bankroll.
+Multiplayer card games in the browser, starting with blackjack. One person opens a table and shares the four-letter code or invite link. Up to five friends sit down, and each plays from their own running bankroll. Texas Hold'em is on the way: the plan is in `docs/casino-plan.md`.
 
 ## Run it
 
@@ -8,6 +8,7 @@ Multiplayer blackjack in the browser. One person opens a table and shares the fo
 pnpm install
 pnpm dev          # http://localhost:3100, with hot reload for the client
 pnpm dev:inspect  # the same, but your turns never run out, for inspecting the UI
+pnpm test         # the server's tests: blackjack's rules and money, table codes, and saves
 ```
 
 For production:
@@ -34,7 +35,7 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 
 ## Open tables
 
-The landing page lists public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+The landing page starts with the games: Blackjack, and Texas Hold'em marked "Coming soon" until it opens. Pick one, and the page lists that game's public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
 
 ## Buybacks
 
@@ -71,6 +72,10 @@ The server caps itself so a script can't run it out of memory: at most 500 table
 To serve the game from your own domain, see [docs/custom-domain.md](docs/custom-domain.md): with `CANONICAL_HOST` set (for example `CANONICAL_HOST=buddies.casino`), every other address hands players off to it with their bankroll and settings.
 
 To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works. A code can name its game after a colon (`HOME:blackjack`); left out, it's blackjack. Texas Hold'em tables (`POKR:holdem`) will work once Hold'em opens; until then they're skipped with a warning in the log, as are malformed entries.
+
+## The code, by game
+
+The server's shared table (`server/table.ts`) handles what every game needs: seats, people coming and going, NPCs, the lobby listing, the log and buybacks. Each game builds on it: blackjack is `server/room.ts`. `server/games.ts` is where tables of each game are made and restored, and says which games are open. On the client, `src/main.tsx` is the shell around every table (top bar, menu, pop-ups), and each game supplies its table, dock and menu sections from `src/games/`. A development-only preview of the Hold'em table, with sample hands, is at `/holdem`.
 
 ## Layout
 

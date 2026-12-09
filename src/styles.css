@@ -244,6 +244,91 @@ input {
   max-width: 42ch;
 }
 
+/* The casino floor: a card for each game (docs/casino-plan.md, 1.6). */
+.game-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.12s var(--ease-out);
+}
+
+.game-card:hover:not(:disabled) {
+  border-color: rgb(201 164 92 / 0.55);
+}
+
+.game-card:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.game-card.on {
+  border-color: var(--brass-hi);
+  background: rgb(201 164 92 / 0.1);
+  box-shadow: 0 0 0 3px rgb(230 204 144 / 0.12);
+}
+
+.game-card.soon {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.game-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 20px;
+  font-variation-settings: 'opsz' 24;
+}
+
+.game-soon {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(201 164 92 / 0.18);
+  color: var(--brass-hi);
+}
+
+.game-blurb {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.game-meta {
+  font-size: 12.5px;
+  color: var(--brass-hi);
+}
+
+@media (max-width: 420px) {
+  .game-picker {
+    grid-template-columns: 1fr;
+  }
+}
+
 .lobby-form {
   display: flex;
   flex-direction: column;

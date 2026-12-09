@@ -88,7 +88,7 @@ function App() {
         initialName={savedName()}
         busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
         error={conn.error?.message ?? null}
-        onJoin={(name, c) => conn.join(name, c)}
+        onJoin={(name, c, game) => conn.join(name, c, game)}
         emoji={emoji}
         onEmoji={setEmoji}
       />

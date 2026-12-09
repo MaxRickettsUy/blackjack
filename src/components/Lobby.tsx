@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Card, TableListing } from '../../shared/types.ts';
+import type { Card, GameKind, TableListing } from '../../shared/types.ts';
 import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
@@ -24,11 +24,85 @@ function useOpenTables(enabled: boolean) {
   return tables;
 }
 
-function OpenTables({ tables, canJoin, busy, onJoin }: { tables: TableListing[] | null; canJoin: boolean; busy: boolean; onJoin: (code: string) => void }) {
+/**
+ * The casino's games, as the lobby offers them (docs/casino-plan.md, 1.6). A game that isn't
+ * `open` shows as coming soon and can't be picked.
+ */
+const GAMES: { game: GameKind; name: string; blurb: string; stakes: string; open: boolean }[] = [
+  { game: 'blackjack', name: 'Blackjack', blurb: 'Up to five friends against the dealer', stakes: 'Bets from $10', open: true },
+  { game: 'holdem', name: "Texas Hold'em", blurb: 'No-limit poker, six seats, friends against each other', stakes: 'Blinds from $1/$2', open: false },
+];
+
+const GAME_KEY = 'holecard.game';
+
+/** The game you last picked, remembered on this device: a convenience, so blackjack if unreadable. */
+function savedGame(): GameKind {
+  try {
+    const g = localStorage.getItem(GAME_KEY);
+    return GAMES.find((x) => x.game === g && x.open)?.game ?? 'blackjack';
+  } catch {
+    return 'blackjack';
+  }
+}
+
+/** Tables listed before the lobby knew games are blackjack. */
+const gameOf = (t: TableListing) => t.game ?? 'blackjack';
+
+/** Pick a game: each card shows who's playing it right now. */
+function GamePicker({ game, tables, onPick }: { game: GameKind; tables: TableListing[] | null; onPick: (g: GameKind) => void }) {
+  return (
+    <div class="game-picker" role="radiogroup" aria-label="Game">
+      {GAMES.map((g) => {
+        const listed = (tables ?? []).filter((t) => gameOf(t) === g.game);
+        const people = listed.reduce((n, t) => n + t.people.length, 0);
+        const on = g.game === game;
+        return (
+          <button
+            key={g.game}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            class={`game-card${on ? ' on' : ''}${g.open ? '' : ' soon'}`}
+            disabled={!g.open}
+            onClick={() => onPick(g.game)}
+          >
+            <span class="game-name">
+              {g.name}
+              {!g.open && <span class="game-soon">Coming soon</span>}
+            </span>
+            <span class="game-blurb">{g.blurb}</span>
+            <span class="game-meta">
+              {g.stakes}
+              {g.open &&
+                tables &&
+                (people > 0
+                  ? ` · ${people} playing at ${listed.length} ${listed.length === 1 ? 'table' : 'tables'}`
+                  : ' · nobody playing yet')}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function OpenTables({
+  tables,
+  title,
+  canJoin,
+  busy,
+  onJoin,
+}: {
+  tables: TableListing[] | null;
+  title: string;
+  canJoin: boolean;
+  busy: boolean;
+  onJoin: (code: string) => void;
+}) {
   if (!tables) return null;
   return (
-    <section class="open-tables" aria-label="Open tables">
-      <h2 class="open-title">Open tables</h2>
+    <section class="open-tables" aria-label={title}>
+      <h2 class="open-title">{title}</h2>
       {tables.length === 0 ? (
         <p class="open-empty">Nobody's playing right now. Open a table and others can join you.</p>
       ) : (
@@ -91,20 +165,32 @@ export function Lobby({
   initialName: string;
   busy: boolean;
   error: string | null;
-  onJoin: (name: string, code?: string) => void;
+  onJoin: (name: string, code?: string, game?: GameKind) => void;
   emoji: string | null;
   onEmoji: (e: string | null) => void;
 }) {
   const [name, setName] = useState(initialName);
   const [joinCode, setJoinCode] = useState('');
+  const [game, setGame] = useState<GameKind>(savedGame);
   const trimmed = name.trim();
   // The list is for people arriving at the front door; an invite link goes straight to its table.
   const tables = useOpenTables(!code);
+  const chosen = GAMES.find((g) => g.game === game)!;
+
+  const pick = (g: GameKind) => {
+    setGame(g);
+    try {
+      localStorage.setItem(GAME_KEY, g);
+    } catch {
+      /* per-viewer convenience only */
+    }
+  };
 
   const submit = (e: Event, withCode?: string) => {
     e.preventDefault();
     if (!trimmed) return;
-    onJoin(trimmed, withCode);
+    // A code joins that table, whatever it plays; otherwise a new table of the chosen game.
+    onJoin(trimmed, withCode, withCode ? undefined : game);
   };
 
   return (
@@ -122,8 +208,10 @@ export function Lobby({
         <p class="lede">
           {code
             ? `You've been invited to table ${code}. Pick a name and take a seat.`
-            : 'Blackjack for up to five friends. Open a table and send the link.'}
+            : 'Card games with your friends. Pick a game, open a table and send the link.'}
         </p>
+
+        {!code && <GamePicker game={game} tables={tables} onPick={pick} />}
 
         <form class="lobby-form" onSubmit={(e) => submit(e, code ?? undefined)}>
           <div class="field">
@@ -143,7 +231,7 @@ export function Lobby({
             </div>
           </div>
           <button class="btn primary large" disabled={!trimmed || busy}>
-            {busy ? 'Finding your seat…' : code ? `Sit down at ${code}` : 'Open a new table'}
+            {busy ? 'Finding your seat…' : code ? `Sit down at ${code}` : `Open a ${chosen.name.toLowerCase()} table`}
           </button>
         </form>
 
@@ -172,7 +260,15 @@ export function Lobby({
           </p>
         )}
 
-        {!code && <OpenTables tables={tables} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} />}
+        {!code && (
+          <OpenTables
+            tables={tables && tables.filter((t) => gameOf(t) === game)}
+            title={`Open ${chosen.name.toLowerCase()} tables`}
+            canJoin={!!trimmed}
+            busy={busy}
+            onJoin={(c) => onJoin(trimmed, c)}
+          />
+        )}
 
         <div class="lobby-links">
           <a class="lobby-leaders" href="/leaderboard">

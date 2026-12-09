@@ -1,7 +1,9 @@
-import type { PokerAction, Street } from '../../shared/holdem.ts';
-import { RANK_VALUE, bestHand } from '../../shared/poker.ts';
-import type { Card, Rank, Suit } from '../../shared/types.ts';
+import type { PokerAction } from '../../shared/holdem.ts';
+import { type Seen, equity, startingRank } from '../../shared/pokerOdds.ts';
 import type { HouseNpc } from '../table.ts';
+
+// The odds (starting-hand ranks, the chance of winning) are shared with the browser's hints.
+export { type Seen, equity, startingRank } from '../../shared/pokerOdds.ts';
 
 /**
  * Hold'em NPCs (docs/casino-plan.md, 2.6): house players with a personality, who decide from
@@ -57,96 +59,7 @@ export function pokerNpcOf(kind: PokerKind): PokerNpc {
   return { kind, ...KINDS.find((k) => k.kind === kind)!.knobs, staying: 99 };
 }
 
-// ─── Starting hands ──────────────────────────────────────────────────────
-
-/** The Chen formula: a quick score for two hole cards (higher is better, -1 to 20). */
-function chen(a: Card, b: Card): number {
-  const [hi, lo] = [RANK_VALUE[a.rank], RANK_VALUE[b.rank]].sort((x, y) => y - x);
-  const points = (v: number) => (v === 14 ? 10 : v === 13 ? 8 : v === 12 ? 7 : v === 11 ? 6 : v / 2);
-  let score = points(hi);
-  if (hi === lo) return Math.max(5, score * 2);
-  if (a.suit === b.suit) score += 2;
-  const gap = hi - lo - 1;
-  score -= gap === 0 ? 0 : gap === 1 ? 1 : gap === 2 ? 2 : gap === 3 ? 4 : 5;
-  if (gap <= 1 && hi < 12) score += 1;
-  return Math.ceil(score);
-}
-
-/** Every starting hand's place among all 1,326: the share of hands that score better (0 is the best). */
-const STARTING = (() => {
-  const ranks = Object.keys(RANK_VALUE) as Rank[];
-  const suits: Suit[] = ['S', 'H', 'D', 'C'];
-  const deck = suits.flatMap((suit) => ranks.map((rank): Card => ({ id: '', rank, suit })));
-  const scores: number[] = [];
-  for (let i = 0; i < 52; i++) for (let j = i + 1; j < 52; j++) scores.push(chen(deck[i], deck[j]));
-  scores.sort((x, y) => y - x);
-  const better = new Map<number, number>();
-  for (const s of new Set(scores)) better.set(s, scores.filter((x) => x > s).length / scores.length);
-  return better;
-})();
-
-/** Where two hole cards rank among all starting hands: 0 for aces, near 1 for seven-deuce. */
-export function startingRank(hole: Card[]): number {
-  return STARTING.get(chen(hole[0], hole[1])) ?? 1;
-}
-
-// ─── After the flop ──────────────────────────────────────────────────────
-
-const ALL: Card[] = (['S', 'H', 'D', 'C'] as Suit[]).flatMap((suit) =>
-  (Object.keys(RANK_VALUE) as Rank[]).map((rank): Card => ({ id: `${rank}${suit}`, rank, suit })),
-);
-
-/**
- * The chance of winning (ties count half) against `opponents` random hands, from `samples` deals
- * of the cards still to come. Knows only your cards and the board.
- */
-export function equity(hole: Card[], board: Card[], opponents: number, samples = 250, rnd = Math.random): number {
-  const known = new Set([...hole, ...board].map((c) => `${c.rank}${c.suit}`));
-  const deck = ALL.filter((c) => !known.has(c.id));
-  let total = 0;
-  for (let s = 0; s < samples; s++) {
-    // Deal from a partial shuffle: just enough cards for the board and the opponents.
-    const need = 5 - board.length + opponents * 2;
-    for (let i = 0; i < need; i++) {
-      const j = i + Math.floor(rnd() * (deck.length - i));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    const full = [...board, ...deck.slice(0, 5 - board.length)];
-    const mine = bestHand([...hole, ...full]).score;
-    let best = 0;
-    let tied = 0;
-    for (let o = 0; o < opponents; o++) {
-      const at = 5 - board.length + o * 2;
-      const theirs = bestHand([deck[at], deck[at + 1], ...full]).score;
-      if (theirs > best) [best, tied] = [theirs, 0];
-      if (theirs === best) tied++;
-    }
-    total += mine > best ? 1 : mine === best ? 1 / (tied + 1) : 0;
-  }
-  return total / samples;
-}
-
 // ─── Deciding ────────────────────────────────────────────────────────────
-
-/** What an NPC sees when it's their turn: what a person in their seat would. */
-export interface Seen {
-  street: Street;
-  hole: Card[];
-  board: Card[];
-  /** What calling costs, the least and most a bet or raise can go to (null: no raising). */
-  toCall: number;
-  minTo: number | null;
-  maxTo: number;
-  /** The highest bet this round, and the chips in the middle including this round's bets. */
-  currentBet: number;
-  pot: number;
-  bigBlind: number;
-  stack: number;
-  /** Players still in the hand besides them. */
-  opponents: number;
-  /** 0 acting first, 1 on the button: later is better. */
-  position: number;
-}
 
 /** A bet or raise to `to`, rounded to the big blind and kept between the least and the most allowed. */
 function sized(seen: Seen, to: number): PokerAction {

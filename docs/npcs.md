@@ -7,6 +7,7 @@ House players, or NPCs, keep tables lively when friends aren't around. They sit 
 | `server/table.ts` | When NPCs come and go, for every game (`manageNpcs`, `addNpc`) |
 | `server/npc.ts` | How busy the casino is, NPC names, and blackjack's personalities and play |
 | `server/holdem/npc.ts` | Hold'em's personalities and poker brain |
+| `shared/pokerOdds.ts` | The odds both use: starting-hand ranks and the chance of winning, plus the Hints toggle's advice |
 | `server/holdem/room.ts` | How Hold'em NPCs buy chips, take their turn and leave |
 | `test/holdem-npc.test.ts` | The poker brain's tests, including a measure of each personality |
 
@@ -190,3 +191,17 @@ npx tsx --test --test-name-pattern="personalities" test/holdem-npc.test.ts
 That plays 1,200 hands between all five personalities and prints how often each plays and raises. It fails if the order changes: the rock must play fewest hands and the maniac most, and the maniac must raise most and the station least. `pnpm test` also checks that every NPC move is legal over 300 hands, and that a busy table plays 30 hands around one person without a refused move.
 
 Update the tables on this page when the numbers change.
+
+## Hints
+
+The **Hints** toggle at a Hold'em table uses the same odds as the house players (`advise` in `shared/pokerOdds.ts`), played as a steady, tight-aggressive player with no bluffs or traps, so the advice can always be explained:
+
+**Before the flop**, using the shark's ranges and position:
+- **Facing no raise:** raise below rank 0.17 × position, call below 0.22 × position, otherwise fold (or check if it's free).
+- **Facing a raise:** raise again below 0.02 (jacks or better, and ace-king suited), call below 0.1, otherwise fold.
+
+**After the flop**, with the chance of winning from 400 deals:
+- **Checked to you:** bet above 55%, about ¾ of the pot above 75% and half the pot otherwise. Otherwise check.
+- **Facing a bet:** raise above 72%, call when the chance covers the price, otherwise fold.
+
+`test/poker-hints.test.ts` checks the advice in set spots and that it's always a move you can make.

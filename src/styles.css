@@ -626,6 +626,13 @@ input {
   .table-btn {
     display: none;
   }
+  /* Hold'em's chips stay in the top bar: its seats don't show what you have in all. */
+  .topbar-bank.wide-too {
+    display: flex;
+  }
+  .topbar-bank.wide-too ~ .leave-btn {
+    margin-left: 0;
+  }
   .room {
     grid-template-columns: minmax(0, 1fr) 330px;
   }

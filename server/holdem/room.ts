@@ -506,6 +506,9 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         last: hp?.last ?? null,
         best,
         won: hp && hand!.finished ? hp.won || null : null,
+        // Everything you have: the bankroll, chips at other tables, and the chips in front of you
+        // here (what's already in the pot is counted once the hand is settled).
+        bank: mine && !p.npc ? p.wallet.bankroll + (p.wallet.onTables ?? 0) - this.chipsHeld(p.token) + (hp ? hp.stack + hp.bet : p.chips) : null,
       };
     });
     const order = hand ? hand.players : [];

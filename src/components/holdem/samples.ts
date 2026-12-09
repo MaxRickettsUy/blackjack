@@ -184,6 +184,7 @@ export function sampleTable(scenario: Scenario, count: number, theme: string | n
       last: s.last ?? null,
       best,
       won: plan.street === 'showdown' && mine ? 303 : null,
+      bank: mine ? 800 + s.stack : null,
     };
   });
   const seated = players.map((p) => p.seat).sort((a, b) => a - b);

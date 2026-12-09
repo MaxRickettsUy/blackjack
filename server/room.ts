@@ -89,6 +89,8 @@ export interface Player extends Seat {
 
 /** What survives a server restart: who sat where. Their money is saved in their wallet. */
 export interface RoomSnapshot {
+  /** Missing in saves from before the casino had more than one game: those are blackjack. */
+  game?: 'blackjack';
   code: string;
   round: number;
   /** Listed in the lobby. Missing in saves from before tables were listed: those stay private. */
@@ -855,8 +857,9 @@ export class Room extends Table<Player, Npc> {
     return p.hands.reduce((sum, h) => sum + h.bet, 0) + (p.insurance ?? 0);
   }
 
-  snapshot(): RoomSnapshot {
+  snapshot(): RoomSnapshot & { game: 'blackjack' } {
     return {
+      game: 'blackjack',
       code: this.code,
       round: this.round,
       public: this.isPublic,

@@ -51,6 +51,17 @@ export interface PlayerStats {
   granted?: number;
 }
 
+/** A player's Hold'em record, kept beside their blackjack stats (which stay in PlayerStats). */
+export interface HoldemStats {
+  hands: number;
+  /** Pots won, at showdown or when everyone else folded. */
+  won: number;
+  showdowns: number;
+  biggestPot: number;
+  /** Chips won less chips lost, over every hand. */
+  net: number;
+}
+
 /** Everything a player has been given to play with: the starting bankroll plus rebuys and buybacks. */
 export function moneyIn(stats: PlayerStats, startingBankroll: number) {
   return startingBankroll + (stats.granted ?? stats.rebuys * startingBankroll);

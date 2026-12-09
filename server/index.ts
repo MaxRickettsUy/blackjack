@@ -9,8 +9,8 @@ import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
-import { type AnyTable, GAME_NAMES, OPEN_GAMES, openTable, parsePermanent } from './games.ts';
-import { GameError, NO_TIMERS, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
+import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable } from './games.ts';
+import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,11 +74,15 @@ function openPermanentTables() {
   console.log(`Permanent tables: ${list.join(', ')}`);
 }
 
-/** What's saved to disk: everyone's wallet, and who sits at which table. */
+/**
+ * What's saved to disk: everyone's wallet, and who sits at which table. Version 3 records each
+ * table's game; version 2 (no game: all blackjack) and version 1 (a bare list of tables holding
+ * their own bankrolls) still load.
+ */
 interface SaveFile {
-  version: 2;
+  version: 2 | 3;
   wallets: Wallet[];
-  rooms: RoomSnapshot[];
+  rooms: TableSnapshot[];
 }
 
 function sendState(room: AnyTable) {
@@ -98,7 +102,7 @@ function broadcast(room: AnyTable) {
 }
 
 /** Money a token has riding on rounds still being played, at any table. */
-const onTables = (token: string) => [...rooms.values()].reduce((sum, r) => sum + r.stakedFor(token), 0);
+const staked = (token: string) => [...rooms.values()].reduce((sum, r) => sum + r.stakedFor(token), 0);
 
 let saveTimer: NodeJS.Timeout | null = null;
 function scheduleSave() {
@@ -109,7 +113,7 @@ let saveFailed = false;
 function save() {
   saveTimer = null;
   try {
-    const data: SaveFile = { version: 2, wallets: wallets.snapshot(onTables), rooms: [...rooms.values()].map((r) => r.snapshot()) };
+    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map((r) => r.snapshot()) };
     mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     writeFileSync(DATA_FILE, JSON.stringify(data));
     if (saveFailed) console.log(`Saving tables to ${DATA_FILE} works again`);
@@ -131,12 +135,20 @@ function load() {
     return;
   }
   try {
-    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as SaveFile | RoomSnapshot[];
+    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as SaveFile | TableSnapshot[];
     // Older saves are a bare list of tables, each holding its own bankrolls; Room.restore turns
     // those into wallets.
     const saved = Array.isArray(data) ? { wallets: [], rooms: data } : data;
     for (const w of saved.wallets) wallets.put(w);
-    for (const s of saved.rooms) rooms.set(s.code, Room.restore(s, broadcast, wallets));
+    for (const s of saved.rooms) {
+      const table = restoreTable(s, broadcast, wallets);
+      if (table) rooms.set(s.code, table);
+      else console.warn(`Left out saved table ${s.code}: its game (${s.game}) isn't open here`);
+    }
+    // Chips a wallet had on a table that didn't come back go back into its bankroll.
+    for (const [token, amount] of reconcileChips(wallets, rooms.values())) {
+      console.log(`Returned $${amount} of chips to ${wallets.get(token).name ?? token.slice(0, 6)}'s bankroll from a table that's gone`);
+    }
     const note = Array.isArray(data) ? ', moving bankrolls from tables into wallets' : ` and ${saved.wallets.length} wallet(s)`;
     console.log(`Restored ${rooms.size} table(s)${note} from ${DATA_FILE}`);
   } catch (e) {

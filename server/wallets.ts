@@ -1,4 +1,4 @@
-import { type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
+import { type HoldemStats, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { GameError, RULES } from './room.ts';
 
 /**
@@ -19,7 +19,20 @@ export interface Wallet {
   name?: string;
   /** Themed card backs collected by finding their secret tables (theme codes). */
   backs?: string[];
+  /**
+   * Chips sitting on Hold'em tables right now: bought in from the bankroll, back into it on
+   * leaving. Counted in profit and the buyback check. Missing (none) in saves from before poker.
+   */
+  onTables?: number;
+  /** Each game's record beside blackjack's `stats`. Missing until a player plays that game. */
+  games?: { holdem?: HoldemStats };
 }
+
+/** Everything a wallet holds: its bankroll and its chips on tables. */
+export const holdings = (w: Wallet) => w.bankroll + (w.onTables ?? 0);
+
+/** Profit: everything held, less everything put in (the starting bankroll, rebuys and buybacks). */
+export const profitOf = (w: Wallet) => holdings(w) - moneyIn(w.stats, RULES.startingBankroll);
 
 /** Wallets nobody has touched in this long are forgotten. */
 const WALLET_TTL_MS = 90 * 24 * 60 * 60 * 1000;
@@ -73,11 +86,16 @@ export class Wallets {
   }
 
   /**
-   * Saved form. `onTables` gives the money a token has staked in rounds still being played, which
+   * Saved form. `staked` gives the money a token has riding on rounds still being played, which
    * goes back into the wallet so a restart mid-hand never costs anyone.
    */
-  snapshot(onTables: (token: string) => number): Wallet[] {
-    return [...this.map.values()].map((w) => ({ ...w, bankroll: w.bankroll + onTables(w.token) }));
+  snapshot(staked: (token: string) => number): Wallet[] {
+    return [...this.map.values()].map((w) => ({ ...w, bankroll: w.bankroll + staked(w.token) }));
+  }
+
+  /** Every wallet, for checks across them all (see reconcileChips in server/games.ts). */
+  all(): IterableIterator<Wallet> {
+    return this.map.values();
   }
 
   /** Forget wallets idle for months that aren't sitting at any table. */
@@ -109,6 +127,7 @@ export class Wallets {
       w.bankroll = RULES.startingBankroll;
       w.history = [RULES.startingBankroll];
       w.stats = { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 };
+      delete w.games;
     }
     return true;
   }
@@ -121,7 +140,7 @@ export class Wallets {
       name: w.name ?? null,
       emoji: w.emoji ?? null,
       bankroll: w.bankroll,
-      profit: w.bankroll - moneyIn(w.stats, RULES.startingBankroll),
+      profit: profitOf(w),
       stats: w.stats,
       backs: w.backs ?? [],
     };
@@ -129,7 +148,7 @@ export class Wallets {
 
   /** The all-time top `size` players by profit (rebuys count as money put in), and where `token` stands. */
   leaderboard(token: string | null, size = LEADERBOARD_SIZE): Leaderboard {
-    const profit = (w: Wallet) => w.bankroll - moneyIn(w.stats, RULES.startingBankroll);
+    const profit = profitOf;
     const ranked = [...this.map.values()]
       .filter((w) => w.name && w.stats.hands >= MIN_HANDS)
       .sort((a, b) => profit(b) - profit(a) || b.stats.hands - a.stats.hands);

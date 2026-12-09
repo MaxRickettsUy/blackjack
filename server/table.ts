@@ -4,7 +4,7 @@ import type { GameKind, LogEntry, TableListing, TableView } from '../shared/type
 import { isIcon } from '../shared/emoji.ts';
 import { type ThemeCode, isThemeCode } from '../shared/themes.ts';
 import { PEAK, busyness, npcTarget, validTimeZone } from './npc.ts';
-import { type Wallet, type Wallets, creditBuyback } from './wallets.ts';
+import { type Wallet, type Wallets, creditBuyback, holdings } from './wallets.ts';
 
 /**
  * What every table in the casino shares, whatever game it plays (docs/casino-plan.md, 1.1):
@@ -104,6 +104,17 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   protected abstract changed(): void;
   /** The table as its players see it. */
   abstract view(): TableView;
+  /** What's saved to survive a restart: at least the game and code. */
+  abstract snapshot(): { game: GameKind; code: string };
+  /** Money this token has riding on a hand still in play here: refunded if the server restarts. */
+  abstract stakedFor(token: string): number;
+  /**
+   * Chips this token has sitting at this table, apart from their bankroll (Hold'em buy-ins). A
+   * blackjack table stack is part of the bankroll, so blackjack holds none.
+   */
+  chipsHeld(_token: string): number {
+    return 0;
+  }
 
   // ─── Seating ─────────────────────────────────────────────────────────────
 
@@ -328,7 +339,8 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   buybackFloor(token: string) {
     const p = this.seated(token);
     if (p.inRound) throw new GameError('Wait for this round to finish.');
-    if (p.wallet.bankroll >= BUYBACK_BELOW)
+    // Chips sitting on poker tables count, so they can't be parked there to claim a buyback.
+    if (holdings(p.wallet) >= BUYBACK_BELOW)
       throw new GameError(`You can play for a buyback once your bankroll drops below $${BUYBACK_BELOW}.`);
     return BUYBACK_BELOW;
   }

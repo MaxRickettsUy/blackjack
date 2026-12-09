@@ -1,5 +1,5 @@
 import { type GameKind, isGameKind } from '../shared/types.ts';
-import { GameError, Room } from './room.ts';
+import { GameError, Room, type RoomSnapshot } from './room.ts';
 import type { Wallets } from './wallets.ts';
 
 /**
@@ -10,6 +10,9 @@ import type { Wallets } from './wallets.ts';
 
 /** A table of any game. Only blackjack so far; Hold'em joins it with the poker engine (part 2). */
 export type AnyTable = Room;
+
+/** A saved table of any game. One without a game is from before the casino: blackjack. */
+export type TableSnapshot = RoomSnapshot;
 
 /** The games a new table can be opened for right now. */
 export const OPEN_GAMES: readonly GameKind[] = ['blackjack'];
@@ -51,4 +54,39 @@ export function parsePermanent(spec: string): { tables: Map<string, GameKind>; w
     } else tables.set(code, game);
   }
   return { tables, warnings };
+}
+
+/**
+ * A saved table brought back, or null if its game can't be played here (it's left out; anyone's
+ * chips held there go back to their bankroll through reconcileChips).
+ */
+export function restoreTable(s: TableSnapshot, onChange: (table: AnyTable) => void, wallets: Wallets): AnyTable | null {
+  const game = s.game ?? 'blackjack';
+  switch (game) {
+    case 'blackjack':
+      return Room.restore(s, onChange, wallets);
+    default:
+      return null;
+  }
+}
+
+/**
+ * After a restart, makes each wallet's chips on tables match the tables that came back. Chips a
+ * wallet says are on a table that's gone (closed, or its game not open here) go back into the
+ * bankroll, so nothing is ever lost. Returns how much went back, by token.
+ */
+export function reconcileChips(wallets: Wallets, tables: Iterable<AnyTable>): Map<string, number> {
+  const list = [...tables];
+  const refunded = new Map<string, number>();
+  for (const w of wallets.all()) {
+    const held = list.reduce((sum, t) => sum + t.chipsHeld(w.token), 0);
+    const owed = (w.onTables ?? 0) - held;
+    if (owed > 0) {
+      w.bankroll += owed;
+      refunded.set(w.token, owed);
+    }
+    if (held > 0) w.onTables = held;
+    else delete w.onTables;
+  }
+  return refunded;
 }

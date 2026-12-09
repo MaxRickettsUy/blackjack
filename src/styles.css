@@ -329,6 +329,25 @@ input {
   }
 }
 
+.stakes-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 16px;
+}
+
+.stakes-label {
+  font-size: 13px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.stakes-buyin {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .lobby-form {
   display: flex;
   flex-direction: column;
@@ -2583,8 +2602,13 @@ input {
   color: var(--muted);
 }
 
-.profile-profit.up {
+.profile-profit.up,
+.profile-stats .up {
   color: var(--up);
+}
+
+.profile-stats .down {
+  color: var(--down);
 }
 
 .profile-profit.down {
@@ -4356,4 +4380,10 @@ input {
   position: absolute;
   transform: translate(-50%, -100%);
   pointer-events: none;
+}
+
+/* The leaderboard page's views: overall, then each game. */
+.lb-views {
+  margin: 0 0 18px;
+  max-width: 420px;
 }

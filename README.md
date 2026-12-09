@@ -1,6 +1,6 @@
 # BLKJK
 
-Multiplayer card games in the browser, starting with blackjack. One person opens a table and shares the four-letter code or invite link. Up to five friends sit down, and each plays from their own running bankroll. Texas Hold'em is on the way: the plan is in `docs/casino-plan.md`.
+Multiplayer card games in the browser: blackjack and Texas Hold'em. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across both games. How the casino was built, and what's next, is in `docs/casino-plan.md`.
 
 ## Run it
 
@@ -8,7 +8,7 @@ Multiplayer card games in the browser, starting with blackjack. One person opens
 pnpm install
 pnpm dev          # http://localhost:3100, with hot reload for the client
 pnpm dev:inspect  # the same, but your turns never run out, for inspecting the UI
-pnpm test         # the server's tests: blackjack's rules and money, table codes, and saves
+pnpm test         # the server's tests: both games' rules and money, NPCs, table codes, saves and the leaderboard
 ```
 
 For production:
@@ -35,7 +35,20 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 
 ## Open tables
 
-The landing page starts with the games: Blackjack, and Texas Hold'em marked "Coming soon" until it opens. Pick one, and the page lists that game's public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+The landing page starts with the games: Blackjack and Texas Hold'em. Pick one, and the page lists that game's public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+
+## Texas Hold'em
+
+No-limit Hold'em for up to six, at $1/$2 or $5/$10 blinds, chosen when you open the table.
+
+- **Buying in:** sitting down brings up to 100 big blinds from your bankroll ($200 at $1/$2), or everything you have if that's less. Those chips stay on the table until you leave, when they go back to your bankroll. Between hands you can top up to the most you can bring.
+- **The rules:** the button moves each hand; heads-up, the button posts the small blind and acts first before the flop. A raise must be at least the size of the last bet or raise, and an all-in for less doesn't reopen the betting for anyone who has acted. Uncalled bets come back, side pots are made for every all-in, and split pots give the odd chip to the first winner left of the button. Every hand still in at showdown is shown.
+- **Clocks:** 20 seconds a turn (6 if you've disconnected). Running out checks if you can and folds if you can't; two in a row and you're sitting out until you come back. You can sit out by choice from the menu.
+- **What you see:** your own two cards and what you're holding ("Pair of jacks"); everyone else's stay face down until the showdown, and only your cards are ever sent to your browser.
+- **NPCs:** at busy times house players fill empty seats, each with a style: a rock who waits for big hands, a shark who picks spots and bets hard, a calling station, a maniac who raises everything, and regulars in between. They play from exactly what a person in their seat would see, bring their own chips, and give up their seat to people.
+- **Restarts:** a hand in progress when the server restarts is void: everyone gets back the chips they had when it was dealt.
+
+On a computer the table is an oval with your seat at the bottom; on a phone it's the same layout as blackjack's, with the board at the top. A preview of the table with sample hands, for working on its design, is at `/holdem` in development.
 
 ## Buybacks
 
@@ -51,7 +64,7 @@ Six themed private tables exist only for people who know their codes, each with 
 
 ## Leaderboard
 
-The table menu has an all-time leaderboard across every table: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu.
+The table menu has an all-time leaderboard for the game you're playing: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu, overall or for one game: blackjack's profit, or Hold'em's net winnings, each needing 20 hands of that game. Your profile shows your Hold'em record beside your blackjack one.
 
 ## Icons and reactions
 
@@ -59,7 +72,12 @@ Pick an emoji to show beside your name, in the lobby or later from the table men
 
 ## NPCs
 
-House regulars drift in and out of tables between rounds, in random numbers that follow the players' local clock: few in the morning, more through the evening, busiest late at night and on weekends. At peak times (8pm to 3am, and weekend evenings) they can fill every seat; otherwise they leave one open. They give a seat up the moment a person needs it: between hands straight away, or mid-hand at the end of that hand, with the newcomer waiting on screen. A table with no NPCs fills up as soon as betting opens, and they leave when the last person does. Each plays to a personality: by the book, cautious, a gambler, one who plays like the dealer, and a streaky bettor. They have their own bankrolls, buy more chips when they run low, never start a round on their own, and are marked **NPC** at the table. They aren't saved: new ones wander in when people come back.
+House regulars fill empty seats at both games, in numbers that follow the players' local clock: few in the morning, more through the evening, busiest late at night and on weekends. At peak times they can fill every seat; otherwise one stays open. They give a seat up the moment a person needs it (between hands straight away, or at the end of a hand, with the newcomer waiting on screen), never start a hand on their own, and leave when the last person does. They're marked with a robot at the table, play with their own money rather than anyone's wallet, buy more chips when they run low, and aren't saved: new ones wander in when people come back.
+
+- **At blackjack** each plays to a personality: by the book, cautious, a gambler, one who plays like the dealer, and a streaky bettor.
+- **At Hold'em** each has a style: a rock who waits for big hands, a shark who picks spots and bets hard, a calling station, a maniac who raises everything, and regulars in between. They play from exactly what a person in their seat would see: their starting hand's rank and their position before the flop, and their chance of winning against the price of a call after it.
+
+Every rule, with its numbers, and how to adjust and measure the personalities, is in [docs/npcs.md](docs/npcs.md).
 
 ## Bankrolls
 

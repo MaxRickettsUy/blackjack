@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import type { ClientMessage, Leaderboard, LeaderRow, TableView } from '../../shared/types.ts';
+import type { ClientMessage, GameKind, Leaderboard, LeaderRow, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
 import { useShowTotals } from '../settings.ts';
@@ -106,17 +106,20 @@ function LeaderLine({ row }: { row: LeaderRow }) {
  * Everyone's all-time standings, by profit. Asked for when the panel shows (always on desktop,
  * when the sheet opens on a phone) and every half minute while it stays up.
  */
-function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null; send: (m: ClientMessage) => void; visible: boolean }) {
+/** The standings for the game at this table, with a link to the full leaderboard. */
+function LeaderboardPanel({ board, send, visible, game }: { board: Leaderboard | null; send: (m: ClientMessage) => void; visible: boolean; game: GameKind }) {
   useEffect(() => {
     if (!visible) return;
-    send({ t: 'leaderboard' });
-    const t = setInterval(() => send({ t: 'leaderboard' }), 30_000);
+    send({ t: 'leaderboard', game });
+    const t = setInterval(() => send({ t: 'leaderboard', game }), 30_000);
     return () => clearInterval(t);
-  }, [visible]);
+  }, [visible, game]);
+  // An answer for another view (from before switching tables) isn't shown here.
+  if (board && board.game !== game) board = null;
   const youBelow = board?.you && !board.top.some((r) => r.you);
   return (
     <section class="panel">
-      <h2 class="panel-title">Leaderboard</h2>
+      <h2 class="panel-title">{game === 'holdem' ? "Hold'em leaderboard" : 'Blackjack leaderboard'}</h2>
       {!board ? (
         <p class="panel-empty">Loading…</p>
       ) : board.top.length === 0 ? (
@@ -141,7 +144,7 @@ function LeaderboardPanel({ board, send, visible }: { board: Leaderboard | null;
           Play {board.minHands - board.yourHands} more {board.minHands - board.yourHands === 1 ? 'hand' : 'hands'} to be ranked.
         </p>
       )}
-      <a class="panel-link" href="/leaderboard">
+      <a class="panel-link" href={`/leaderboard?game=${game}`}>
         Full leaderboard →
       </a>
     </section>
@@ -310,7 +313,7 @@ export function Sidebar({
 
       {gameBottom}
 
-      <LeaderboardPanel board={leaderboard} send={send} visible={(open || wide) && tab === 'lobby'} />
+      <LeaderboardPanel board={leaderboard} send={send} visible={(open || wide) && tab === 'lobby'} game={table.game} />
 
       <section class="panel log-panel">
         <h2 class="panel-title">At the table</h2>

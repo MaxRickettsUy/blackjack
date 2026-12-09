@@ -193,6 +193,8 @@ export interface TableListing {
   private: boolean;
   /** A themed table's code, if it is one. */
   theme: string | null;
+  /** A Hold'em table's blinds, as shown ("$1/$2"). */
+  stakes?: string;
 }
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
@@ -207,6 +209,8 @@ export interface Profile {
   stats: PlayerStats;
   /** Theme codes of the secret tables you've found. */
   backs: string[];
+  /** Your Hold'em record, once you've played a hand. */
+  holdem: HoldemStats | null;
 }
 
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
@@ -219,7 +223,12 @@ export interface LeaderRow {
   you: boolean;
 }
 
+/** Which standings: everything, or one game's (docs/casino-plan.md: overall plus a view per game). */
+export type LeaderGame = 'all' | GameKind;
+export const isLeaderGame = (g: unknown): g is LeaderGame => g === 'all' || isGameKind(g);
+
 export interface Leaderboard {
+  game: LeaderGame;
   top: LeaderRow[];
   /** Your own row: ranked (maybe below the top), or null until you've played `minHands`. */
   you: LeaderRow | null;
@@ -233,6 +242,8 @@ export type ClientMessage =
       t: 'join';
       /** The game to play when opening a new table (blackjack if left out); joining by code ignores it. */
       game?: GameKind;
+      /** A new Hold'em table's stakes (shared/holdem.ts STAKES; the lowest if left out). */
+      stakes?: string;
       code?: string;
       name: string;
       token: string;
@@ -242,9 +253,12 @@ export type ClientMessage =
       emoji?: string | null;
     }
   | { t: 'emoji'; emoji: string | null }
-  | { t: 'leaderboard' }
+  /** The standings: everything, or one game's. */
+  | { t: 'leaderboard'; game?: LeaderGame }
   /** A move at a Hold'em table: fold, check, call, bet, raise or all in. */
   | { t: 'poker'; action: PokerAction }
+  /** At a Hold'em table between hands: top your chips back up, or sit out of hands and come back. */
+  | { t: 'holdem'; do: 'top-up' | 'sit-out' | 'sit-in' }
   /** Start (or resume) a buyback mini game, play a move in it, or collect its winnings. */
   /** `game` (development only) picks which game, and skips the "below the minimum" rule. */
   | { t: 'buyback'; game?: BuybackGame }

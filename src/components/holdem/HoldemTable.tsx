@@ -137,7 +137,8 @@ function HoleCards({ cards, cw, dx, lit }: { cards: PublicCard[]; cw: number; dx
 /** A word on what a player is doing, for their name plate. */
 function stateLine(p: HoldemPlayerView, view: HoldemView, mine = false): string {
   if (!p.connected) return 'Away';
-  if (p.sittingOut) return 'Sitting out';
+  // Choosing to sit out mid-hand still plays out the hand you were dealt.
+  if (p.sittingOut && p.cards.length === 0) return 'Sitting out';
   if (view.street === 'waiting') return 'Waiting for the deal';
   if (p.won) return `Wins ${money(p.won)}`;
   if (view.street === 'showdown') return p.folded ? 'Folded' : (p.best?.name ?? '');
@@ -235,7 +236,8 @@ function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number 
       <OvalFelt print={printFor(view)} hidePrint={!!message} />
 
       {/* The deck sits beside the board; new cards fly in from it. */}
-      <div class="ov-deck" style={at([BOARD[0] - 252, BOARD[1]])} aria-hidden="true">
+      {/* Below the upper-left player's cards and above the lower-left's. */}
+      <div class="ov-deck" style={at([BOARD[0] - 252, BOARD[1] + 30])} aria-hidden="true">
         <span id="shoe-mouth" class="ov-deck-top" />
       </div>
       <div class="pk-center ov-board" style={at(BOARD)}>
@@ -333,8 +335,8 @@ function CompactHoldem({ view, me, skew }: HoldemTableProps) {
           </span>
         ) : total > 0 ? (
           <span class="pk-c-pot">
-            {/* Before the first bets are gathered in, the pot line counts the blinds and bets out. */}
-            Pot {money(view.pots[0]?.amount ?? total)}
+            {/* Everything in the middle, bets not yet gathered in included: the phone shows no bets at the seats. */}
+            Pot {money(total - view.pots.slice(1).reduce((s, p) => s + p.amount, 0))}
             {view.pots.length > 1 && <span class="pk-c-side"> · Side {money(view.pots.slice(1).reduce((s, p) => s + p.amount, 0))}</span>}
           </span>
         ) : (

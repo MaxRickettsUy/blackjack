@@ -84,7 +84,8 @@ export interface HoldemView extends TableCommon {
 
 /** The felt's two printed lines at a Hold'em table. */
 export function holdemPrint(view: Pick<HoldemView, 'blinds' | 'buyIn'>): readonly [string, string] {
-  return [`No-limit Hold'em`, `Blinds $${view.blinds.small}/$${view.blinds.big} · Buy in $${view.buyIn.min} to $${view.buyIn.max}`];
+  const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
+  return [`No-limit Hold'em`, `Blinds ${$(view.blinds.small)}/${$(view.blinds.big)} · Buy in ${$(view.buyIn.min)} to ${$(view.buyIn.max)}`];
 }
 
 /** Everything in the middle: the pots plus the bets in front of players. */
@@ -114,3 +115,12 @@ export function actionLabel(a: LastAction): string {
       return `Big blind ${amt}`;
   }
 }
+
+/** The stakes a Hold'em table can be opened at (docs/casino-plan.md: $1/$2 and $5/$10). */
+export const STAKES = [
+  { id: '1-2', small: 1, big: 2 },
+  { id: '5-10', small: 5, big: 10 },
+] as const;
+export type StakesId = (typeof STAKES)[number]['id'];
+
+export const stakesLabel = (s: { small: number; big: number }) => `$${s.small}/$${s.big}`;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
-import { reconcileChips, restoreTable, type TableSnapshot } from '../server/games.ts';
+import { OPEN_GAMES, reconcileChips, restoreTable, type TableSnapshot } from '../server/games.ts';
 import { Room } from '../server/room.ts';
 import { Wallets, profitOf } from '../server/wallets.ts';
 
@@ -42,10 +42,12 @@ describe('saved tables', () => {
     assert.equal(back.code, 'ABCD');
   });
 
-  test("a table whose game isn't open here is left out", () => {
+  test("a saved Hold'em table comes back where Hold'em is open, and is left out where it isn't", () => {
     const wallets = new Wallets(() => false);
-    const poker = { ...v2Room, game: 'holdem' } as unknown as TableSnapshot;
-    assert.equal(restoreTable(poker, () => {}, wallets), null);
+    const poker = { game: 'holdem', code: 'POKR', hand: 4, public: true, stakes: { small: 1, big: 2 }, button: 2, players: [] } as TableSnapshot;
+    const back = restoreTable(poker, () => {}, wallets);
+    if (OPEN_GAMES.includes('holdem')) assert.equal(back?.game, 'holdem');
+    else assert.equal(back, null);
   });
 });
 

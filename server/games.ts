@@ -1,4 +1,6 @@
 import { type GameKind, isGameKind } from '../shared/types.ts';
+import { STAKES } from '../shared/holdem.ts';
+import { DEFAULT_STAKES, HoldemRoom, type HoldemSnapshot } from './holdem/room.ts';
 import { GameError, Room, type RoomSnapshot } from './room.ts';
 import type { Wallets } from './wallets.ts';
 
@@ -8,24 +10,32 @@ import type { Wallets } from './wallets.ts';
  * game, for its whole life.
  */
 
-/** A table of any game. Only blackjack so far; Hold'em joins it with the poker engine (part 2). */
-export type AnyTable = Room;
+/** A table of any game. */
+export type AnyTable = Room | HoldemRoom;
 
 /** A saved table of any game. One without a game is from before the casino: blackjack. */
-export type TableSnapshot = RoomSnapshot;
+export type TableSnapshot = RoomSnapshot | HoldemSnapshot;
 
-/** The games a new table can be opened for right now. */
-export const OPEN_GAMES: readonly GameKind[] = ['blackjack'];
+/** The games a new table can be opened for. A game not listed here is refused, and its saved tables left out. */
+export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem'];
 
 export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em" };
 
 /** A new table playing `game`, or a GameError if that game can't be played yet. */
-export function openTable(game: GameKind, code: string, onChange: (table: AnyTable) => void, wallets: Wallets): AnyTable {
+export function openTable(
+  game: GameKind,
+  code: string,
+  onChange: (table: AnyTable) => void,
+  wallets: Wallets,
+  /** A Hold'em table's stakes, by id (shared/holdem.ts STAKES); the lowest if unknown. */
+  stakes?: string,
+): AnyTable {
+  if (!OPEN_GAMES.includes(game)) throw new GameError(`${GAME_NAMES[game]} isn't open yet.`);
   switch (game) {
     case 'blackjack':
       return new Room(code, onChange, wallets);
-    default:
-      throw new GameError(`${GAME_NAMES[game]} isn't open yet.`);
+    case 'holdem':
+      return new HoldemRoom(code, onChange, wallets, STAKES.find((s) => s.id === stakes) ?? DEFAULT_STAKES);
   }
 }
 
@@ -61,13 +71,8 @@ export function parsePermanent(spec: string): { tables: Map<string, GameKind>; w
  * chips held there go back to their bankroll through reconcileChips).
  */
 export function restoreTable(s: TableSnapshot, onChange: (table: AnyTable) => void, wallets: Wallets): AnyTable | null {
-  const game = s.game ?? 'blackjack';
-  switch (game) {
-    case 'blackjack':
-      return Room.restore(s, onChange, wallets);
-    default:
-      return null;
-  }
+  if (!OPEN_GAMES.includes(s.game ?? 'blackjack')) return null;
+  return s.game === 'holdem' ? HoldemRoom.restore(s, onChange, wallets) : Room.restore(s, onChange, wallets);
 }
 
 /**

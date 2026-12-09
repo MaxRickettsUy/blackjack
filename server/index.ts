@@ -4,12 +4,13 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
-import { type ClientMessage, type ServerMessage, isGameKind } from '../shared/types.ts';
+import { type ClientMessage, type ServerMessage, isGameKind, isLeaderGame } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable } from './games.ts';
+import type { HoldemRoom } from './holdem/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
 
@@ -35,6 +36,14 @@ function blackjack(room: AnyTable): Room {
   if (room.game !== 'blackjack') throw new GameError("That isn't a move at this table.");
   return room;
 }
+
+/** The table as a Hold'em table, for poker's own moves. */
+function holdem(room: AnyTable): HoldemRoom {
+  if (room.game !== 'holdem') throw new GameError("That isn't a move at this table.");
+  return room;
+}
+
+const POKER_MOVES = ['fold', 'check', 'call', 'bet', 'raise', 'allin'];
 // A wallet is in use while its owner is remembered at any table; those are never evicted.
 const buybacks = new Buybacks();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
@@ -85,11 +94,19 @@ interface SaveFile {
   rooms: TableSnapshot[];
 }
 
+/** Whose connection each socket is, so each gets the table as their player sees it. */
+const socketToken = new WeakMap<WebSocket, string>();
+
 function sendState(room: AnyTable) {
   const set = sockets.get(room);
   if (!set?.size) return;
-  const msg = JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage);
-  for (const ws of set) if (ws.readyState === WebSocket.OPEN) ws.send(msg);
+  // One view per player: Hold'em shows each player only their own cards. Blackjack's view is the
+  // same for everyone, so it's made once.
+  const shared = room.game === 'blackjack' ? JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage) : null;
+  for (const ws of set) {
+    if (ws.readyState !== WebSocket.OPEN) continue;
+    ws.send(shared ?? JSON.stringify({ t: 'state', state: room.view(socketToken.get(ws)) } satisfies ServerMessage));
+  }
 }
 
 function broadcast(room: AnyTable) {
@@ -283,7 +300,8 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     return reply(200, listed.slice(0, DEV ? 100 : 20));
   }
   if (path === '/api/profile') return reply(200, token ? wallets.profile(token) : null);
-  reply(200, wallets.leaderboard(token, 50));
+  const game = url.searchParams.get('game');
+  reply(200, wallets.leaderboard(token, 50, isLeaderGame(game) ? game : 'all'));
 }
 
 if (DEV) {
@@ -512,7 +530,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
             return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
           makeRoomForTable();
-          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets);
+          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets, typeof msg.stakes === 'string' ? msg.stakes : undefined);
           rooms.set(target.code, target);
         }
         let player;
@@ -530,6 +548,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         token = msg.token;
         if (!sockets.has(room)) sockets.set(room, new Set());
         sockets.get(room)!.add(ws);
+        socketToken.set(ws, token);
         send({ t: 'welcome', code: room.code, playerId: player.id });
         room.connect(token);
         // The first visit to a secret themed table adds its card back to your collection.
@@ -573,9 +592,17 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           blackjack(room).reload(token);
           break;
 
-        // ─── Hold'em's moves (no tables yet: docs/casino-plan.md, part 2) ───
-        case 'poker':
-          throw new GameError("That isn't a move at this table.");
+        // ─── Hold'em's moves ───
+        case 'poker': {
+          const kind = msg.action?.kind;
+          if (!POKER_MOVES.includes(kind)) return;
+          holdem(room).act(token, { kind, to: msg.action.to === undefined ? undefined : Number(msg.action.to) });
+          break;
+        }
+        case 'holdem':
+          if (msg.do === 'top-up') holdem(room).topUp(token);
+          else if (msg.do === 'sit-out' || msg.do === 'sit-in') holdem(room).setSittingOut(token, msg.do === 'sit-out');
+          break;
 
         // ─── Every table ───
         // Buyback mini games replace the free $1,000 rebuy (server/buyback.ts).
@@ -603,7 +630,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           room.setEmoji(token, msg.emoji);
           break;
         case 'leaderboard':
-          send({ t: 'leaderboard', board: wallets.leaderboard(token) });
+          send({ t: 'leaderboard', board: wallets.leaderboard(token, undefined, isLeaderGame(msg.game) ? msg.game : 'all') });
           break;
         case 'visibility':
           room.setPublic(token, Boolean(msg.public));

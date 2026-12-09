@@ -1,0 +1,54 @@
+import { type GameKind, isGameKind } from '../shared/types.ts';
+import { GameError, Room } from './room.ts';
+import type { Wallets } from './wallets.ts';
+
+/**
+ * The casino's games, and where each game's tables are made (docs/casino-plan.md, 1.3). Every
+ * table shares one space of four-letter codes, and each code names exactly one table playing one
+ * game, for its whole life.
+ */
+
+/** A table of any game. Only blackjack so far; Hold'em joins it with the poker engine (part 2). */
+export type AnyTable = Room;
+
+/** The games a new table can be opened for right now. */
+export const OPEN_GAMES: readonly GameKind[] = ['blackjack'];
+
+export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em" };
+
+/** A new table playing `game`, or a GameError if that game can't be played yet. */
+export function openTable(game: GameKind, code: string, onChange: (table: AnyTable) => void, wallets: Wallets): AnyTable {
+  switch (game) {
+    case 'blackjack':
+      return new Room(code, onChange, wallets);
+    default:
+      throw new GameError(`${GAME_NAMES[game]} isn't open yet.`);
+  }
+}
+
+/**
+ * Reads PERMANENT_TABLES: comma-separated four-letter codes, each optionally followed by its game
+ * (`HOME,POKR:holdem`), blackjack when left out. Returns the tables to keep open, and a warning for
+ * each entry that can't be used.
+ */
+export function parsePermanent(spec: string): { tables: Map<string, GameKind>; warnings: string[] } {
+  const tables = new Map<string, GameKind>();
+  const warnings: string[] = [];
+  for (const raw of spec.split(',')) {
+    const entry = raw.trim();
+    if (!entry) continue;
+    const [codePart, gamePart, ...extra] = entry.split(':');
+    const code = codePart.trim().toUpperCase();
+    const game = (gamePart ?? 'blackjack').trim().toLowerCase();
+    if (!/^[A-Z]{4}$/.test(code) || extra.length) {
+      warnings.push(`Ignoring permanent table "${entry}": codes are exactly four letters, optionally followed by :game`);
+    } else if (!isGameKind(game)) {
+      warnings.push(`Ignoring permanent table "${entry}": "${game}" isn't a game (blackjack or holdem)`);
+    } else if (!OPEN_GAMES.includes(game)) {
+      warnings.push(`Ignoring permanent table "${entry}": ${GAME_NAMES[game]} isn't open yet`);
+    } else if (tables.has(code) && tables.get(code) !== game) {
+      warnings.push(`Ignoring permanent table "${entry}": ${code} is already a ${GAME_NAMES[tables.get(code)!].toLowerCase()} table`);
+    } else tables.set(code, game);
+  }
+  return { tables, warnings };
+}

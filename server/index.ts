@@ -9,6 +9,7 @@ import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
+import { type AnyTable, GAME_NAMES, OPEN_GAMES, openTable, parsePermanent } from './games.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
 import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
 
@@ -26,12 +27,6 @@ const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 
 // ─── Rooms and persistence ───────────────────────────────────────────────
 
-/**
- * A table of any game. Only blackjack so far; Hold'em joins it with the poker engine
- * (docs/casino-plan.md, part 2).
- */
-type AnyTable = Room;
-
 const rooms = new Map<string, AnyTable>();
 const sockets = new Map<AnyTable, Set<WebSocket>>();
 
@@ -45,29 +40,38 @@ const buybacks = new Buybacks();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
 
 /**
- * Tables that always exist and are never cleaned up, from PERMANENT_TABLES (comma-separated,
- * four letters each, e.g. "HOME,MAXX"). Handy for a standing table friends can bookmark.
+ * Tables that always exist and are never cleaned up, from PERMANENT_TABLES: comma-separated
+ * four-letter codes, each optionally followed by its game, e.g. "HOME,POKR:holdem" (blackjack when
+ * left out). Handy for a standing table friends can bookmark.
  */
-const PERMANENT = new Set(
-  (process.env.PERMANENT_TABLES ?? '')
-    .split(',')
-    .map((c) => c.trim().toUpperCase())
-    .filter((c) => {
-      if (!c) return false;
-      if (/^[A-Z]{4}$/.test(c)) return true;
-      console.warn(`Ignoring permanent table "${c}": codes are exactly four letters`);
-      return false;
-    }),
-);
+const permanent = parsePermanent(process.env.PERMANENT_TABLES ?? '');
+for (const w of permanent.warnings) console.warn(w);
+const PERMANENT = permanent.tables;
 
-// The themed private tables (shared/themes.ts) are permanent too, so their codes always work and
-// a random new table can never be given one.
-for (const code of THEME_CODES) PERMANENT.add(code);
+// The themed private tables (shared/themes.ts) are permanent blackjack tables too, so their codes
+// always work and a random new table can never be given one.
+for (const code of THEME_CODES) {
+  if (PERMANENT.has(code) && PERMANENT.get(code) !== 'blackjack') console.warn(`Ignoring PERMANENT_TABLES for ${code}: it's a secret blackjack table`);
+  PERMANENT.set(code, 'blackjack');
+}
 
-/** Make sure every permanent table exists, e.g. after a restart or the first time it's listed. */
+/**
+ * Make sure every permanent table exists, e.g. after a restart or the first time it's listed. A
+ * saved table that plays a different game from the one now asked for is closed and opened again
+ * as the new game.
+ */
 function openPermanentTables() {
-  for (const code of PERMANENT) if (!rooms.has(code)) rooms.set(code, new Room(code, broadcast, wallets));
-  console.log(`Permanent tables: ${[...PERMANENT].join(', ')}`);
+  for (const [code, game] of PERMANENT) {
+    const existing = rooms.get(code);
+    if (existing?.game === game) continue;
+    if (existing) {
+      console.warn(`Permanent table ${code} was ${GAME_NAMES[existing.game].toLowerCase()}; opening it as ${GAME_NAMES[game].toLowerCase()}`);
+      existing.destroy();
+    }
+    rooms.set(code, openTable(game, code, broadcast, wallets));
+  }
+  const list = [...PERMANENT].map(([code, game]) => (game === 'blackjack' ? code : `${code} (${GAME_NAMES[game]})`));
+  console.log(`Permanent tables: ${list.join(', ')}`);
 }
 
 /** What's saved to disk: everyone's wallet, and who sits at which table. */
@@ -492,11 +496,11 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           // A new table plays the game asked for: blackjack unless told otherwise.
           const game = msg.game ?? 'blackjack';
           if (!isGameKind(game)) return send({ t: 'error', message: "That isn't a game this casino plays.", fatal: true });
-          if (game !== 'blackjack') return send({ t: 'error', message: "Texas Hold'em isn't open yet.", fatal: true });
+          if (!OPEN_GAMES.includes(game)) return send({ t: 'error', message: `${GAME_NAMES[game]} isn't open yet.`, fatal: true });
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
             return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
           makeRoomForTable();
-          target = new Room(newCode((c) => rooms.has(c)), broadcast, wallets);
+          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets);
           rooms.set(target.code, target);
         }
         let player;

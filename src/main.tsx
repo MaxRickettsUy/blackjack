@@ -71,7 +71,7 @@ function App() {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
     // Your chips at this table: blackjack's bankroll (or stack), or your Hold'em stack.
     const chips = me ? ('bankroll' in me ? me.bankroll : me.stack) : null;
-    document.title = conn.table ? `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}` : 'BLKJK';
+    document.title = conn.table ? `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}` : 'buddies.casino';
   }, [conn.table, conn.playerId]);
 
   // The card back is fetched as you sit down (the default, or a themed table's own), so the

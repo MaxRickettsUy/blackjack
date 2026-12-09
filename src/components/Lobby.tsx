@@ -300,7 +300,7 @@ export function Lobby({
       </div>
 
       <div class="lobby-copy">
-        <h1 class="wordmark">BLKJK</h1>
+        <h1 class="wordmark">buddies.casino</h1>
         <p class="lede">
           {code
             ? `You've been invited to table ${code}. Pick a name and take a seat.`

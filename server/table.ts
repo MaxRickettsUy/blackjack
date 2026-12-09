@@ -66,8 +66,14 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   readonly players = new Map<string, P>();
   /** Listed in the lobby for anyone to join; new tables are, unless someone switches it off. */
   isPublic = true;
-  /** A themed private table (shared/themes.ts): never listed, dressed in its theme. */
+  /** A secret themed table (shared/themes.ts): never listed, dressed in its theme. */
   readonly theme: ThemeCode | null;
+  /**
+   * A look its opener chose from the card backs they've collected: the felt, rail, card backs and
+   * printing of a secret table, but none of its stakes, secrecy or unlocking (docs/casino-plan.md,
+   * part 3). Fixed for the table's life.
+   */
+  readonly look: ThemeCode | null;
   lastActive = Date.now();
 
   protected deadline: number | null = null;
@@ -82,9 +88,17 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     protected readonly wallets: Wallets,
     /** How many seats, what a house NPC sits down with, and whether NPCs come at all (default yes). */
     protected readonly table: { seats: number; startingBankroll: number; npcs?: boolean },
+    look: string | null = null,
   ) {
     this.theme = isThemeCode(code) ? code : null;
     if (this.theme) this.isPublic = false;
+    // A secret table wears its own theme; any other table may wear a chosen look.
+    this.look = !this.theme && look !== null && isThemeCode(look) ? look : null;
+  }
+
+  /** What the table is dressed in: its secret theme, or its chosen look. */
+  get dressedIn(): ThemeCode | null {
+    return this.theme ?? this.look;
   }
 
   // ─── What a game fills in ────────────────────────────────────────────────
@@ -312,6 +326,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       playing: !this.betweenHands,
       private: !this.isPublic,
       theme: this.theme,
+      themed: !!this.look,
     };
   }
 

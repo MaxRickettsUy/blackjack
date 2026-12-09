@@ -285,7 +285,8 @@ export function Sidebar({
         <>
       <div class="invite">
         <div>
-          <span class="invite-label">{table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
+          {/* A secret table goes by its name; a table wearing a chosen look is just a table. */}
+          <span class="invite-label">{table.secret && table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
           <span class="invite-code">{table.code}</span>
         </div>
         <button class="btn ghost small" onClick={copy}>
@@ -296,7 +297,7 @@ export function Sidebar({
       {gameTop}
 
       {/* Themed tables stay private, so they have no switch. */}
-      {!table.theme && table.players.some((p) => p.id === me) && (
+      {!table.secret && table.players.some((p) => p.id === me) && (
         <label class="listed">
           <span>
             Listed in the lobby

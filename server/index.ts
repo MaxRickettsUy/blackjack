@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { type ClientMessage, type ServerMessage, isGameKind, isLeaderGame } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
-import { THEME_CODES } from '../shared/themes.ts';
+import { THEME_CODES, isThemeCode } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable } from './games.ts';
@@ -527,10 +527,17 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           const game = msg.game ?? 'blackjack';
           if (!isGameKind(game)) return send({ t: 'error', message: "That isn't a game this casino plays.", fatal: true });
           if (!OPEN_GAMES.includes(game)) return send({ t: 'error', message: `${GAME_NAMES[game]} isn't open yet.`, fatal: true });
+          // A look must be a card back you've collected (every one in development, for testing).
+          const look = msg.look == null || msg.look === '' ? null : String(msg.look);
+          if (look !== null) {
+            const found = wallets.has(msg.token) ? (wallets.get(msg.token).backs ?? []) : [];
+            if (!isThemeCode(look) || (!DEV && !found.includes(look)))
+              return send({ t: 'error', message: "You haven't found that card back yet: find its secret table first.", fatal: true });
+          }
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
             return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
           makeRoomForTable();
-          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets, typeof msg.stakes === 'string' ? msg.stakes : undefined);
+          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets, typeof msg.stakes === 'string' ? msg.stakes : undefined, look);
           rooms.set(target.code, target);
         }
         let player;

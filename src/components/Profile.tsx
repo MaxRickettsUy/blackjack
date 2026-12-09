@@ -6,7 +6,7 @@ import { lastTable, playerToken } from '../net.ts';
 import { NameIcon } from './Emoji.tsx';
 
 /** A card back on its own, framed like the cards at the table. */
-function BackTile({ src, locked, size }: { src: string; locked?: boolean; size: number }) {
+export function BackTile({ src, locked, size }: { src: string; locked?: boolean; size: number }) {
   return (
     <span class={`back-tile${locked ? ' locked' : ''}`} style={{ width: `${size}px`, height: `${size * 1.405}px`, '--u': `${size / 84}px` }}>
       {locked ? <span class="back-lock">?</span> : <span class="back-art" style={{ backgroundImage: `url(${src})` }} />}
@@ -132,7 +132,11 @@ function ProfileDetails({
         <h3 class="collection-title">
           Card backs <span class="collection-count">{found.length} of {THEME_CODES.length} secret tables found</span>
         </h3>
-        {found.length > 0 && <p class="profile-note collection-note">Click a card back you've found to sit down at its table.</p>}
+        {found.length > 0 && (
+          <p class="profile-note collection-note">
+            Click a card back you've found to sit down at its table. Any back you've found can also be the look of a table you open.
+          </p>
+        )}
         <ul class="collection-grid">
           <li class="collection-item">
             <BackTile src="/backs/default.jpg" size={tile} />

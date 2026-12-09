@@ -81,6 +81,8 @@ export interface RoomSnapshot {
   /** Missing in saves from before the casino had more than one game: those are blackjack. */
   game?: 'blackjack';
   code: string;
+  /** The look its opener chose, if any. */
+  look?: string | null;
   round: number;
   /** Listed in the lobby. Missing in saves from before tables were listed: those stay private. */
   public?: boolean;
@@ -123,8 +125,10 @@ export class Room extends Table<Player, Npc> {
     code: string,
     private readonly onChange: (room: Room) => void,
     wallets: Wallets,
+    /** A look from the opener's collection; the stakes still come from the code alone. */
+    look: string | null = null,
   ) {
-    super(code, wallets, { seats: RULES.seats, startingBankroll: RULES.startingBankroll });
+    super(code, wallets, { seats: RULES.seats, startingBankroll: RULES.startingBankroll }, look);
     this.rules = { ...RULES, minBet: themeMinBet(code) ?? RULES.minBet };
   }
 
@@ -801,7 +805,8 @@ export class Room extends Table<Player, Npc> {
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
       public: this.isPublic,
-      theme: this.theme,
+      theme: this.dressedIn,
+      secret: !!this.theme,
     };
   }
 
@@ -851,6 +856,7 @@ export class Room extends Table<Player, Npc> {
     return {
       game: 'blackjack',
       code: this.code,
+      look: this.look,
       round: this.round,
       public: this.isPublic,
       // NPCs aren't saved: new ones wander in when people come back.
@@ -869,7 +875,7 @@ export class Room extends Table<Player, Npc> {
   }
 
   static restore(s: RoomSnapshot, onChange: (room: Room) => void, wallets: Wallets): Room {
-    const room = new Room(s.code, onChange, wallets);
+    const room = new Room(s.code, onChange, wallets, s.look ?? null);
     room.round = s.round;
     room.isPublic = room.theme ? false : (s.public ?? false);
     for (const q of s.players) {

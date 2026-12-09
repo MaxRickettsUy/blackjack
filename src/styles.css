@@ -4191,6 +4191,10 @@ input {
   color: var(--muted);
 }
 
+.pk-play {
+  align-self: flex-end;
+}
+
 .pk-pick select {
   background: rgb(0 0 0 / 0.3);
   color: var(--text);

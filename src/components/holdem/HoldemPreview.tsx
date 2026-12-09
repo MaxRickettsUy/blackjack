@@ -6,6 +6,10 @@ import { HoldemDock, type PokerChoice } from './HoldemDock.tsx';
 import { HoldemTable } from './HoldemTable.tsx';
 import { SCENARIOS, type Scenario, sampleTable } from './samples.ts';
 
+/** The stages of a hand in order, and how long Play hand stays on each before moving on. */
+const HAND_ORDER: Scenario[] = ['waiting', 'preflop', 'flop', 'turn', 'river', 'showdown'];
+const STEP_MS: Record<Scenario, number> = { waiting: 1500, preflop: 2500, flop: 3000, turn: 3000, river: 3500, showdown: 0 };
+
 /**
  * /holdem: the Texas Hold'em table design, drawn from sample hands, before the engine exists.
  * Pick a stage of the hand, how many players, and a theme; narrow the window (or open it on a
@@ -22,11 +26,30 @@ export function HoldemPreview() {
     history.replaceState(null, '', `/holdem?${next}`);
   }, [scenario, count, theme]);
   const [toast, setToast] = useState<string | null>(null);
+  // Play hand: steps through a whole hand, from the deal to the showdown.
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    const i = HAND_ORDER.indexOf(scenario);
+    if (i === HAND_ORDER.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const t = setTimeout(() => setScenario(HAND_ORDER[i + 1]), STEP_MS[scenario]);
+    return () => clearTimeout(t);
+  }, [playing, scenario]);
+  // A hand picked from the menu appears in place; while Play hand runs, cards are dealt from the deck.
+  useEffect(() => {
+    if (!playing) settleCardsNow();
+  }, [scenario, count]);
+  const play = () => {
+    if (playing) return setPlaying(false);
+    setScenario('waiting');
+    setPlaying(true);
+  };
   document.title = "Hold'em preview · BLKJK";
 
   const view = useMemo(() => sampleTable(scenario, count, theme || null), [scenario, count, theme]);
-  // Each new scenario's cards appear in place rather than flying in from the shoe.
-  useEffect(() => settleCardsNow(), [scenario, count]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 2200);
@@ -42,7 +65,13 @@ export function HoldemPreview() {
         <span class="wordmark small">Hold'em</span>
         <label class="pk-pick">
           <span>Hand</span>
-          <select value={scenario} onChange={(e) => setScenario((e.target as HTMLSelectElement).value as Scenario)}>
+          <select
+            value={scenario}
+            onChange={(e) => {
+              setPlaying(false);
+              setScenario((e.target as HTMLSelectElement).value as Scenario);
+            }}
+          >
             {(Object.keys(SCENARIOS) as Scenario[]).map((s) => (
               <option key={s} value={s}>
                 {SCENARIOS[s]}
@@ -71,6 +100,9 @@ export function HoldemPreview() {
             ))}
           </select>
         </label>
+        <button type="button" class={`btn ${playing ? 'ghost' : 'primary'} small pk-play`} onClick={play}>
+          {playing ? 'Stop' : 'Play hand'}
+        </button>
       </header>
       <main class="room">
         <div class="table-col">

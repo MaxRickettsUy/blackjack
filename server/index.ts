@@ -4,7 +4,7 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
-import { type ClientMessage, type ServerMessage, isGameKind } from '../shared/types.ts';
+import { type ClientMessage, type ServerMessage, isGameKind, isLeaderGame } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
@@ -300,7 +300,8 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     return reply(200, listed.slice(0, DEV ? 100 : 20));
   }
   if (path === '/api/profile') return reply(200, token ? wallets.profile(token) : null);
-  reply(200, wallets.leaderboard(token, 50));
+  const game = url.searchParams.get('game');
+  reply(200, wallets.leaderboard(token, 50, isLeaderGame(game) ? game : 'all'));
 }
 
 if (DEV) {
@@ -629,7 +630,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           room.setEmoji(token, msg.emoji);
           break;
         case 'leaderboard':
-          send({ t: 'leaderboard', board: wallets.leaderboard(token) });
+          send({ t: 'leaderboard', board: wallets.leaderboard(token, undefined, isLeaderGame(msg.game) ? msg.game : 'all') });
           break;
         case 'visibility':
           room.setPublic(token, Boolean(msg.public));

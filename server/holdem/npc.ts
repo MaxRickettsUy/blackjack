@@ -13,7 +13,7 @@ import type { HouseNpc } from '../table.ts';
  * it they estimate their chance of winning by dealing out the rest a few hundred times against
  * random hands, and weigh that against the price of a call. Personality sets how many hands they
  * play and raise, how hard they bet, how often they bluff, how stubbornly they call, and whether
- * they slow-play a monster.
+ * they slow-play a monster. docs/npcs.md sets out every rule below with its numbers.
  */
 
 export type PokerKind = 'rock' | 'shark' | 'regular' | 'station' | 'maniac';
@@ -167,6 +167,15 @@ export function decide(npc: PokerNpc, seen: Seen, rnd = Math.random, samples = 2
   return seen.street === 'preflop' ? preflop(npc, seen, rnd) : postflop(npc, seen, rnd, samples);
 }
 
+/**
+ * Before the flop, from the hand's rank among all starting hands (0 best) and position (which
+ * scales every threshold from 0.75, first to act, to 1.25 on the button).
+ * - Facing no raise: raise if rank < pfr (to 3 big blinds, plus up to half one per opponent; all
+ *   in if 12 big blinds or less), call if rank < vpip, else fold or check.
+ * - Facing a raise: re-raise if rank < pfr × 0.3 (to three times the bet, or all in if short);
+ *   call if rank < vpip × 0.45 + sticky × 0.3 and it costs no more than (0.25 + sticky) of the
+ *   stack, or at any price if rank < vpip × 0.2; else fold.
+ */
 function preflop(npc: PokerNpc, seen: Seen, rnd: () => number): PokerAction {
   const rank = startingRank(seen.hole);
   // Later position plays more hands: a quarter fewer under the gun, a quarter more on the button.
@@ -185,6 +194,17 @@ function preflop(npc: PokerNpc, seen: Seen, rnd: () => number): PokerAction {
   return passive(seen);
 }
 
+/**
+ * After the flop, from the chance of winning (e) against the players still in, and the price of a
+ * call (the call over the pot plus the call). Bluffs count fully against one opponent, half
+ * against more.
+ * - No bet to face: bet the pot × (0.5 + 0.35 × aggression) if e > 0.62 − 0.12 × aggression
+ *   (checking a monster above 0.85 as often as slowplay says); else bluff half the pot as often as
+ *   bluff says; else check.
+ * - Facing a bet: raise to the bet plus the pot × (0.6 + 0.4 × aggression) if e > 0.78 − 0.12 ×
+ *   aggression (just calling a monster as often as slowplay says); call if e + sticky × 0.3 covers
+ *   the price; bluff-raise to the bet plus the pot as often as bluff × 0.15; else fold.
+ */
 function postflop(npc: PokerNpc, seen: Seen, rnd: () => number, samples: number): PokerAction {
   const e = equity(seen.hole, seen.board, Math.max(1, seen.opponents), samples, rnd);
   const pot = Math.max(seen.pot, seen.bigBlind);

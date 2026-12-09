@@ -16,11 +16,8 @@ export type AnyTable = Room | HoldemRoom;
 /** A saved table of any game. One without a game is from before the casino: blackjack. */
 export type TableSnapshot = RoomSnapshot | HoldemSnapshot;
 
-/**
- * The games a new table can be opened for right now. Hold'em opens in development only until its
- * table is finished (docs/casino-plan.md, 2c).
- */
-export const OPEN_GAMES: readonly GameKind[] = process.env.NODE_ENV === 'production' ? ['blackjack'] : ['blackjack', 'holdem'];
+/** The games a new table can be opened for. A game not listed here is refused, and its saved tables left out. */
+export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem'];
 
 export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em" };
 

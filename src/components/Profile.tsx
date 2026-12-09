@@ -117,6 +117,14 @@ function ProfileDetails({
             {profile.stats.blackjacks > 0 && <>, {profile.stats.blackjacks} blackjack{profile.stats.blackjacks > 1 ? 's' : ''}</>}
             {profile.stats.rebuys > 0 && <>, {profile.stats.rebuys} buyback{profile.stats.rebuys > 1 ? 's' : ''}</>}, best {money(profile.stats.peak)}
           </p>
+          {/* Hold'em, once you've played: hands, pots won, the biggest, and your net. */}
+          {profile.holdem && profile.holdem.hands > 0 && (
+            <p class="profile-stats">
+              Hold'em: {profile.holdem.hands.toLocaleString()} {profile.holdem.hands === 1 ? 'hand' : 'hands'}, {profile.holdem.won} {profile.holdem.won === 1 ? 'pot' : 'pots'} won
+              {profile.holdem.biggestPot > 0 && <>, biggest {money(profile.holdem.biggestPot)}</>},{' '}
+              <span class={profile.holdem.net > 0 ? 'up' : profile.holdem.net < 0 ? 'down' : ''}>{money(profile.holdem.net, { sign: true })}</span>
+            </p>
+          )}
         </>
       )}
 

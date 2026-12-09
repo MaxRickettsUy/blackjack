@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Leaderboard, LeaderRow } from '../../shared/types.ts';
+import { type LeaderGame, type Leaderboard, type LeaderRow, isLeaderGame } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { lastTable, playerToken } from '../net.ts';
 import { NameIcon } from './Emoji.tsx';
@@ -20,16 +20,32 @@ function Row({ row }: { row: LeaderRow }) {
 }
 
 /** /leaderboard: everyone's all-time standings, refreshed every half minute. */
+const VIEWS: { game: LeaderGame; label: string }[] = [
+  { game: 'all', label: 'Overall' },
+  { game: 'blackjack', label: 'Blackjack' },
+  { game: 'holdem', label: "Hold'em" },
+];
+
 export function LeaderboardPage() {
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Overall, or one game's standings; kept in the address (?game=holdem) so a view can be linked.
+  const [game, setGame] = useState<LeaderGame>(() => {
+    const g = new URLSearchParams(location.search).get('game');
+    return isLeaderGame(g) ? g : 'all';
+  });
+  const choose = (g: LeaderGame) => {
+    setGame(g);
+    setBoard(null);
+    history.replaceState(null, '', g === 'all' ? '/leaderboard' : `/leaderboard?game=${g}`);
+  };
 
   useEffect(() => {
     document.title = 'Leaderboard · BLKJK';
     const load = async () => {
       try {
         // Your token goes in a header so the server can mark your row; it never appears in a URL.
-        const res = await fetch('/api/leaderboard', { headers: { 'x-player-token': playerToken() } });
+        const res = await fetch(`/api/leaderboard?game=${game}`, { headers: { 'x-player-token': playerToken() } });
         const body = await res.json();
         if (!res.ok) throw new Error(body.error ?? 'Could not load the leaderboard.');
         setBoard(body as Leaderboard);
@@ -41,7 +57,7 @@ export function LeaderboardPage() {
     void load();
     const t = setInterval(load, 30_000);
     return () => clearInterval(t);
-  }, []);
+  }, [game]);
 
   const table = lastTable();
   const youBelow = board?.you && !board.top.some((r) => r.you);
@@ -58,6 +74,13 @@ export function LeaderboardPage() {
       </header>
 
       <h1 class="lb-title">Leaderboard</h1>
+      <div class="menu-tabs lb-views" role="tablist" aria-label="Standings">
+        {VIEWS.map((v) => (
+          <button key={v.game} type="button" role="tab" class={`menu-tab${game === v.game ? ' on' : ''}`} aria-selected={game === v.game} onClick={() => choose(v.game)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
 
       {error && <p class="lb-note">{error}</p>}
       {!board && !error && <p class="lb-note">Loading…</p>}

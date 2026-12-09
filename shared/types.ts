@@ -209,6 +209,8 @@ export interface Profile {
   stats: PlayerStats;
   /** Theme codes of the secret tables you've found. */
   backs: string[];
+  /** Your Hold'em record, once you've played a hand. */
+  holdem: HoldemStats | null;
 }
 
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
@@ -221,7 +223,12 @@ export interface LeaderRow {
   you: boolean;
 }
 
+/** Which standings: everything, or one game's (docs/casino-plan.md: overall plus a view per game). */
+export type LeaderGame = 'all' | GameKind;
+export const isLeaderGame = (g: unknown): g is LeaderGame => g === 'all' || isGameKind(g);
+
 export interface Leaderboard {
+  game: LeaderGame;
   top: LeaderRow[];
   /** Your own row: ranked (maybe below the top), or null until you've played `minHands`. */
   you: LeaderRow | null;
@@ -246,7 +253,8 @@ export type ClientMessage =
       emoji?: string | null;
     }
   | { t: 'emoji'; emoji: string | null }
-  | { t: 'leaderboard' }
+  /** The standings: everything, or one game's. */
+  | { t: 'leaderboard'; game?: LeaderGame }
   /** A move at a Hold'em table: fold, check, call, bet, raise or all in. */
   | { t: 'poker'; action: PokerAction }
   /** At a Hold'em table between hands: top your chips back up, or sit out of hands and come back. */

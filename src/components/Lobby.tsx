@@ -31,8 +31,7 @@ function useOpenTables(enabled: boolean) {
  */
 const GAMES: { game: GameKind; name: string; blurb: string; stakes: string; open: boolean }[] = [
   { game: 'blackjack', name: 'Blackjack', blurb: 'Up to five friends against the dealer', stakes: 'Bets from $10', open: true },
-  // Open in development only, until its table is finished (docs/casino-plan.md, 2c).
-  { game: 'holdem', name: "Texas Hold'em", blurb: 'No-limit poker, six seats, friends against each other', stakes: 'Blinds from $1/$2', open: import.meta.env.DEV },
+  { game: 'holdem', name: "Texas Hold'em", blurb: 'No-limit poker, six seats, friends against each other', stakes: 'Blinds from $1/$2', open: true },
 ];
 
 const GAME_KEY = 'holecard.game';

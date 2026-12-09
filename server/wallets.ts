@@ -1,4 +1,4 @@
-import { type HoldemStats, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
+import { type HoldemStats, type LeaderGame, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { RULES } from './rules.ts';
 import { GameError } from './table.ts';
 
@@ -144,28 +144,37 @@ export class Wallets {
       profit: profitOf(w),
       stats: w.stats,
       backs: w.backs ?? [],
+      holdem: w.games?.holdem ?? null,
     };
   }
 
-  /** The all-time top `size` players by profit (rebuys count as money put in), and where `token` stands. */
-  leaderboard(token: string | null, size = LEADERBOARD_SIZE): Leaderboard {
-    const profit = profitOf;
+  /**
+   * The all-time top `size` players by profit, and where `token` stands: across everything (rebuys
+   * and buybacks count as money put in), or for one game. Hold'em's profit is its net; blackjack's
+   * is everything else. Each needs MIN_HANDS hands of what it ranks.
+   */
+  leaderboard(token: string | null, size = LEADERBOARD_SIZE, game: LeaderGame = 'all'): Leaderboard {
+    const holdem = (w: Wallet) => w.games?.holdem;
+    const profit = (w: Wallet) => (game === 'holdem' ? (holdem(w)?.net ?? 0) : game === 'blackjack' ? profitOf(w) - (holdem(w)?.net ?? 0) : profitOf(w));
+    const hands = (w: Wallet) => (game === 'holdem' ? (holdem(w)?.hands ?? 0) : game === 'blackjack' ? w.stats.hands : w.stats.hands + (holdem(w)?.hands ?? 0));
     const ranked = [...this.map.values()]
-      .filter((w) => w.name && w.stats.hands >= MIN_HANDS)
-      .sort((a, b) => profit(b) - profit(a) || b.stats.hands - a.stats.hands);
+      .filter((w) => w.name && hands(w) >= MIN_HANDS)
+      .sort((a, b) => profit(b) - profit(a) || hands(b) - hands(a));
     const row = (w: Wallet, i: number): LeaderRow => ({
       rank: i + 1,
       name: w.name!,
       emoji: w.emoji ?? null,
       profit: profit(w),
-      hands: w.stats.hands,
+      hands: hands(w),
       you: w.token === token,
     });
     const mine = token ? ranked.findIndex((w) => w.token === token) : -1;
+    const own = token ? this.map.get(token) : undefined;
     return {
+      game,
       top: ranked.slice(0, size).map(row),
       you: mine >= 0 ? row(ranked[mine], mine) : null,
-      yourHands: (token && this.map.get(token)?.stats.hands) || 0,
+      yourHands: own ? hands(own) : 0,
       minHands: MIN_HANDS,
     };
   }

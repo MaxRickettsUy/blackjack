@@ -2602,8 +2602,13 @@ input {
   color: var(--muted);
 }
 
-.profile-profit.up {
+.profile-profit.up,
+.profile-stats .up {
   color: var(--up);
+}
+
+.profile-stats .down {
+  color: var(--down);
 }
 
 .profile-profit.down {
@@ -4375,4 +4380,10 @@ input {
   position: absolute;
   transform: translate(-50%, -100%);
   pointer-events: none;
+}
+
+/* The leaderboard page's views: overall, then each game. */
+.lb-views {
+  margin: 0 0 18px;
+  max-width: 420px;
 }

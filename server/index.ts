@@ -529,7 +529,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
             return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
           makeRoomForTable();
-          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets);
+          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets, typeof msg.stakes === 'string' ? msg.stakes : undefined);
           rooms.set(target.code, target);
         }
         let player;

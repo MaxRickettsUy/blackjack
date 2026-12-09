@@ -137,7 +137,8 @@ function HoleCards({ cards, cw, dx, lit }: { cards: PublicCard[]; cw: number; dx
 /** A word on what a player is doing, for their name plate. */
 function stateLine(p: HoldemPlayerView, view: HoldemView, mine = false): string {
   if (!p.connected) return 'Away';
-  if (p.sittingOut) return 'Sitting out';
+  // Choosing to sit out mid-hand still plays out the hand you were dealt.
+  if (p.sittingOut && p.cards.length === 0) return 'Sitting out';
   if (view.street === 'waiting') return 'Waiting for the deal';
   if (p.won) return `Wins ${money(p.won)}`;
   if (view.street === 'showdown') return p.folded ? 'Folded' : (p.best?.name ?? '');

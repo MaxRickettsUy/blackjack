@@ -20,7 +20,7 @@ import { money } from './format.ts';
 import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { BlackjackBank, BlackjackBankrolls, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
-import { HoldemBank, HoldemPlay } from './games/holdem.tsx';
+import { HoldemBank, HoldemPlay, HoldemPlayers, HoldemSeatSettings } from './games/holdem.tsx';
 
 const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -88,7 +88,7 @@ function App() {
         initialName={savedName()}
         busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
         error={conn.error?.message ?? null}
-        onJoin={(name, c, game) => conn.join(name, c, game)}
+        onJoin={(name, c, game, stakes) => conn.join(name, c, game, stakes)}
         emoji={emoji}
         onEmoji={setEmoji}
       />
@@ -119,7 +119,11 @@ function App() {
   } else {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <HoldemPlay table={table} conn={conn} />;
-    if (me) bank = <HoldemBank me={me} />;
+    if (me) {
+      bank = <HoldemBank me={me} />;
+      menuTop = <HoldemSeatSettings table={table} me={me} send={conn.send} />;
+    }
+    menuBottom = <HoldemPlayers table={table} me={conn.playerId} />;
   }
 
   return (

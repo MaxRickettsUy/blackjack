@@ -11,7 +11,20 @@ import { Countdown } from '../Countdown.tsx';
 /** What the dock asks for: a move, as sent to the server. */
 export type PokerChoice = PokerAction;
 
-export function HoldemDock({ view, me, skew, onAct }: { view: HoldemView; me: string; skew: number; onAct: (c: PokerChoice) => void }) {
+export function HoldemDock({
+  view,
+  me,
+  skew,
+  onAct,
+  onSeat,
+}: {
+  view: HoldemView;
+  me: string;
+  skew: number;
+  onAct: (c: PokerChoice) => void;
+  /** Top up or sit out and back (the preview leaves it out). */
+  onSeat?: (d: 'top-up' | 'sit-out' | 'sit-in') => void;
+}) {
   const p = view.players.find((x) => x.id === me);
   const turn = view.turn?.playerId === me ? view.turn : null;
   const pot = potTotal(view);
@@ -21,6 +34,23 @@ export function HoldemDock({ view, me, skew, onAct }: { view: HoldemView; me: st
   useEffect(() => setTo(turn?.minTo ?? 0), [turn?.minTo, view.hand, view.street]);
 
   if (!p) return null;
+
+  // Sitting out, or out of chips: say so, and offer the way back.
+  const chips = p.stack + p.bet;
+  const dealtIn = p.cards.length > 0 && view.street !== 'waiting';
+  if (onSeat && p.sittingOut && !dealtIn) {
+    const broke = chips < view.blinds.big;
+    return (
+      <section class="dock pk-dock">
+        <div class="dock-row">
+          <p class="dock-note">{broke ? "You're out of chips." : "You're sitting out: hands are dealt around you."}</p>
+          <button type="button" class="btn primary" onClick={() => onSeat(broke ? 'top-up' : 'sit-in')}>
+            {broke ? `Top up to ${money(view.buyIn.max)}` : 'Deal me back in'}
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   if (!turn) {
     let note: preact.ComponentChildren;

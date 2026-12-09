@@ -1,4 +1,5 @@
 import { type GameKind, isGameKind } from '../shared/types.ts';
+import { STAKES } from '../shared/holdem.ts';
 import { DEFAULT_STAKES, HoldemRoom, type HoldemSnapshot } from './holdem/room.ts';
 import { GameError, Room, type RoomSnapshot } from './room.ts';
 import type { Wallets } from './wallets.ts';
@@ -24,13 +25,20 @@ export const OPEN_GAMES: readonly GameKind[] = process.env.NODE_ENV === 'product
 export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em" };
 
 /** A new table playing `game`, or a GameError if that game can't be played yet. */
-export function openTable(game: GameKind, code: string, onChange: (table: AnyTable) => void, wallets: Wallets): AnyTable {
+export function openTable(
+  game: GameKind,
+  code: string,
+  onChange: (table: AnyTable) => void,
+  wallets: Wallets,
+  /** A Hold'em table's stakes, by id (shared/holdem.ts STAKES); the lowest if unknown. */
+  stakes?: string,
+): AnyTable {
   if (!OPEN_GAMES.includes(game)) throw new GameError(`${GAME_NAMES[game]} isn't open yet.`);
   switch (game) {
     case 'blackjack':
       return new Room(code, onChange, wallets);
     case 'holdem':
-      return new HoldemRoom(code, onChange, wallets, DEFAULT_STAKES);
+      return new HoldemRoom(code, onChange, wallets, STAKES.find((s) => s.id === stakes) ?? DEFAULT_STAKES);
   }
 }
 

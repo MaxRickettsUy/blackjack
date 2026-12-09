@@ -1,4 +1,4 @@
-import type { HoldemPlayerView, HoldemView, LastAction, PokerAction, Street } from '../../shared/holdem.ts';
+import { type HoldemPlayerView, type HoldemView, type LastAction, type PokerAction, type Street, stakesLabel } from '../../shared/holdem.ts';
 import { describeHand } from '../../shared/poker.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
 import { npcName } from '../npc.ts';
@@ -170,6 +170,12 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
 
   protected changed() {
     this.onChange(this);
+  }
+
+  /** The lobby lists a Hold'em table with its blinds. */
+  listing(everything = false) {
+    const l = super.listing(everything);
+    return l && { ...l, stakes: stakesLabel(this.stakes) };
   }
 
   /** Chips held at this table: what a restart would give back (a hand in play is void). */

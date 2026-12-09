@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
-import { reconcileChips } from '../server/games.ts';
+import { openTable, reconcileChips } from '../server/games.ts';
 import { HoldemRoom } from '../server/holdem/room.ts';
 import { Wallets, holdings } from '../server/wallets.ts';
 import type { HoldemView } from '../shared/holdem.ts';
@@ -75,6 +75,41 @@ describe('sitting down', () => {
     sit('t-bo', 'Bo');
     await pass(3100);
     assert.equal(room.view().street, 'preflop');
+  });
+});
+
+describe('stakes, sitting out and topping up', () => {
+  test('a $5/$10 table buys in for up to $1,000, and the lobby lists its blinds', () => {
+    const wallets = new Wallets(() => true);
+    const room = openTable('holdem', 'BIGS', () => {}, wallets, '5-10') as HoldemRoom;
+    room.join('t-ana', 'Ana', 'UTC');
+    room.connect('t-ana');
+    assert.equal(room.players.get('t-ana')!.chips, 1000);
+    assert.deepEqual(room.view().buyIn, { min: 400, max: 1000 });
+    assert.equal(room.listing()?.stakes, '$5/$10');
+    assert.equal((openTable('holdem', 'ODDS', () => {}, wallets, 'nonsense') as HoldemRoom).stakes.big, 2, 'unknown stakes are the lowest');
+  });
+
+  test('sitting out deals you out until you come back; topping up refills you from your bankroll', async () => {
+    const { room, sit } = setup();
+    const ana = sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    room.setSittingOut('t-ana', true);
+    await pass(3100);
+    assert.equal(room.view().street, 'waiting', 'Bo alone is not dealt in');
+    room.setSittingOut('t-ana', false);
+    await pass(3100);
+    assert.equal(room.view().street, 'preflop');
+    assert.throws(() => room.topUp('t-ana'), /Top up between hands|already at the most/);
+    for (let guard = 0; guard < 100 && room.view().street !== 'showdown'; guard++) {
+      actFor(room, 'fold');
+      await pass(500);
+    }
+    await pass(5100);
+    if (ana.chips < 200) {
+      room.topUp('t-ana');
+      assert.equal(ana.chips, 200);
+    }
   });
 });
 

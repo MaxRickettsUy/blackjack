@@ -193,6 +193,8 @@ export interface TableListing {
   private: boolean;
   /** A themed table's code, if it is one. */
   theme: string | null;
+  /** A Hold'em table's blinds, as shown ("$1/$2"). */
+  stakes?: string;
 }
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
@@ -233,6 +235,8 @@ export type ClientMessage =
       t: 'join';
       /** The game to play when opening a new table (blackjack if left out); joining by code ignores it. */
       game?: GameKind;
+      /** A new Hold'em table's stakes (shared/holdem.ts STAKES; the lowest if left out). */
+      stakes?: string;
       code?: string;
       name: string;
       token: string;

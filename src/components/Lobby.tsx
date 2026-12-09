@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Card, GameKind, TableListing } from '../../shared/types.ts';
+import { STAKES, stakesLabel } from '../../shared/holdem.ts';
 import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
@@ -35,6 +36,32 @@ const GAMES: { game: GameKind; name: string; blurb: string; stakes: string; open
 ];
 
 const GAME_KEY = 'holecard.game';
+const STAKES_KEY = 'holecard.stakes';
+
+/** The Hold'em stakes you last picked, remembered on this device; the lowest if unreadable. */
+function savedStakes(): string {
+  try {
+    const s = localStorage.getItem(STAKES_KEY);
+    return STAKES.find((x) => x.id === s)?.id ?? STAKES[0].id;
+  } catch {
+    return STAKES[0].id;
+  }
+}
+
+/** Hold'em's stakes, each with the most you can bring (100 big blinds). */
+function StakesPicker({ stakes, onPick }: { stakes: string; onPick: (id: string) => void }) {
+  return (
+    <div class="stakes-picker" role="radiogroup" aria-label="Stakes">
+      <span class="stakes-label">Blinds</span>
+      {STAKES.map((s) => (
+        <button key={s.id} type="button" role="radio" aria-checked={s.id === stakes} class={`stack-choice${s.id === stakes ? ' on' : ''}`} onClick={() => onPick(s.id)}>
+          {stakesLabel(s)}
+          <span class="stakes-buyin"> · up to ${(s.big * 100).toLocaleString('en-US')}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** The game you last picked, remembered on this device: a convenience, so blackjack if unreadable. */
 function savedGame(): GameKind {
@@ -125,6 +152,7 @@ function OpenTables({
                   {t.private && (
                     <span class="open-private">{t.theme && isThemeCode(t.theme) ? THEMES[t.theme].name : 'private'}</span>
                   )}
+                  {t.stakes && <span class="open-private">{t.stakes}</span>}
                   {t.npcs > 0 && ` · ${t.npcs} 🤖`}
                   {` · ${t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`}`}
                   {t.playing && ' · in a hand'}
@@ -166,13 +194,14 @@ export function Lobby({
   initialName: string;
   busy: boolean;
   error: string | null;
-  onJoin: (name: string, code?: string, game?: GameKind) => void;
+  onJoin: (name: string, code?: string, game?: GameKind, stakes?: string) => void;
   emoji: string | null;
   onEmoji: (e: string | null) => void;
 }) {
   const [name, setName] = useState(initialName);
   const [joinCode, setJoinCode] = useState('');
   const [game, setGame] = useState<GameKind>(savedGame);
+  const [stakes, setStakes] = useState(savedStakes);
   const trimmed = name.trim();
   // The list is for people arriving at the front door; an invite link goes straight to its table.
   const tables = useOpenTables(!code);
@@ -186,12 +215,21 @@ export function Lobby({
       /* per-viewer convenience only */
     }
   };
+  const pickStakes = (id: string) => {
+    setStakes(id);
+    try {
+      localStorage.setItem(STAKES_KEY, id);
+    } catch {
+      /* per-viewer convenience only */
+    }
+  };
+  const stakesName = stakesLabel(STAKES.find((s) => s.id === stakes) ?? STAKES[0]);
 
   const submit = (e: Event, withCode?: string) => {
     e.preventDefault();
     if (!trimmed) return;
     // A code joins that table, whatever it plays; otherwise a new table of the chosen game.
-    onJoin(trimmed, withCode, withCode ? undefined : game);
+    onJoin(trimmed, withCode, withCode ? undefined : game, withCode || game !== 'holdem' ? undefined : stakes);
   };
 
   return (
@@ -213,6 +251,7 @@ export function Lobby({
         </p>
 
         {!code && <GamePicker game={game} tables={tables} onPick={pick} />}
+        {!code && game === 'holdem' && <StakesPicker stakes={stakes} onPick={pickStakes} />}
 
         <form class="lobby-form" onSubmit={(e) => submit(e, code ?? undefined)}>
           <div class="field">
@@ -232,7 +271,13 @@ export function Lobby({
             </div>
           </div>
           <button class="btn primary large" disabled={!trimmed || busy}>
-            {busy ? 'Finding your seat…' : code ? `Sit down at ${code}` : `Open a ${chosen.name.toLowerCase()} table`}
+            {busy
+              ? 'Finding your seat…'
+              : code
+                ? `Sit down at ${code}`
+                : game === 'holdem'
+                  ? `Open a ${stakesName} Hold'em table`
+                  : `Open a ${chosen.name.toLowerCase()} table`}
           </button>
         </form>
 

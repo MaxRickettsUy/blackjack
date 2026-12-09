@@ -1,5 +1,6 @@
 import { type HoldemStats, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
-import { GameError, RULES } from './room.ts';
+import { RULES } from './rules.ts';
+import { GameError } from './table.ts';
 
 /**
  * A player's money, kept per browser token rather than per table, so the same bankroll follows

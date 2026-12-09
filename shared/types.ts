@@ -245,6 +245,8 @@ export type ClientMessage =
   | { t: 'leaderboard' }
   /** A move at a Hold'em table: fold, check, call, bet, raise or all in. */
   | { t: 'poker'; action: PokerAction }
+  /** At a Hold'em table between hands: top your chips back up, or sit out of hands and come back. */
+  | { t: 'holdem'; do: 'top-up' | 'sit-out' | 'sit-in' }
   /** Start (or resume) a buyback mini game, play a move in it, or collect its winnings. */
   /** `game` (development only) picks which game, and skips the "below the minimum" rule. */
   | { t: 'buyback'; game?: BuybackGame }

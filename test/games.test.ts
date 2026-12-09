@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { openTable, parsePermanent } from '../server/games.ts';
+import { OPEN_GAMES, openTable, parsePermanent } from '../server/games.ts';
 import { Wallets } from '../server/wallets.ts';
 
 describe('permanent tables (PERMANENT_TABLES)', () => {
@@ -19,10 +19,15 @@ describe('permanent tables (PERMANENT_TABLES)', () => {
     assert.equal(tables.get('DEAL'), 'blackjack');
   });
 
-  test("Hold'em tables are refused until the game is open", () => {
+  test("Hold'em tables open where Hold'em is open (development), and are refused where it isn't", () => {
     const { tables, warnings } = parsePermanent('POKR:holdem');
-    assert.equal(tables.size, 0);
-    assert.match(warnings[0], /Texas Hold'em isn't open yet/);
+    if (OPEN_GAMES.includes('holdem')) {
+      assert.equal(tables.get('POKR'), 'holdem');
+      assert.deepEqual(warnings, []);
+    } else {
+      assert.equal(tables.size, 0);
+      assert.match(warnings[0], /Texas Hold'em isn't open yet/);
+    }
   });
 
   test('bad entries are skipped with a warning; the rest still open', () => {
@@ -34,11 +39,12 @@ describe('permanent tables (PERMANENT_TABLES)', () => {
 });
 
 describe('opening tables', () => {
-  test('a blackjack table plays blackjack; other games refuse until they open', () => {
+  test("each game's table plays its game; a game that isn't open refuses", () => {
     const wallets = new Wallets(() => false);
     const t = openTable('blackjack', 'ABCD', () => {}, wallets);
     assert.equal(t.game, 'blackjack');
     assert.equal(t.code, 'ABCD');
-    assert.throws(() => openTable('holdem', 'POKR', () => {}, wallets), /isn't open yet/);
+    if (OPEN_GAMES.includes('holdem')) assert.equal(openTable('holdem', 'POKR', () => {}, wallets).game, 'holdem');
+    else assert.throws(() => openTable('holdem', 'POKR', () => {}, wallets), /isn't open yet/);
   });
 });

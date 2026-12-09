@@ -18,18 +18,14 @@ import { rebetAmount } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, newNpc, npcBet, npcPlay, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { themeMinBet } from '../shared/themes.ts';
-import { GameError, type Seat, Table, type Vacate, newId } from './table.ts';
+import { GameError, NO_TIMERS, type Seat, Table, type Vacate, newId } from './table.ts';
 import type { Wallets } from './wallets.ts';
 
-export { GameError, isGameError } from './table.ts';
+export { GameError, NO_TIMERS, isGameError } from './table.ts';
 
-export const RULES: Rules = {
-  decks: 6,
-  minBet: 10,
-  maxBet: 5000,
-  startingBankroll: 1000,
-  seats: 5,
-};
+import { RULES } from './rules.ts';
+
+export { RULES };
 
 const TIMING = {
   deal: 380, // between cards on the deal
@@ -41,13 +37,6 @@ const TIMING = {
   settle: 5_500,
 };
 
-/**
- * Development only (`pnpm dev:inspect`): a person's decisions are never forced, so the UI can be
- * inspected at leisure. The turn clock still runs and its bar still shows, but it starts over
- * instead of standing you; insurance and the betting countdown have no clock. A production
- * server ignores it.
- */
-export const NO_TIMERS = process.env.NODE_ENV !== 'production' && process.env.NO_TIMERS === '1';
 
 const MAX_HANDS = 4;
 const HISTORY = 80;
@@ -774,7 +763,8 @@ export class Room extends Table<Player, Npc> {
 
   // ─── Views ─────────────────────────────────────────────────────────────
 
-  view(): BlackjackView {
+  // The same for everyone: blackjack has no hidden cards of one player's that another shouldn't see.
+  view(_viewer?: string | null): BlackjackView {
     const visible: PublicCard[] = this.dealer.map((c, i) =>
       i === 1 && !this.holeRevealed ? { id: c.id, hidden: true } : c,
     );

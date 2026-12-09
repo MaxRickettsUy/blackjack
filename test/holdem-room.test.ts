@@ -1,0 +1,215 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, mock, test } from 'node:test';
+import { reconcileChips } from '../server/games.ts';
+import { HoldemRoom } from '../server/holdem/room.ts';
+import { Wallets, holdings } from '../server/wallets.ts';
+import type { HoldemView } from '../shared/holdem.ts';
+
+/** A Hold'em table: buy-ins, dealing, clocks, leaving, hidden cards and saving (docs/casino-plan.md, 2a). */
+
+async function pass(ms: number) {
+  for (let t = 0; t < ms; t += 100) {
+    mock.timers.tick(100);
+    await new Promise((r) => setImmediate(r));
+  }
+}
+
+function setup() {
+  const wallets = new Wallets(() => true);
+  const room = new HoldemRoom('POKR', () => {}, wallets);
+  const sit = (token: string, name = token) => {
+    room.join(token, name, 'UTC');
+    room.connect(token);
+    return room.players.get(token)!;
+  };
+  return { room, wallets, sit };
+}
+
+/** Everyone's money: bankrolls plus chips on the table. Never changes. */
+const money = (wallets: Wallets) => [...wallets.all()].reduce((s, w) => s + holdings(w), 0);
+
+/** The player whose turn it is acts: call or check (or `move`). */
+function actFor(room: HoldemRoom, move?: 'fold' | 'allin') {
+  const v = room.view();
+  const p = [...room.players.values()].find((q) => q.id === v.turn?.playerId);
+  if (!p || !v.turn) return false;
+  room.act(p.token, move ? { kind: move } : { kind: v.turn.toCall ? 'call' : 'check' });
+  return true;
+}
+
+beforeEach(() => mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date('2026-12-08T15:00:00Z').getTime() }));
+afterEach(() => mock.timers.reset());
+
+describe('sitting down', () => {
+  test('sitting buys in for 100 big blinds from the bankroll; the chips count as on the table', () => {
+    const { room, sit } = setup();
+    const p = sit('t-ana', 'Ana');
+    assert.equal(p.chips, 200);
+    assert.equal(p.wallet.bankroll, 800);
+    assert.equal(p.wallet.onTables, 200);
+    assert.equal(room.view().players[0].stack, 200);
+  });
+
+  test('a short bankroll buys in for what it has', () => {
+    const { room, wallets } = setup();
+    wallets.get('t-bo').bankroll = 70;
+    room.join('t-bo', 'Bo', 'UTC');
+    assert.equal(room.players.get('t-bo')!.chips, 70);
+    assert.equal(wallets.get('t-bo').bankroll, 0);
+  });
+
+  test('leaving between hands cashes out', () => {
+    const { room, sit } = setup();
+    const p = sit('t-ana', 'Ana');
+    room.leave('t-ana');
+    assert.equal(p.chips, 0);
+    assert.equal(p.wallet.bankroll, 1000);
+    assert.equal(p.wallet.onTables, undefined);
+  });
+
+  test('nobody is dealt in alone, and no hand starts without a person connected', async () => {
+    const { room, sit } = setup();
+    sit('t-ana', 'Ana');
+    await pass(5000);
+    assert.equal(room.view().street, 'waiting');
+    sit('t-bo', 'Bo');
+    await pass(3100);
+    assert.equal(room.view().street, 'preflop');
+  });
+});
+
+describe('a hand', () => {
+  test('each player sees only their own hole cards; ids of hidden cards match nothing shown', async () => {
+    const { room, sit } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    await pass(3100);
+    const ana: HoldemView = room.view('t-ana');
+    const anaSelf = ana.players.find((p) => p.name === 'Ana')!;
+    const anaBo = ana.players.find((p) => p.name === 'Bo')!;
+    assert.ok(anaSelf.cards.every((c) => !('hidden' in c)), 'Ana sees her cards');
+    assert.ok(anaBo.cards.every((c) => 'hidden' in c), "Ana doesn't see Bo's");
+    assert.ok(anaSelf.best?.name, 'and what she holds is spelled out');
+    assert.equal(anaBo.best, null);
+    const spectator = room.view(null);
+    assert.ok(spectator.players.every((p) => p.cards.every((c) => 'hidden' in c)), 'nobody else sees any');
+    assert.ok(!JSON.stringify(ana).includes('t-bo'), "no one's token is in the view");
+  });
+
+  test('a hand plays through to the end, and the chips move between players with nothing lost', async () => {
+    const { room, wallets, sit } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    const before = money(wallets);
+    await pass(3100);
+    for (let guard = 0; guard < 100 && room.view().street !== 'showdown'; guard++) {
+      actFor(room);
+      await pass(1500);
+    }
+    assert.equal(room.view().street, 'showdown');
+    const won = room.view().players.filter((p) => p.won);
+    assert.ok(won.length >= 1, 'someone won');
+    assert.equal(money(wallets), before);
+    for (const p of room.players.values()) assert.equal(p.wallet.onTables ?? 0, p.chips, `${p.name}'s chips on the table match`);
+    // Results stay up for 5 seconds, then the next hand comes 3 seconds later.
+    await pass(8200);
+    assert.equal(room.view().hand, 2, 'the next hand is dealt');
+  });
+
+  test("the clock checks or folds for you; two in a row and you're sitting out", async () => {
+    const { room, sit } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    await pass(3100);
+    const first = room.view().turn!.playerId;
+    const p = [...room.players.values()].find((q) => q.id === first)!;
+    await pass(20_100);
+    assert.equal(p.timeouts, 1);
+    assert.ok(room.view().log.some((l) => l.text === `${p.name} ran out of time`));
+    // Next hand: let it run out on them again.
+    for (let guard = 0; guard < 200 && p.timeouts < 2; guard++) {
+      const v = room.view();
+      if (v.turn && v.turn.playerId !== p.id) actFor(room);
+      await pass(1000);
+    }
+    assert.equal(p.sittingOut, true);
+  });
+
+  test('leaving mid-hand folds you when your turn comes, and cashes out when the hand ends', async () => {
+    const { room, sit } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    sit('t-cy', 'Cy');
+    await pass(3100);
+    const leaver = [...room.players.values()].find((q) => q.id !== room.view().turn!.playerId)!;
+    room.leave(leaver.token);
+    assert.notEqual(leaver.seat, null, 'still seated while the hand plays');
+    for (let guard = 0; guard < 200 && room.view().hand === 1; guard++) {
+      actFor(room);
+      await pass(1000);
+    }
+    await pass(9000);
+    assert.equal(leaver.seat, null);
+    assert.equal(leaver.chips, 0);
+    assert.equal(leaver.wallet.onTables, undefined);
+  });
+});
+
+describe('saving', () => {
+  test('a restart mid-hand voids it: everyone has the chips they had when it was dealt', async () => {
+    const { room, wallets, sit } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    const before = money(wallets);
+    await pass(3100);
+    actFor(room, 'allin');
+    const saved = JSON.parse(JSON.stringify(room.snapshot()));
+    assert.deepEqual(
+      saved.players.map((p: { chips: number }) => p.chips),
+      [200, 200],
+    );
+    const back = HoldemRoom.restore(saved, () => {}, wallets);
+    reconcileChips(wallets, [back]);
+    assert.equal(money(wallets), before, 'nothing gained or lost');
+    assert.equal(back.view().street, 'waiting');
+    assert.equal(back.players.get('t-ana')!.chips, 200);
+  });
+});
+
+describe('every dollar accounted for', () => {
+  test('200 hands between bots who call, raise, fold and leave: total money never changes', async () => {
+    const { room, wallets, sit } = setup();
+    // Deep pockets, so nobody goes broke and stops the game before 200 hands.
+    for (const t of ['a', 'b', 'c', 'd', 'e']) wallets.get(`t-${t}`).bankroll = 100_000;
+    for (const t of ['a', 'b', 'c', 'd', 'e']) sit(`t-${t}`);
+    const before = money(wallets);
+    const rnd = (n: number) => Math.floor(Math.random() * n);
+    for (let guard = 0; guard < 80_000 && room.view().hand < 200; guard++) {
+      const v = room.view();
+      const p = [...room.players.values()].find((q) => q.id === v.turn?.playerId);
+      if (p && v.turn) {
+        const roll = rnd(10);
+        if (roll === 0) room.act(p.token, { kind: 'fold' });
+        else if (roll === 1 && v.turn.minTo !== null) {
+          const facing = v.players.some((q) => q.bet > 0);
+          room.act(p.token, { kind: facing ? 'raise' : 'bet', to: v.turn.minTo });
+        }
+        else if (roll === 2 && (v.turn.minTo !== null || v.turn.toCall >= p.chips)) room.act(p.token, { kind: 'allin' });
+        else room.act(p.token, { kind: v.turn.toCall ? 'call' : 'check' });
+      }
+      // Now and then someone leaves and comes back, or tops up.
+      if (rnd(200) === 0) {
+        const q = [...room.players.values()][rnd(room.players.size)];
+        if (q.seat !== null) room.leave(q.token);
+        else sit(q.token);
+      }
+      if (rnd(100) === 0) {
+        const q = [...room.players.values()].find((x) => x.seat !== null && x.chips < 50 && !x.inRound);
+        if (q && q.wallet.bankroll > 0) room.topUp(q.token);
+      }
+      await pass(rnd(3) ? 100 : 1500);
+      assert.equal(money(wallets), before, `money changed at hand ${room.view().hand}`);
+    }
+    assert.ok(room.view().hand >= 200, `played ${room.view().hand} hands`);
+  });
+});

@@ -15,6 +15,13 @@ import { type Wallet, type Wallets, creditBuyback, holdings } from './wallets.ts
 
 export class GameError extends Error {}
 
+/**
+ * Development only (`pnpm dev:inspect`): a person's decisions are never forced, so the UI can be
+ * inspected at leisure. The turn clock still runs and its bar still shows, but it starts over
+ * instead of acting for you; other countdowns have no clock. A production server ignores it.
+ */
+export const NO_TIMERS = process.env.NODE_ENV !== 'production' && process.env.NO_TIMERS === '1';
+
 /** A house NPC as the table sees it: how long they'll stay, and whether they've promised their seat. */
 export interface HouseNpc {
   /** Rounds left before they get up and leave on their own. */
@@ -73,8 +80,8 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   constructor(
     readonly code: string,
     protected readonly wallets: Wallets,
-    /** How many seats, and what a house NPC sits down with. */
-    protected readonly table: { seats: number; startingBankroll: number },
+    /** How many seats, what a house NPC sits down with, and whether NPCs come at all (default yes). */
+    protected readonly table: { seats: number; startingBankroll: number; npcs?: boolean },
   ) {
     this.theme = isThemeCode(code) ? code : null;
     if (this.theme) this.isPublic = false;
@@ -96,14 +103,16 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   protected onAway(_p: P): void {}
   /** Someone sat down between hands (after NPCs have come and gone). */
   protected onSeated(): void {}
+  /** A person has just taken a seat (joining, or after waiting for one): a Hold'em buy-in. */
+  protected onSit(_p: P): void {}
   /** Seats changed between hands (someone left or was freed, after NPCs came and went). */
   protected onSeatsChanged(): void {}
   /** A buyback's winnings just landed in this player's wallet. */
   protected onBuyback(_p: P): void {}
   /** Tell the server this table changed, to send everyone the new view. */
   protected abstract changed(): void;
-  /** The table as its players see it. */
-  abstract view(): TableView;
+  /** The table as `viewer` sees it (a token): some games show each player only their own cards. */
+  abstract view(viewer?: string | null): TableView;
   /** What's saved to survive a restart: at least the game and code. */
   abstract snapshot(): { game: GameKind; code: string };
   /** Money this token has riding on a hand still in play here: refunded if the server restarts. */
@@ -175,6 +184,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       this.players.set(token, p);
       this.forgetDeparted();
       this.addLog(`${name} sat down`, 'info');
+      this.onSit(p);
       if (this.betweenHands) {
         // The first person at a quiet table finds the regulars already there.
         this.manageNpcs(!this.seatedPlayers().some((q) => q.npc));
@@ -381,6 +391,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       p.seat = seat;
       p.waitingForSeat = false;
       this.addLog(`${p.name} sat down`, 'info');
+      this.onSit(p);
     }
   }
 
@@ -390,6 +401,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
    * and always one seat left open so a person can join. With no people seated, they all go.
    */
   protected manageNpcs(arriving = false) {
+    if (this.table.npcs === false) return;
     const seated = this.seatedPlayers();
     const people = seated.filter((p) => !p.npc);
     const npcs = seated.filter((p) => p.npc);

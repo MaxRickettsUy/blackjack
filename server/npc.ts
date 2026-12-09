@@ -41,9 +41,14 @@ const KINDS: { kind: NpcKind; weight: number; unit: [number, number] }[] = [
   { kind: 'streaky', weight: 2, unit: [25, 25] }, // decent play, presses bets on a winning run
 ];
 
-export function newNpc(taken: Set<string>): { name: string; npc: Npc } {
+/** A house regular's name nobody at the table has (shared by every game's NPCs). */
+export function npcName(taken: Set<string>): string {
   const free = NAMES.filter((n) => !taken.has(n));
-  const name = free.length ? pick(free) : `${pick(NAMES)} ${randInt(2, 9)}`;
+  return free.length ? pick(free) : `${pick(NAMES)} ${randInt(2, 9)}`;
+}
+
+export function newNpc(taken: Set<string>): { name: string; npc: Npc } {
+  const name = npcName(taken);
   let r = Math.random() * KINDS.reduce((s, k) => s + k.weight, 0);
   const k = KINDS.find((x) => (r -= x.weight) < 0) ?? KINDS[0];
   return {

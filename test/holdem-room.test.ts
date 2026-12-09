@@ -16,7 +16,7 @@ async function pass(ms: number) {
 
 function setup() {
   const wallets = new Wallets(() => true);
-  const room = new HoldemRoom('POKR', () => {}, wallets);
+  const room = new HoldemRoom('POKR', () => {}, wallets, undefined, { npcs: false });
   const sit = (token: string, name = token) => {
     room.join(token, name, 'UTC');
     room.connect(token);

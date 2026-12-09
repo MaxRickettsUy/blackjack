@@ -1,10 +1,12 @@
 import type { HoldemPlayerView, HoldemView, LastAction, PokerAction, Street } from '../../shared/holdem.ts';
 import { describeHand } from '../../shared/poker.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
+import { npcName } from '../npc.ts';
 import { RULES } from '../rules.ts';
-import { GameError, type HouseNpc, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
+import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type HandPlayer, HoldemHand } from './hand.ts';
+import { type PokerNpc, type Seen, decide, newPokerNpc, thinkMs } from './npc.ts';
 
 /**
  * A Texas Hold'em table (docs/casino-plan.md, 2.2 to 2.4): six seats, no-limit, fixed blinds. It
@@ -14,7 +16,8 @@ import { type HandPlayer, HoldemHand } from './hand.ts';
  * Money: sitting down buys in from your bankroll (up to 100 big blinds, at least 40, or what you
  * have); those chips sit on the table, counted in your wallet's `onTables`, until you leave and
  * they go back. A hand cut off by a restart is void: everyone gets back the chips they had when it
- * started. No NPCs yet: they need a poker brain (step 2b).
+ * started. House NPCs (./npc.ts) fill seats at busy times, as at blackjack, playing from exactly
+ * what a person in their seat would see; their chips are their own, not anyone's wallet.
  */
 
 export interface Stakes {
@@ -33,9 +36,6 @@ const TIMING = {
   turn: 20_000,
   turnAway: 6_000, // when the player whose turn it is has disconnected
 };
-
-/** A poker NPC: just the shared parts until they get a brain (step 2b). */
-type PokerNpc = HouseNpc;
 
 export interface HoldemPlayer extends Seat {
   npc: PokerNpc | null;
@@ -84,8 +84,10 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     private readonly onChange: (room: HoldemRoom) => void,
     wallets: Wallets,
     stakes: Stakes = DEFAULT_STAKES,
+    /** House NPCs come and go (tests turn them off). */
+    options: { npcs?: boolean } = {},
   ) {
-    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: false });
+    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: options.npcs ?? true });
     this.stakes = stakes;
   }
 
@@ -101,11 +103,23 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   }
 
   protected newPlayer(seat: Seat & { npc: PokerNpc | null }): HoldemPlayer {
-    return { ...seat, chips: 0, handStart: 0, sittingOut: false, timeouts: 0 };
+    const p: HoldemPlayer = { ...seat, chips: 0, handStart: 0, sittingOut: false, timeouts: 0 };
+    // An NPC sits down with a full buy-in from their own money.
+    if (p.npc) this.npcBuys(p);
+    return p;
   }
 
-  protected newNpc(): { name: string; npc: PokerNpc } {
-    throw new Error("Hold'em has no NPCs yet.");
+  protected newNpc(taken: Set<string>): { name: string; npc: PokerNpc } {
+    return { name: npcName(taken), npc: newPokerNpc() };
+  }
+
+  /** An NPC buys a full stack from their own money, which they top up when it runs low. */
+  private npcBuys(p: HoldemPlayer) {
+    const amount = this.buyIn.max - p.chips;
+    if (amount <= 0) return;
+    if (p.wallet.bankroll < amount) p.wallet.bankroll += RULES.startingBankroll;
+    p.wallet.bankroll -= amount;
+    p.chips += amount;
   }
 
   /** Sitting down buys in: the most allowed, or the whole bankroll if that's less. */
@@ -143,6 +157,11 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
 
   protected onSeated() {
     this.maybeDeal();
+  }
+
+  /** A person connecting may be what the table was waiting for to deal (NPCs sat down first). */
+  protected onConnect(_p: HoldemPlayer) {
+    if (this.resting) this.maybeDeal();
   }
 
   protected onSeatsChanged() {
@@ -260,6 +279,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         // Someone who's left folds as soon as it's their turn.
         if (!p || p.leaving) return this.act(p?.token ?? '', { kind: 'fold' }, true);
         this.setDeadline(p.sockets > 0 || p.npc ? TIMING.turn : TIMING.turnAway, () => this.timeUp());
+        if (p.npc) this.npcTurn(p, hand);
         break;
       }
       case 'deal':
@@ -295,6 +315,47 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     this.addLog(this.actionLine(p, hand.players.find((q) => q.id === p.id)!.last), 'info');
     this.drive();
     this.emit();
+  }
+
+  /** What an NPC sees on their turn: what a person in their seat would, and nothing more. */
+  private seenBy(hand: HoldemHand, id: string): Seen {
+    const n = hand.players.length;
+    const i = hand.players.findIndex((q) => q.id === id);
+    const me = hand.players[i];
+    const o = hand.options(id)!;
+    return {
+      street: hand.street,
+      hole: me.hole,
+      board: hand.board,
+      toCall: o.toCall,
+      minTo: o.minTo,
+      maxTo: o.maxTo,
+      currentBet: hand.currentBet,
+      pot: hand.potTotal,
+      bigBlind: this.stakes.big,
+      stack: me.stack,
+      opponents: hand.players.filter((q) => !q.folded && q.id !== id).length,
+      // Seats after the button: the small blind is first, the button last.
+      position: (((i - hand.button + n) % n || n) - 1) / Math.max(1, n - 1),
+    };
+  }
+
+  /** An NPC's turn: a moment's thought, then their move. */
+  private npcTurn(p: HoldemPlayer, hand: HoldemHand) {
+    const seen = this.seenBy(hand, p.id);
+    this.stepTimer = setTimeout(() => {
+      this.stepTimer = null;
+      if (this.hand !== hand || hand.toAct?.id !== p.id) return;
+      let move: PokerAction;
+      try {
+        move = decide(p.npc!, seen);
+        this.act(p.token, move, true);
+      } catch (e) {
+        // Never stall the table on a bad move: check or fold instead, and say so in the server log.
+        console.error(`NPC ${p.name} made a move the table refused:`, e);
+        this.act(p.token, { kind: hand.options(p.id)?.toCall ? 'fold' : 'check' }, true);
+      }
+    }, thinkMs(seen));
   }
 
   /** The turn clock ran out: check if that's free, else fold. Two in a row sits you out. */
@@ -338,6 +399,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         st.biggestPot = Math.max(st.biggestPot, hp.won > 0 ? pot : 0);
         p.wallet.lastSeen = Date.now();
       }
+      if (p.npc) p.npc.staying--;
       if (hp.won > 0) {
         const how = hand.uncontested ? '' : hp.best ? ` with ${hp.best.name.toLowerCase()}` : '';
         this.addLog(`${p.name} won $${hp.won.toLocaleString('en-US')}${how}`, 'win');
@@ -357,13 +419,19 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         p.leaving = false;
         p.seat = null;
         this.cashOut(p);
+      } else if (p.npc && p.chips < this.stakes.big * 20) {
+        // An NPC low on chips buys back up to a full stack.
+        this.npcBuys(p);
+        this.addLog(`${p.name} bought more chips`, 'info');
       } else if (p.seat !== null && p.chips === 0 && !p.sittingOut) {
         p.sittingOut = true;
         this.addLog(`${p.name} is out of chips`, 'info');
       }
     }
     this.hand = null;
+    // NPCs who promised a seat go, people waiting sit down, and NPCs drift in and out.
     this.seatWaiting();
+    this.manageNpcs(!this.seatedPlayers().some((p) => p.npc));
     this.maybeDeal();
   }
 

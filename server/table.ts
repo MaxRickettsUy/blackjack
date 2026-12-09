@@ -101,6 +101,8 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   protected abstract leaveMidHand(p: P): void;
   /** Someone's last connection dropped (the shared bookkeeping is done). */
   protected onAway(_p: P): void {}
+  /** Someone connected (or came back): a table waiting for a person may be able to start. */
+  protected onConnect(_p: P): void {}
   /** Someone sat down between hands (after NPCs have come and gone). */
   protected onSeated(): void {}
   /** A person has just taken a seat (joining, or after waiting for one): a Hold'em buy-in. */
@@ -243,6 +245,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     if (!p) return;
     p.sockets++;
     p.awaySince = null;
+    this.onConnect(p);
     this.emit();
   }
 

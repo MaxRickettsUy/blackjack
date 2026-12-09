@@ -42,7 +42,7 @@ export class Shoe {
     for (let d = 0; d < decks; d++) {
       for (const suit of SUITS) {
         for (const rank of RANKS) {
-          this.cards.push({ id: `${serial}.${this.cards.length}`, rank, suit });
+          this.cards.push({ id: '', rank, suit });
         }
       }
     }
@@ -52,6 +52,9 @@ export class Shoe {
       const j = randomInt(i + 1);
       [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
     }
+    // Ids are numbered after the shuffle: the dealer's face-down card is sent with its id, so an id
+    // numbered in deck order would tell anyone reading the traffic what the card is.
+    this.cards.forEach((c, i) => (c.id = `${serial}.${i}`));
     // Place the cut card somewhere around the target penetration.
     this.cut = Math.round(this.total * (1 - penetration)) + randomInt(-8, 9);
   }

@@ -4269,6 +4269,14 @@ input {
   padding: 0 4px;
 }
 
+/* The hint sits above the controls, centred, and wraps on a phone. */
+.pk-hint {
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  max-width: 560px;
+}
+
 .pk-presets .btn.on {
   border-color: var(--brass-hi);
   color: var(--brass-hi);

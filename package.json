@@ -12,7 +12,8 @@
     "dev:inspect": "NO_TIMERS=1 HOST=0.0.0.0 tsx watch --clear-screen=false server/index.ts",
     "build": "vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.0",

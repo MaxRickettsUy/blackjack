@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { BUYBACK_BELOW } from '../shared/buyback.ts';
 import type {
   Action,
@@ -6,7 +6,6 @@ import type {
   Card,
   HandStatus,
   HandView,
-  LogEntry,
   Outcome,
   Phase,
   PlayerStats,
@@ -14,15 +13,16 @@ import type {
   PublicCard,
   RebetSize,
   Rules,
-  TableListing,
   TableView,
 } from '../shared/types.ts';
 import { rebetAmount } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
-import { type Npc, PEAK, busyness, newNpc, npcBet, npcPlay, npcTakesInsurance, npcTarget, npcThinkMs, validTimeZone } from './npc.ts';
-import { isIcon } from '../shared/emoji.ts';
-import { type ThemeCode, isThemeCode, themeMinBet } from '../shared/themes.ts';
+import { type Npc, newNpc, npcBet, npcPlay, npcTakesInsurance, npcThinkMs } from './npc.ts';
+import { themeMinBet } from '../shared/themes.ts';
+import { GameError, type Seat, Table, type Vacate, newId } from './table.ts';
 import type { Wallet, Wallets } from './wallets.ts';
+
+export { GameError, isGameError } from './table.ts';
 
 export const RULES: Rules = {
   decks: 6,
@@ -51,12 +51,7 @@ const TIMING = {
 export const NO_TIMERS = process.env.NODE_ENV !== 'production' && process.env.NO_TIMERS === '1';
 
 const MAX_HANDS = 4;
-/** Players a table remembers, seated or not (see forgetDeparted). */
-const MAX_REMEMBERED = 30;
 const HISTORY = 80;
-const LOG = 40;
-
-export class GameError extends Error {}
 
 interface Hand {
   id: string;
@@ -69,21 +64,13 @@ interface Hand {
   net: number | null;
 }
 
-export interface Player {
-  token: string;
-  id: string;
-  name: string;
-  seat: number | null;
-  /** Shared with every table this player sits at. */
-  wallet: Wallet;
-  sockets: number;
+/** Someone at a blackjack table: the shared seat (server/table.ts) and their game. */
+export interface Player extends Seat {
   bet: number;
   ready: boolean;
   insurance: number | null;
   insuranceDecided: boolean;
   hands: Hand[];
-  inRound: boolean;
-  leaving: boolean;
   lastNet: number | null;
   lastBet: number | null;
   rebet: boolean;
@@ -91,12 +78,8 @@ export interface Player {
   rebetSize: RebetSize;
   /** Ran out of time on a hand this round, so probably not at the screen. */
   timedOut: boolean;
-  /** Set for house NPCs, who play on the server and give up their seat to people. */
+  /** Set for house NPCs: their blackjack personality. */
   npc: Npc | null;
-  /** Waiting for an NPC to finish its hand and give up its seat. */
-  waitingForSeat: boolean;
-  /** When their last connection dropped (null while connected): long enough away frees the seat. */
-  awaySince: number | null;
   /**
    * The buy-in they chose to bring to this table (null: their whole bankroll), and the chips they
    * have left from it. Bets are capped by the stack; wins and losses move bankroll and stack alike.
@@ -128,229 +111,93 @@ export interface RoomSnapshot {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const id = () => randomBytes(6).toString('base64url');
 
-export class Room {
-  readonly players = new Map<string, Player>();
+/** A blackjack table. Seating, NPCs coming and going, and the lobby are shared (server/table.ts). */
+export class Room extends Table<Player, Npc> {
   phase: Phase = 'betting';
   round = 0;
-  /** Listed in the lobby for anyone to join; new tables are, unless someone switches it off. */
-  isPublic = true;
-  /** A themed private table (shared/themes.ts): never listed, dressed in its theme. */
-  readonly theme: ThemeCode | null;
   /** This table's rules: the house rules, with a themed table's own minimum bet. */
   readonly rules: Rules;
-  lastActive = Date.now();
 
   private shoe = new Shoe(RULES.decks);
   private shuffledRound = 0;
   private dealer: Card[] = [];
   private holeRevealed = false;
   private turn: { token: string; hand: number } | null = null;
-  private deadline: number | null = null;
-  private timer: NodeJS.Timeout | null = null;
   private busy = false;
   private insuranceDone: (() => void) | null = null;
   private npcTimer: NodeJS.Timeout | null = null;
-  /** The players' time zone, which sets how busy the table gets with NPCs. */
-  private tz: string | null = null;
-  private log: LogEntry[] = [];
-  private logSeq = 0;
 
   constructor(
-    readonly code: string,
+    code: string,
     private readonly onChange: (room: Room) => void,
-    private readonly wallets: Wallets,
+    wallets: Wallets,
   ) {
-    this.theme = isThemeCode(code) ? code : null;
-    if (this.theme) this.isPublic = false;
+    super(code, wallets, { seats: RULES.seats, startingBankroll: RULES.startingBankroll });
     this.rules = { ...RULES, minBet: themeMinBet(code) ?? RULES.minBet };
   }
 
-  // ─── Seating ───────────────────────────────────────────────────────────
+  // ─── The shared table's hooks (server/table.ts) ────────────────────────
 
-  join(token: string, name: string, tz?: unknown, emoji?: unknown): Player {
-    if (validTimeZone(tz)) this.tz = tz;
-    const existing = this.players.get(token);
-    let seat = existing?.seat ?? null;
-    let bump: Player | undefined;
-    if (seat === null) {
-      const taken = new Set([...this.players.values()].map((q) => q.seat));
-      let free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
-      if (free.length === 0) {
-        // An NPC gives up their seat first; failing that, someone who has gone away does (their
-        // bankroll is kept).
-        const idle = [...this.players.values()].filter((q) => q.seat !== null && q.sockets === 0 && !q.inRound);
-        bump = idle.find((q) => q.npc) ?? idle.find((q) => !q.npc);
-        if (bump) free = [bump.seat!];
-      }
-      if (free.length === 0) {
-        // Every seat is taken mid-hand. If an NPC holds one, they'll give it up when the hand ends
-        // and this person sits down then.
-        const npc = existing?.waitingForSeat ? undefined : this.seatedPlayers().find((q) => q.npc && !q.npc.departing);
-        if (!npc && !existing?.waitingForSeat) throw new GameError('This table is full. Every seat is taken.');
-        if (npc) npc.npc!.departing = true;
-        return this.waitForSeat(token, name, existing);
-      }
-      // Fill from the middle out, so a small table sits close together.
-      const order = [2, 1, 3, 0, 4].filter((s) => s < RULES.seats);
-      seat = order.find((s) => free.includes(s)) ?? free[0];
-    }
+  protected get betweenHands() {
+    return this.phase === 'betting';
+  }
 
-    // Only someone who actually gets a seat opens a wallet (this can refuse if the server is full).
-    const wallet = existing?.wallet ?? this.wallets.get(token);
-    if (bump?.npc) this.npcLeaves(bump, 'gave up their seat');
-    else if (bump) {
-      bump.seat = null;
-      bump.ready = false;
-    }
-    const p: Player = existing ?? {
-      token,
-      id: id(),
-      name,
-      seat: null,
-      wallet,
-      sockets: 0,
+  protected newPlayer(seat: Seat & { npc: Npc | null }): Player {
+    return {
+      ...seat,
       bet: 0,
       ready: false,
       insurance: null,
       insuranceDecided: false,
       hands: [],
-      inRound: false,
-      leaving: false,
       lastNet: null,
       lastBet: null,
       rebet: false,
       rebetSize: 'same',
       timedOut: false,
-      npc: null,
-      waitingForSeat: false,
-      awaySince: null,
       stackLimit: null,
       stack: 0,
     };
-    p.name = name;
-    p.leaving = false;
-    p.wallet.lastSeen = Date.now();
-    p.wallet.name = name;
-    if (emoji === null || isIcon(emoji)) p.wallet.emoji = emoji;
-    if (p.seat === null) {
-      p.seat = seat;
-      p.waitingForSeat = false;
-      this.players.set(token, p);
-      this.forgetDeparted();
-      this.addLog(`${name} sat down`, 'info');
-      if (this.phase === 'betting') {
-        // The first person at a quiet table finds the regulars already there.
-        this.manageNpcs(!this.seatedPlayers().some((q) => q.npc));
-        this.npcBets();
-      }
+  }
+
+  protected newNpc(taken: Set<string>) {
+    return newNpc(taken);
+  }
+
+  protected vacate(p: Player, why: Vacate) {
+    p.ready = false;
+    if (why === 'bumped') return; // their bet stays in the circle for when they're back
+    p.bet = 0;
+    if (why === 'away') p.rebet = false;
+  }
+
+  protected leaveMidHand(p: Player) {
+    // Keep the hands in play until settlement; stand whatever is still live.
+    p.leaving = true;
+    p.ready = false;
+    if (this.phase === 'insurance' && !p.insuranceDecided) this.decideInsurance(p, false);
+    if (this.turn?.token === p.token && !this.busy) this.autoStand();
+  }
+
+  protected onAway(p: Player) {
+    if (this.turn?.token === p.token && this.deadline && !this.busy) {
+      this.setDeadline(Math.min(this.deadline - Date.now(), TIMING.turnAway), () => this.autoStand());
     }
-    this.touch();
-    return p;
+    if (this.phase === 'betting') this.maybeStart();
+    if (this.phase === 'insurance') this.checkInsurance();
   }
 
-  /** Someone who'll take a departing NPC's seat when this hand ends. */
-  private waitForSeat(token: string, name: string, existing: Player | undefined): Player {
-    const p: Player = existing ?? {
-      token,
-      id: id(),
-      name,
-      seat: null,
-      wallet: this.wallets.get(token),
-      sockets: 0,
-      bet: 0,
-      ready: false,
-      insurance: null,
-      insuranceDecided: false,
-      hands: [],
-      inRound: false,
-      leaving: false,
-      lastNet: null,
-      lastBet: null,
-      rebet: false,
-      rebetSize: 'same',
-      timedOut: false,
-      npc: null,
-      waitingForSeat: false,
-      awaySince: null,
-      stackLimit: null,
-      stack: 0,
-    };
-    p.name = name;
-    p.leaving = false;
-    p.wallet.lastSeen = Date.now();
-    p.wallet.name = name;
-    if (!p.waitingForSeat) this.addLog(`${name} is waiting for a seat`, 'info');
-    p.waitingForSeat = true;
-    this.players.set(token, p);
-    this.touch();
-    return p;
+  protected onSeated() {
+    this.npcBets();
   }
 
-  /**
-   * A table remembers people who left so they can sit back down, but only so many: past that,
-   * the ones longest gone are dropped. Their money is in their wallet, so nothing is lost.
-   */
-  private forgetDeparted() {
-    const departed = [...this.players.values()].filter((q) => q.seat === null && q.sockets === 0 && !q.inRound);
-    const excess = this.players.size - MAX_REMEMBERED;
-    if (excess <= 0) return;
-    departed.sort((x, y) => x.wallet.lastSeen - y.wallet.lastSeen);
-    for (const q of departed.slice(0, excess)) this.players.delete(q.token);
+  protected onSeatsChanged() {
+    this.maybeStart();
   }
 
-  connect(token: string) {
-    const p = this.players.get(token);
-    if (!p) return;
-    p.sockets++;
-    p.awaySince = null;
-    this.emit();
-  }
-
-  disconnect(token: string) {
-    const p = this.players.get(token);
-    if (!p) return;
-    p.sockets = Math.max(0, p.sockets - 1);
-    if (p.sockets === 0) {
-      p.awaySince = Date.now();
-      if (this.turn?.token === token && this.deadline && !this.busy) {
-        this.setDeadline(Math.min(this.deadline - Date.now(), TIMING.turnAway), () => this.autoStand());
-      }
-      if (this.phase === 'betting') this.maybeStart();
-      if (this.phase === 'insurance') this.checkInsurance();
-    }
-    this.emit();
-  }
-
-  leave(token: string) {
-    const p = this.mustGet(token);
-    p.waitingForSeat = false;
-    this.addLog(`${p.name} left the table`, 'info');
-    if (p.inRound) {
-      // Keep the hands in play until settlement; stand whatever is still live.
-      p.leaving = true;
-      p.ready = false;
-      if (this.phase === 'insurance' && !p.insuranceDecided) this.decideInsurance(p, false);
-      if (this.turn?.token === token && !this.busy) this.autoStand();
-    } else {
-      p.seat = null;
-      p.ready = false;
-      p.bet = 0;
-      if (this.phase === 'betting') {
-        this.manageNpcs();
-        this.maybeStart();
-      }
-    }
-    this.emit();
-  }
-
-  /** Change the icon beside your name. It lives in your wallet, so every table shows it. */
-  setEmoji(token: string, emoji: unknown) {
-    const p = this.mustGet(token);
-    if (emoji !== null && !isIcon(emoji)) throw new GameError("That icon isn't one of the choices.");
-    p.wallet.emoji = emoji;
-    this.emit();
+  protected changed() {
+    this.onChange(this);
   }
 
   /** What a player can bet with at this table: their stack if they set one, else their bankroll. */
@@ -395,81 +242,6 @@ export class Room {
     p.stack = Math.min(p.stackLimit, p.wallet.bankroll);
     this.addLog(`${p.name} reloaded $${fmt(p.stack)}`, 'info');
     this.emit();
-  }
-
-  /** Anyone seated can list the table in the lobby or take it off. */
-  setPublic(token: string, on: boolean) {
-    const p = this.seated(token);
-    if (this.theme) throw new GameError('This table stays private: only people who know the code can find it.');
-    if (p.npc || this.isPublic === on) return;
-    this.isPublic = on;
-    this.addLog(on ? `${p.name} listed the table in the lobby` : `${p.name} made the table private`, 'info');
-    this.emit();
-  }
-
-  /** How the lobby shows this table, or null if it shouldn't be listed. */
-  /**
-   * How the lobby shows this table, or null if it shouldn't be listed. With `everything`
-   * (development only), private and empty tables are listed too.
-   */
-  listing(everything = false): TableListing | null {
-    if (!this.isPublic && !everything) return null;
-    const seated = this.seatedPlayers();
-    const people = seated.filter((p) => !p.npc && p.sockets > 0);
-    if (people.length === 0 && !everything) return null;
-    return {
-      code: this.code,
-      people: people.map((p) => ({ name: p.name, emoji: p.wallet.emoji ?? null })),
-      npcs: seated.filter((p) => p.npc).length,
-      open: RULES.seats - seated.filter((p) => !p.npc).length,
-      playing: this.phase !== 'betting',
-      private: !this.isPublic,
-      theme: this.theme,
-    };
-  }
-
-  /**
-   * Frees the seats of people who have been away (no connection) for `afterMs`, once they're not in
-   * a hand, so a forgotten tab can't hold a seat for ever and NPCs can sit down again. Their
-   * bankroll stays in their wallet, and coming back seats them again. True if anything changed.
-   */
-  freeAwaySeats(afterMs: number): boolean {
-    const cutoff = Date.now() - afterMs;
-    let freed = false;
-    for (const p of this.players.values()) {
-      if (p.npc || p.sockets > 0 || p.awaySince === null || p.awaySince > cutoff || p.inRound) continue;
-      if (p.seat !== null) {
-        this.addLog(`${p.name} was away, so their seat was freed`, 'info');
-        p.seat = null;
-        p.ready = false;
-        p.bet = 0;
-        p.rebet = false;
-        freed = true;
-      }
-      if (p.waitingForSeat) {
-        p.waitingForSeat = false;
-        freed = true;
-      }
-    }
-    if (!freed) return false;
-    if (this.phase === 'betting') {
-      this.manageNpcs();
-      this.maybeStart();
-    }
-    this.emit();
-    return true;
-  }
-
-  /** The id of a seated player, for showing their reactions; null if they aren't seated. */
-  seatedId(token: string) {
-    const p = this.players.get(token);
-    return p && p.seat !== null ? p.id : null;
-  }
-
-  get connectedCount() {
-    let n = 0;
-    for (const p of this.players.values()) if (p.sockets > 0) n++;
-    return n;
   }
 
   // ─── Betting ───────────────────────────────────────────────────────────
@@ -970,103 +742,6 @@ export class Room {
 
   // ─── NPCs ──────────────────────────────────────────────────────────────
 
-  /** Between hands: NPCs who promised their seat leave, and the people waiting sit down. */
-  private seatWaiting() {
-    for (const p of this.seatedPlayers()) if (p.npc?.departing) this.npcLeaves(p, 'gave up their seat');
-    const order = [2, 1, 3, 0, 4].filter((s) => s < RULES.seats);
-    for (const p of [...this.players.values()].filter((q) => q.waitingForSeat)) {
-      const taken = new Set(this.seatedPlayers().map((q) => q.seat));
-      const seat = order.find((s) => !taken.has(s));
-      if (seat === undefined) break;
-      p.seat = seat;
-      p.waitingForSeat = false;
-      this.addLog(`${p.name} sat down`, 'info');
-    }
-  }
-
-  /**
-   * Between rounds, NPCs drift in and out: a random head count that runs higher at night and on
-   * weekends, at most one arrival or departure a round (except for the first person to sit down),
-   * and always one seat left open so a person can join. With no people seated, they all go.
-   */
-  private manageNpcs(arriving = false) {
-    const seated = this.seatedPlayers();
-    const people = seated.filter((p) => !p.npc);
-    const npcs = seated.filter((p) => p.npc);
-    let movable = npcs.filter((p) => !p.inRound);
-    if (people.length === 0) {
-      for (const p of movable) this.players.delete(p.token);
-      return;
-    }
-    let count = npcs.length;
-    const busy = busyness(this.tz);
-    const waiting = [...this.players.values()].filter((p) => p.waitingForSeat).length;
-    // At peak NPCs may take every seat (they give one up the moment a person needs it); otherwise
-    // one stays open.
-    const room = Math.max(0, RULES.seats - people.length - waiting - (busy >= PEAK ? 0 : 1));
-    const go = (p: Player, why: string) => {
-      this.npcLeaves(p, why);
-      movable = movable.filter((q) => q !== p);
-      count--;
-    };
-    while (count > room && movable.length) go(movable[movable.length - 1], 'left to make room');
-    for (const p of [...movable]) if (p.npc!.staying <= 0) go(p, Math.random() < 0.5 ? 'cashed out' : 'left the table');
-    const target = npcTarget(room, busy);
-    if (arriving) while (count < target && this.addNpc()) count++;
-    // Well short of the target, two arrive at once; one short, maybe one.
-    else if (target - count >= 2) {
-      if (this.addNpc()) this.addNpc();
-    } else if (count < target && Math.random() < 0.5) this.addNpc();
-    else if (count > target && movable.length && Math.random() < 0.35) go(movable[Math.floor(Math.random() * movable.length)], 'left the table');
-  }
-
-  private addNpc() {
-    const taken = new Set(this.seatedPlayers().map((p) => p.seat));
-    const free = [...Array(RULES.seats).keys()].filter((s) => !taken.has(s));
-    if (free.length === 0) return false;
-    const { name, npc } = newNpc(new Set([...this.players.values()].map((p) => p.name)));
-    const token = `npc:${id()}`;
-    this.players.set(token, {
-      token,
-      id: id(),
-      name,
-      seat: free[Math.floor(Math.random() * free.length)],
-      // NPC money lives with the NPC, apart from people's wallets, and isn't saved.
-      wallet: {
-        token,
-        bankroll: RULES.startingBankroll,
-        history: [RULES.startingBankroll],
-        stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 },
-        lastSeen: Date.now(),
-      },
-      sockets: 0,
-      bet: 0,
-      ready: false,
-      insurance: null,
-      insuranceDecided: false,
-      hands: [],
-      inRound: false,
-      leaving: false,
-      lastNet: null,
-      lastBet: null,
-      rebet: false,
-      rebetSize: 'same',
-      timedOut: false,
-      npc,
-      waitingForSeat: false,
-      awaySince: null,
-      stackLimit: null,
-      stack: 0,
-    });
-    this.addLog(`${name} sat down`, 'info');
-    return true;
-  }
-
-  private npcLeaves(p: Player, why: string) {
-    this.players.delete(p.token);
-    this.addLog(`${p.name} ${why}`, 'info');
-  }
-
   /** Every seated NPC places a bet for the coming round (or sits it out), buying in again if low. */
   private npcBets() {
     if (this.phase !== 'betting') return;
@@ -1101,62 +776,15 @@ export class Room {
   // ─── Helpers ───────────────────────────────────────────────────────────
 
   private newHand(bet: number): Hand {
-    return { id: id(), cards: [], bet, status: 'playing', fromSplit: false, splitAces: false, outcome: null, net: null };
-  }
-
-  private seatedPlayers() {
-    return [...this.players.values()].filter((p) => p.seat !== null).sort((a, b) => a.seat! - b.seat!);
+    return { id: newId(), cards: [], bet, status: 'playing', fromSplit: false, splitAces: false, outcome: null, net: null };
   }
 
   private roundPlayers() {
     return this.seatedPlayers().filter((p) => p.inRound);
   }
 
-  private mustGet(token: string) {
-    const p = this.players.get(token);
-    if (!p) throw new GameError('Join the table first.');
-    return p;
-  }
-
-  private seated(token: string) {
-    const p = this.mustGet(token);
-    if (p.seat === null) throw new GameError("You aren't seated at this table.");
-    return p;
-  }
-
-  private setDeadline(ms: number, fn: () => void) {
-    this.clearTimer();
-    this.deadline = Date.now() + ms;
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      this.deadline = null;
-      fn();
-      this.emit();
-    }, ms);
-  }
-
-  private clearTimer() {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    this.deadline = null;
-  }
-
-  private addLog(text: string, tone: LogEntry['tone']) {
-    this.log.push({ id: ++this.logSeq, at: Date.now(), text, tone });
-    if (this.log.length > LOG) this.log.shift();
-  }
-
-  private touch() {
-    this.lastActive = Date.now();
-  }
-
-  private emit() {
-    this.touch();
-    this.onChange(this);
-  }
-
   destroy() {
-    this.clearTimer();
+    super.destroy();
     if (this.npcTimer) clearTimeout(this.npcTimer);
   }
 
@@ -1319,10 +947,6 @@ export function creditBuyback(wallet: Wallet, amount: number) {
   wallet.stats.rebuys++;
   wallet.bankroll += amount;
   wallet.history.push(wallet.bankroll);
-}
-
-export function isGameError(e: unknown): e is Error {
-  return e instanceof GameError;
 }
 
 export function fmt(n: number) {

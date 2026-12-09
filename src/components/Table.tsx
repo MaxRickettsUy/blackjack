@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { Action, ClientMessage, HandView, PlayerView, TableView } from '../../shared/types.ts';
+import type { Action, ClientMessage, HandView, PlayerView, BlackjackView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { PlayingCard } from './Card.tsx';
 import { BankStacks, ChipStack } from './Chip.tsx';
@@ -57,7 +57,7 @@ export function useBox(box: { current: HTMLElement | null }) {
 export const at = ([x, y]: Pt) => ({ left: `${x}px`, top: `${y}px` });
 
 export interface TableProps {
-  table: TableView;
+  table: BlackjackView;
   me: string | null;
   skew: number;
   send: (m: ClientMessage) => void;
@@ -201,7 +201,7 @@ export function DealerFurniture({ shoe }: { shoe: { remaining: number; total: nu
 }
 
 /** Dealer's cards spread side by side, with the total underneath. */
-export function DealerHand({ table, cw = 84, spread = 58 }: { table: TableView; cw?: number; spread?: number }) {
+export function DealerHand({ table, cw = 84, spread = 58 }: { table: BlackjackView; cw?: number; spread?: number }) {
   const { cards, total, soft, blackjack } = table.dealer;
   const [showTotals] = useShowTotals();
   const revealed = cards.length > 0 && !cards.some((c) => 'hidden' in c);
@@ -227,7 +227,7 @@ export function DealerHand({ table, cw = 84, spread = 58 }: { table: TableView; 
 }
 
 /** One line on the felt saying what the table is waiting for. */
-export function Message({ table, skew }: { table: TableView; skew: number }) {
+export function Message({ table, skew }: { table: BlackjackView; skew: number }) {
   const [showTotals] = useShowTotals();
   const ready = table.players.filter((p) => p.ready).length;
   let text: preact.ComponentChildren = null;
@@ -265,7 +265,7 @@ export function Message({ table, skew }: { table: TableView; skew: number }) {
 }
 
 /** Short word for what a player is doing, shown on their name plate. */
-export function seatState(p: PlayerView, table: TableView): string {
+export function seatState(p: PlayerView, table: BlackjackView): string {
   const turn = table.turn?.playerId === p.id;
   if (!p.connected) return 'Away';
   if (table.phase === 'betting') return p.ready ? 'Ready' : p.bet ? 'Betting' : 'Sitting out';
@@ -285,12 +285,12 @@ export function staked(p: PlayerView) {
  * (it's shown leaving as the badge heading to the dealer); a push or a win stays until the felt
  * clears. A partial loss (a surrender, or one losing hand of a split) leaves the rest.
  */
-export function circleStake(p: PlayerView, table: TableView) {
+export function circleStake(p: PlayerView, table: BlackjackView) {
   const stake = staked(p);
   return showNet(p, table) && p.lastNet! < 0 ? Math.max(0, stake + p.lastNet!) : stake;
 }
 
-export function showNet(p: PlayerView, table: TableView) {
+export function showNet(p: PlayerView, table: BlackjackView) {
   // Only while the round's cards are still on the felt; once betting opens the hands are gone.
   return p.lastNet !== null && table.phase === 'settling';
 }
@@ -306,7 +306,7 @@ function Seat({
 }: {
   p: PlayerView;
   pos: Pt;
-  table: TableView;
+  table: BlackjackView;
   mine: boolean;
   skew: number;
   send: TableProps['send'];
@@ -415,7 +415,7 @@ function crescent(actions: Action[], rx0: number, ry0: number) {
   }
 }
 
-function SeatCrescent({ p, table, send, handGap }: { p: PlayerView; table: TableView; send: TableProps['send']; handGap: number }) {
+function SeatCrescent({ p, table, send, handGap }: { p: PlayerView; table: BlackjackView; send: TableProps['send']; handGap: number }) {
   const turn = table.turn!;
   const actions: Action[] = ['hit', 'double', 'split', ...(turn.options.surrender ? (['surrender'] as const) : []), 'stand'];
   const n = p.hands.length;

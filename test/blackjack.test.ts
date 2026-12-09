@@ -63,6 +63,7 @@ describe('seating', () => {
     const { room, sit } = setup();
     const p = sit('t-ana', 'Ana');
     assert.equal(p.seat, 2);
+    assert.equal(room.view().game, 'blackjack');
     assert.equal(p.wallet.bankroll, RULES.startingBankroll);
     assert.equal(room.view().players.length, 1);
     assert.ok(room.view().log.some((l) => l.text === 'Ana sat down'));
@@ -239,6 +240,7 @@ describe('the lobby', () => {
     assert.equal(room.listing(), null, 'empty tables are not listed');
     sit('t-ana', 'Ana');
     assert.deepEqual(room.listing()?.people, [{ name: 'Ana', emoji: null }]);
+    assert.equal(room.listing()?.game, 'blackjack', 'the lobby knows which game it plays');
     room.setPublic('t-ana', false);
     assert.equal(room.listing(), null);
     assert.equal(room.listing(true)?.private, true);

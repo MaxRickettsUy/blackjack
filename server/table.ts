@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import type { LogEntry, TableListing } from '../shared/types.ts';
+import { BUYBACK_BELOW } from '../shared/buyback.ts';
+import type { GameKind, LogEntry, TableListing, TableView } from '../shared/types.ts';
 import { isIcon } from '../shared/emoji.ts';
 import { type ThemeCode, isThemeCode } from '../shared/themes.ts';
 import { PEAK, busyness, npcTarget, validTimeZone } from './npc.ts';
-import type { Wallet, Wallets } from './wallets.ts';
+import { type Wallet, type Wallets, creditBuyback } from './wallets.ts';
 
 /**
  * What every table in the casino shares, whatever game it plays (docs/casino-plan.md, 1.1):
@@ -53,6 +54,8 @@ const LOG = 40;
 export const newId = () => randomBytes(6).toString('base64url');
 
 export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
+  /** The game this table plays, for its whole life. */
+  abstract readonly game: GameKind;
   readonly players = new Map<string, P>();
   /** Listed in the lobby for anyone to join; new tables are, unless someone switches it off. */
   isPublic = true;
@@ -95,8 +98,12 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   protected onSeated(): void {}
   /** Seats changed between hands (someone left or was freed, after NPCs came and went). */
   protected onSeatsChanged(): void {}
+  /** A buyback's winnings just landed in this player's wallet. */
+  protected onBuyback(_p: P): void {}
   /** Tell the server this table changed, to send everyone the new view. */
   protected abstract changed(): void;
+  /** The table as its players see it. */
+  abstract view(): TableView;
 
   // ─── Seating ─────────────────────────────────────────────────────────────
 
@@ -273,6 +280,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     const people = seated.filter((p) => !p.npc && p.sockets > 0);
     if (people.length === 0 && !everything) return null;
     return {
+      game: this.game,
       code: this.code,
       people: people.map((p) => ({ name: p.name, emoji: p.wallet.emoji ?? null })),
       npcs: seated.filter((p) => p.npc).length,
@@ -309,6 +317,29 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       this.manageNpcs();
       this.onSeatsChanged();
     }
+    this.emit();
+    return true;
+  }
+
+  /**
+   * A buyback can start when your whole bankroll is under $10 (the lowest minimum anywhere) and
+   * you're not in a hand, whatever this table's minimum. Returns the least it will pay: $10.
+   */
+  buybackFloor(token: string) {
+    const p = this.seated(token);
+    if (p.inRound) throw new GameError('Wait for this round to finish.');
+    if (p.wallet.bankroll >= BUYBACK_BELOW)
+      throw new GameError(`You can play for a buyback once your bankroll drops below $${BUYBACK_BELOW}.`);
+    return BUYBACK_BELOW;
+  }
+
+  /** Credits a buyback's winnings to someone at this table. False if they aren't here any more. */
+  grantBuyback(token: string, amount: number, game: string) {
+    const p = this.players.get(token);
+    if (!p) return false;
+    creditBuyback(p.wallet, amount);
+    this.onBuyback(p);
+    this.addLog(`${p.name} won $${amount.toLocaleString('en-US')} in the ${game.toLowerCase()} buyback`, 'win');
     this.emit();
     return true;
   }

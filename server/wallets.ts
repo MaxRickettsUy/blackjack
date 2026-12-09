@@ -150,3 +150,11 @@ export class Wallets {
     };
   }
 }
+
+/** Adds a buyback's winnings to a wallet, counted as money put in for profit. */
+export function creditBuyback(wallet: Wallet, amount: number) {
+  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * RULES.startingBankroll) + amount;
+  wallet.stats.rebuys++;
+  wallet.bankroll += amount;
+  wallet.history.push(wallet.bankroll);
+}

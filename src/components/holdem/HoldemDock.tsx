@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { type HoldemView, type PokerActionKind, potTotal } from '../../../shared/holdem.ts';
+import { type HoldemView, type PokerAction, potTotal } from '../../../shared/holdem.ts';
 import { money } from '../../format.ts';
 import { Countdown } from '../Countdown.tsx';
 
@@ -8,11 +8,8 @@ import { Countdown } from '../Countdown.tsx';
  * with a slider and quick sizes. Off your turn, a line on what's happening.
  */
 
-export interface PokerChoice {
-  kind: PokerActionKind;
-  /** What a bet or raise goes to. */
-  to?: number;
-}
+/** What the dock asks for: a move, as sent to the server. */
+export type PokerChoice = PokerAction;
 
 export function HoldemDock({ view, me, skew, onAct }: { view: HoldemView; me: string; skew: number; onAct: (c: PokerChoice) => void }) {
   const p = view.players.find((x) => x.id === me);

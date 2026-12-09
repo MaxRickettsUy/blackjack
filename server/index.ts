@@ -4,13 +4,13 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
-import type { ClientMessage, ServerMessage } from '../shared/types.ts';
+import { type ClientMessage, type ServerMessage, isGameKind } from '../shared/types.ts';
 import { isReaction } from '../shared/emoji.ts';
 import { THEME_CODES } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
-import { GameError, NO_TIMERS, Room, creditBuyback, isGameError, newCode, type RoomSnapshot } from './room.ts';
-import { type Wallet, Wallets } from './wallets.ts';
+import { GameError, NO_TIMERS, Room, isGameError, newCode, type RoomSnapshot } from './room.ts';
+import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3100);
@@ -26,8 +26,20 @@ const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 
 // ─── Rooms and persistence ───────────────────────────────────────────────
 
-const rooms = new Map<string, Room>();
-const sockets = new Map<Room, Set<WebSocket>>();
+/**
+ * A table of any game. Only blackjack so far; Hold'em joins it with the poker engine
+ * (docs/casino-plan.md, part 2).
+ */
+type AnyTable = Room;
+
+const rooms = new Map<string, AnyTable>();
+const sockets = new Map<AnyTable, Set<WebSocket>>();
+
+/** The table as a blackjack table, for blackjack's own moves; anything else refuses them. */
+function blackjack(room: AnyTable): Room {
+  if (room.game !== 'blackjack') throw new GameError("That isn't a move at this table.");
+  return room;
+}
 // A wallet is in use while its owner is remembered at any table; those are never evicted.
 const buybacks = new Buybacks();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
@@ -65,14 +77,14 @@ interface SaveFile {
   rooms: RoomSnapshot[];
 }
 
-function sendState(room: Room) {
+function sendState(room: AnyTable) {
   const set = sockets.get(room);
   if (!set?.size) return;
   const msg = JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage);
   for (const ws of set) if (ws.readyState === WebSocket.OPEN) ws.send(msg);
 }
 
-function broadcast(room: Room) {
+function broadcast(room: AnyTable) {
   sendState(room);
   // A wallet is shared between tables, so anyone also seated elsewhere shows the new balance there too.
   for (const other of rooms.values()) {
@@ -365,7 +377,7 @@ function sameOrigin(req: http.IncomingMessage) {
 /** Room for one more table: close the longest-quiet empty one if we're at the cap. */
 function makeRoomForTable() {
   if (rooms.size < MAX_ROOMS) return;
-  let quietest: Room | undefined;
+  let quietest: AnyTable | undefined;
   for (const r of rooms.values()) {
     if (
       !PERMANENT.has(r.code) &&
@@ -434,7 +446,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
   let second = 0;
   let messagesThisSecond = 0;
 
-  let room: Room | null = null;
+  let room: AnyTable | null = null;
   let token: string | null = null;
   const send = (m: ServerMessage) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
 
@@ -469,7 +481,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         if (!joinsHere.take('join') || !joinsPerMinute.take(ip))
           return send({ t: 'error', message: 'Too many tries. Wait a minute and try again.', fatal: true });
         detach();
-        let target: Room;
+        let target: AnyTable;
         if (msg.code) {
           const code = String(msg.code).toUpperCase().trim();
           const found = rooms.get(code);
@@ -477,6 +489,10 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
             return send({ t: 'error', message: `There's no table with the code ${code}. Check the code, or open a new table.`, fatal: true });
           target = found;
         } else {
+          // A new table plays the game asked for: blackjack unless told otherwise.
+          const game = msg.game ?? 'blackjack';
+          if (!isGameKind(game)) return send({ t: 'error', message: "That isn't a game this casino plays.", fatal: true });
+          if (game !== 'blackjack') return send({ t: 'error', message: "Texas Hold'em isn't open yet.", fatal: true });
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
             return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
           makeRoomForTable();
@@ -514,25 +530,38 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
 
       if (!room || !token) return send({ t: 'error', message: 'Join a table first.' });
       switch (msg.t) {
+        // ─── Blackjack's moves ───
         case 'bet':
-          room.setBet(token, Number(msg.amount));
+          blackjack(room).setBet(token, Number(msg.amount));
           break;
         case 'ready':
-          room.setReady(token, Boolean(msg.ready));
+          blackjack(room).setReady(token, Boolean(msg.ready));
           break;
         case 'action':
           if (!['hit', 'stand', 'double', 'split', 'surrender'].includes(msg.action)) return;
-          await room.act(token, msg.action);
+          await blackjack(room).act(token, msg.action);
           break;
         case 'insurance':
-          room.insurance(token, Boolean(msg.take));
+          blackjack(room).insurance(token, Boolean(msg.take));
           break;
         case 'deal':
-          room.dealNow(token);
+          blackjack(room).dealNow(token);
           break;
         case 'rebet':
-          room.setRebet(token, Boolean(msg.on), msg.size === 'half' || msg.size === 'double' ? msg.size : 'same');
+          blackjack(room).setRebet(token, Boolean(msg.on), msg.size === 'half' || msg.size === 'double' ? msg.size : 'same');
           break;
+        case 'stack':
+          blackjack(room).setStack(token, msg.limit === null ? null : Number(msg.limit));
+          break;
+        case 'reload':
+          blackjack(room).reload(token);
+          break;
+
+        // ─── Hold'em's moves (no tables yet: docs/casino-plan.md, part 2) ───
+        case 'poker':
+          throw new GameError("That isn't a move at this table.");
+
+        // ─── Every table ───
         // Buyback mini games replace the free $1,000 rebuy (server/buyback.ts).
         case 'buyback': {
           // Development can pick a game and play it whatever your bankroll; production can't.
@@ -562,12 +591,6 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           break;
         case 'visibility':
           room.setPublic(token, Boolean(msg.public));
-          break;
-        case 'stack':
-          room.setStack(token, msg.limit === null ? null : Number(msg.limit));
-          break;
-        case 'reload':
-          room.reload(token);
           break;
         case 'react': {
           // A few a second at most; extra taps are dropped rather than refused.

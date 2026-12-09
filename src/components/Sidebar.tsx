@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { type ClientMessage, type Leaderboard, type LeaderRow, type PlayerView, type TableView, moneyIn } from '../../shared/types.ts';
+import { type ClientMessage, type Leaderboard, type LeaderRow, type PlayerView, type BlackjackView, moneyIn } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
 import { useShowTotals } from '../settings.ts';
@@ -251,7 +251,7 @@ export function Sidebar({
   leaderboard,
   send,
 }: {
-  table: TableView;
+  table: BlackjackView;
   me: string | null;
   open: boolean;
   onClose: () => void;

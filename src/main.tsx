@@ -70,7 +70,9 @@ function App() {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    document.title = conn.table ? `Table ${conn.table.code}${me ? ` (${money(me.bankroll)})` : ''}` : 'BLKJK';
+    // Your chips at this table: blackjack's bankroll (or stack), or your Hold'em stack.
+    const chips = me ? ('bankroll' in me ? me.bankroll : me.stack) : null;
+    document.title = conn.table ? `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}` : 'BLKJK';
   }, [conn.table, conn.playerId]);
 
   // The card back is fetched as you sit down (the default, or a themed table's own), so the
@@ -80,7 +82,7 @@ function App() {
     new Image().src = tableTheme && isThemeCode(tableTheme) ? themeBack(tableTheme) : '/backs/default.jpg';
   }, [tableTheme]);
 
-  useTableSounds(joined ? conn.table : null, conn.playerId);
+  useTableSounds(joined && conn.table?.game === 'blackjack' ? conn.table : null, conn.playerId);
 
   if (!joined) {
     return (
@@ -97,6 +99,16 @@ function App() {
   }
 
   const table = conn.table!;
+  // Hold'em tables arrive with the poker engine (docs/casino-plan.md, part 2); none can be opened yet.
+  if (table.game !== 'blackjack') {
+    return (
+      <main class="lb-page">
+        <p class="lobby-error" role="alert">
+          This table plays Texas Hold'em, which isn't open yet.
+        </p>
+      </main>
+    );
+  }
   const theme = table.theme && isThemeCode(table.theme) ? table.theme : null;
   const me = table.players.find((p) => p.id === conn.playerId);
 

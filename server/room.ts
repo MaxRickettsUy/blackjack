@@ -1,5 +1,4 @@
 import { randomInt } from 'node:crypto';
-import { BUYBACK_BELOW } from '../shared/buyback.ts';
 import type {
   Action,
   ActionOptions,
@@ -12,15 +11,15 @@ import type {
   PlayerView,
   PublicCard,
   RebetSize,
+  BlackjackView,
   Rules,
-  TableView,
 } from '../shared/types.ts';
 import { rebetAmount } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, newNpc, npcBet, npcPlay, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { themeMinBet } from '../shared/themes.ts';
 import { GameError, type Seat, Table, type Vacate, newId } from './table.ts';
-import type { Wallet, Wallets } from './wallets.ts';
+import type { Wallets } from './wallets.ts';
 
 export { GameError, isGameError } from './table.ts';
 
@@ -114,6 +113,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A blackjack table. Seating, NPCs coming and going, and the lobby are shared (server/table.ts). */
 export class Room extends Table<Player, Npc> {
+  readonly game = 'blackjack' as const;
   phase: Phase = 'betting';
   round = 0;
   /** This table's rules: the house rules, with a themed table's own minimum bet. */
@@ -305,27 +305,9 @@ export class Room extends Table<Player, Npc> {
     return bet >= this.rules.minBet && bet <= Math.min(this.rules.maxBet, this.funds(p));
   }
 
-  /**
-   * A buyback can start when your whole bankroll is under $10 (the lowest minimum anywhere) and
-   * you're not in a hand, whatever this table's minimum. Returns the least it will pay: $10.
-   */
-  buybackFloor(token: string) {
-    const p = this.seated(token);
-    if (p.inRound) throw new GameError('Wait for this round to finish.');
-    if (p.wallet.bankroll >= BUYBACK_BELOW)
-      throw new GameError(`You can play for a buyback once your bankroll drops below $${BUYBACK_BELOW}.`);
-    return BUYBACK_BELOW;
-  }
-
-  /** Credits a buyback's winnings, refilling a table stack too. False if they aren't here any more. */
-  grantBuyback(token: string, amount: number, game: string) {
-    const p = this.players.get(token);
-    if (!p) return false;
-    creditBuyback(p.wallet, amount);
+  /** A buyback's winnings refill a table stack too. */
+  protected onBuyback(p: Player) {
     if (p.stackLimit !== null) p.stack = Math.min(p.stackLimit, p.wallet.bankroll);
-    this.addLog(`${p.name} won $${fmt(amount)} in the ${game.toLowerCase()} buyback`, 'win');
-    this.emit();
-    return true;
   }
 
   private maybeStart() {
@@ -790,7 +772,7 @@ export class Room extends Table<Player, Npc> {
 
   // ─── Views ─────────────────────────────────────────────────────────────
 
-  view(): TableView {
+  view(): BlackjackView {
     const visible: PublicCard[] = this.dealer.map((c, i) =>
       i === 1 && !this.holeRevealed ? { id: c.id, hidden: true } : c,
     );
@@ -799,6 +781,7 @@ export class Room extends Table<Player, Npc> {
     const turnPlayer = this.turn ? this.players.get(this.turn.token) : undefined;
 
     return {
+      game: 'blackjack',
       code: this.code,
       phase: this.phase,
       round: this.round,
@@ -939,14 +922,6 @@ export class Room extends Table<Player, Npc> {
     }
     return room;
   }
-}
-
-/** Adds a buyback's winnings to a wallet, counted as money put in for profit. */
-export function creditBuyback(wallet: Wallet, amount: number) {
-  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * RULES.startingBankroll) + amount;
-  wallet.stats.rebuys++;
-  wallet.bankroll += amount;
-  wallet.history.push(wallet.bankroll);
 }
 
 export function fmt(n: number) {

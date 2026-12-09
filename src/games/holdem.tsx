@@ -77,12 +77,16 @@ export function HoldemPlay({ table, conn }: { table: HoldemView; conn: Connectio
   );
 }
 
-/** Your chips at this table in the top bar. */
+/**
+ * Your chips at this table in the top bar, and smaller, everything you have: "Chips $200 of
+ * $1,000". Shown on wide screens too, where blackjack's bankroll is on the seat instead.
+ */
 export function HoldemBank({ me }: { me: HoldemPlayerView }) {
   return (
-    <span class="topbar-bank">
+    <span class="topbar-bank wide-too" title="Chips at this table, of everything you have">
       <span class="topbar-label">Chips</span>
       <span class="topbar-value">{money(me.stack + me.bet)}</span>
+      {me.bank !== null && <span class="topbar-bank-total">of {money(me.bank)}</span>}
     </span>
   );
 }
@@ -97,6 +101,7 @@ export function HoldemSeatSettings({ table, me, send }: { table: HoldemView; me:
       <div class="stack-setting">
         <span>
           Your chips · {money(chips)}
+          {me.bank !== null && ` of ${money(me.bank)}`}
           <span class="listed-note">
             Blinds {stakesLabel(table.blinds)}. Bring up to {money(table.buyIn.max)} from your bankroll; it goes back when you leave.
           </span>

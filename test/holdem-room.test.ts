@@ -50,6 +50,19 @@ describe('sitting down', () => {
     assert.equal(room.view().players[0].stack, 200);
   });
 
+  test('you see your chips here "of" everything you have; nobody else\'s total is sent', async () => {
+    const { room, sit } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    const v = room.view('t-ana');
+    assert.equal(v.players.find((p) => p.name === 'Ana')!.bank, 1000, '$200 on the table of $1,000');
+    assert.equal(v.players.find((p) => p.name === 'Bo')!.bank, null);
+    await pass(3100);
+    const during = room.view('t-ana').players.find((p) => p.name === 'Ana')!;
+    assert.equal(during.bank, 1000, 'blinds in front of you still count');
+    assert.equal(during.stack + during.bet, 200);
+  });
+
   test('a short bankroll buys in for what it has', () => {
     const { room, wallets } = setup();
     wallets.get('t-bo').bankroll = 70;

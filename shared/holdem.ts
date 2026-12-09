@@ -45,6 +45,11 @@ export interface HoldemPlayerView {
   best: { name: string; cards: string[] } | null;
   /** What they won at showdown (or when everyone else folded). */
   won: number | null;
+  /**
+   * Yours only (null for everyone else): everything you have, your bankroll plus your chips at
+   * every table, for "Chips $200 of $1,000".
+   */
+  bank: number | null;
 }
 
 export interface Pot {

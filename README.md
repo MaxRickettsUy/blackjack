@@ -41,7 +41,7 @@ The landing page starts with the games: Blackjack and Texas Hold'em. Pick one, a
 
 No-limit Hold'em for up to six, at $1/$2 or $5/$10 blinds, chosen when you open the table.
 
-- **Buying in:** sitting down brings up to 100 big blinds from your bankroll ($200 at $1/$2), or everything you have if that's less. Those chips stay on the table until you leave, when they go back to your bankroll. Between hands you can top up to the most you can bring.
+- **Buying in:** sitting down brings up to 100 big blinds from your bankroll ($200 at $1/$2), or everything you have if that's less. Those chips stay on the table until you leave, when they go back to your bankroll; the top bar shows them against everything you have ("Chips $200 of $1,000"). Between hands you can top up to the most you can bring.
 - **The rules:** the button moves each hand; heads-up, the button posts the small blind and acts first before the flop. A raise must be at least the size of the last bet or raise, and an all-in for less doesn't reopen the betting for anyone who has acted. Uncalled bets come back, side pots are made for every all-in, and split pots give the odd chip to the first winner left of the button. Every hand still in at showdown is shown.
 - **Clocks:** 20 seconds a turn (6 if you've disconnected). Running out checks if you can and folds if you can't; two in a row and you're sitting out until you come back. You can sit out by choice from the menu.
 - **What you see:** your own two cards and what you're holding ("Pair of jacks"); everyone else's stay face down until the showdown, and only your cards are ever sent to your browser.

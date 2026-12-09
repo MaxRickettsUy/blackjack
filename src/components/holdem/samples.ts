@@ -11,7 +11,8 @@ const card = (code: string): Card => {
   const rank = code.slice(0, -1) as Rank;
   return { id: `c-${code}`, rank, suit };
 };
-const down = (id: string): PublicCard => ({ id: `h-${id}`, hidden: true });
+/** A face-down card: the same id as the real one (as the server will send), so it turns over in place at showdown. */
+const down = (code: string): PublicCard => ({ id: `c-${code}`, hidden: true });
 
 export const SCENARIOS = {
   waiting: 'Between hands',
@@ -165,7 +166,7 @@ export function sampleTable(scenario: Scenario, count: number, theme: string | n
     const s = plan.seats[c.id];
     const mine = c.id === 'me';
     const showdown = plan.street === 'showdown' && !s.folded;
-    const cards: PublicCard[] = !inHand || s.folded ? [] : mine || showdown ? HOLE[c.id].map(card) : [down(`${c.id}1`), down(`${c.id}2`)];
+    const cards: PublicCard[] = !inHand || s.folded ? [] : mine || showdown ? HOLE[c.id].map(card) : HOLE[c.id].map(down);
     const best = mine && inHand ? (plan.street === 'showdown' ? BEST.me : { name: MY_BEST[plan.street]!, cards: [] }) : showdown ? BEST[c.id] : null;
     return {
       id: c.id,

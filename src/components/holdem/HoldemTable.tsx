@@ -1,6 +1,6 @@
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { type HoldemPlayerView, type HoldemView, actionLabel, holdemPrint, potTotal } from '../../../shared/holdem.ts';
-import type { PublicCard } from '../../../shared/types.ts';
+import type { Card, PublicCard } from '../../../shared/types.ts';
 import { feltPrint } from '../../../shared/themes.ts';
 import { money } from '../../format.ts';
 import { PlayingCard } from '../Card.tsx';
@@ -75,15 +75,44 @@ function winningCards(view: HoldemView): Set<string> | null {
   return winner?.best ? new Set(winner.best.cards) : null;
 }
 
+/** How long a new board card lies face down after it's dealt, before it's turned over. */
+const FLIP_AFTER = 650;
+/** The river waits a beat longer: it's the card everyone's waiting on. */
+const RIVER_FLIP_AFTER = 1150;
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Board cards dealt face down and turned over once they've landed, as a dealer does: the flop's
+ * three together, then the turn, then the river after a longer pause. Returns the ids turned face
+ * up so far. Cards already on the board when the table first shows (joining mid-hand) start face
+ * up.
+ */
+function useTurnedOver(board: Card[]) {
+  const [up, setUp] = useState<Set<string>>(() => new Set(board.map((c) => c.id)));
+  const ids = board.map((c) => c.id).join();
+  useEffect(() => {
+    const fresh = board.filter((c) => !up.has(c.id)).map((c) => c.id);
+    if (!fresh.length) return;
+    const wait = reducedMotion() ? 0 : board.length === 5 && fresh.length === 1 ? RIVER_FLIP_AFTER : FLIP_AFTER;
+    const t = setTimeout(() => setUp((prev) => new Set([...prev, ...fresh])), wait);
+    return () => clearTimeout(t);
+  }, [ids]);
+  return up;
+}
+
 function Board({ view, cw, gap }: { view: HoldemView; cw: number; gap: number }) {
   const lit = winningCards(view);
+  const up = useTurnedOver(view.board);
   return (
     <div class="pk-board" style={{ '--cw': `${cw}px`, gap: `${gap}px` }}>
       {Array.from({ length: 5 }, (_, i) => {
         const c = view.board[i];
+        const faceUp = c && up.has(c.id);
         return (
-          <div key={i} class={`pk-slot${c && lit ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ width: `${cw}px`, height: `${cw * 1.405}px` }}>
-            {c && <PlayingCard key={c.id} card={c} style={{ left: 0, top: 0 }} />}
+          <div key={i} class={`pk-slot${faceUp && lit ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ width: `${cw}px`, height: `${cw * 1.405}px` }}>
+            {/* Same id face down and face up, so the card turns over in place rather than being replaced. */}
+            {c && <PlayingCard key={c.id} card={faceUp ? c : { id: c.id, hidden: true }} style={{ left: 0, top: 0 }} />}
           </div>
         );
       })}

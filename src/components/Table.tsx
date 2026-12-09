@@ -12,18 +12,18 @@ import { ActionButtons } from './Dock.tsx';
 import { NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 
-type Pt = [number, number];
+export type Pt = [number, number];
 
 // The full table is drawn at a fixed size and scaled to fit wider screens.
-const W = 1200;
-const H = 720;
+export const W = 1200;
+export const H = 720;
 const FELT = 'M 40 26 H 1160 V 240 C 1160 540 900 694 600 694 C 300 694 40 540 40 240 Z';
-const DEALER: Pt = [600, 92];
+export const DEALER: Pt = [600, 92];
 const SHOE: Pt = [1040, 70];
 const DISCARD: Pt = [160, 70];
 const MESSAGE: Pt = [600, 248];
 /** Once the dealer has cards, the message moves up between the chip tray (ends at 46) and the cards (start at 92). */
-const DEALER_MESSAGE: Pt = [600, 69];
+export const DEALER_MESSAGE: Pt = [600, 69];
 const ARCS = ['M 300 268 Q 600 404 900 268', 'M 372 322 Q 600 430 828 322'];
 /** Betting circle centres, indexed by seat. Seat 0 is first base, on the dealer's left. */
 const SEATS: Pt[] = [
@@ -37,7 +37,7 @@ const SEATS: Pt[] = [
 /** Below this width the table switches to the compact phone layout. */
 export const COMPACT_BELOW = 760;
 
-function useBox(box: { current: HTMLElement | null }) {
+export function useBox(box: { current: HTMLElement | null }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const el = box.current;
@@ -54,7 +54,7 @@ function useBox(box: { current: HTMLElement | null }) {
   return size;
 }
 
-const at = ([x, y]: Pt) => ({ left: `${x}px`, top: `${y}px` });
+export const at = ([x, y]: Pt) => ({ left: `${x}px`, top: `${y}px` });
 
 export interface TableProps {
   table: TableView;
@@ -87,7 +87,6 @@ export function Table(props: TableProps) {
 
 function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { scale: number }) {
   const bySeat = new Map(table.players.map((p) => [p.seat!, p]));
-  const discards = table.shoe.total - table.shoe.remaining;
   const print = feltPrint(table.theme);
 
   return (
@@ -95,71 +94,8 @@ function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { s
       class="stage"
       style={{ width: `${W}px`, height: `${H}px`, transform: `translate(-50%, -50%) scale(${scale})`, '--s': scale }}
     >
-      <svg class="table-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-        <defs>
-          <radialGradient id="felt" cx="50%" cy="38%" r="70%">
-            <stop offset="0" stop-color="var(--felt-hi)" />
-            <stop offset=".6" stop-color="var(--felt)" />
-            <stop offset="1" stop-color="var(--felt-lo)" />
-          </radialGradient>
-          <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="var(--rail-hi)" />
-            <stop offset=".5" stop-color="var(--rail)" />
-            <stop offset="1" stop-color="var(--rail-lo)" />
-          </linearGradient>
-          <filter id="grain" x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
-            <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" />
-            <feComposite in2="SourceGraphic" operator="in" />
-          </filter>
-          <path id="arc-a" d={ARCS[0]} />
-          <path id="arc-b" d={ARCS[1]} />
-        </defs>
-        <path d={FELT} fill="none" stroke="url(#rail)" stroke-width="44" stroke-linejoin="round" />
-        {/* A stripe along the rail for themes that have one (the holiday table's candy cane). Drawn
-            before the felt, which covers its inner half, so it shows only on the rail. */}
-        <path d={FELT} class="rail-stripe" fill="none" stroke-width="26" stroke-dasharray="18 18" stroke-linejoin="round" />
-        <path d={FELT} fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2" transform="translate(0 3)" />
-        <path d={FELT} fill="url(#felt)" />
-        <path d={FELT} fill="#000" filter="url(#grain)" opacity=".18" />
-        <path d={FELT} fill="none" stroke="var(--brass)" stroke-opacity=".55" stroke-width="1.5" />
-        {/* Each line follows a curve of fixed length (about 640 and 520 units), so a long line is
-            set smaller rather than running off the end of its curve. */}
-        <text class={`felt-print felt-print-a${print.mono ? ' mono' : ''}`} style={{ fontSize: `${fitPrint(print.lines[0], 44, 640, print.mono)}px` }}>
-          <textPath href="#arc-a" startOffset="50%" text-anchor="middle">
-            {print.lines[0]}
-          </textPath>
-        </text>
-        <text class={`felt-print felt-print-b${print.mono ? ' mono' : ''}`} style={{ fontSize: `${fitPrint(print.lines[1], 17, 520, print.mono)}px` }}>
-          <textPath href="#arc-b" startOffset="50%" text-anchor="middle">
-            {print.lines[1]}
-          </textPath>
-        </text>
-        {SEATS.map(([x, y], i) => (
-          <g key={i}>
-            <circle cx={x} cy={y} r="40" class="bet-ring" />
-            <circle cx={x} cy={y} r="34" class="bet-ring inner" />
-          </g>
-        ))}
-      </svg>
-
-      <div class="tray" style={at([DEALER[0], 0])} aria-hidden="true">
-        {['1000', '500', '100', '25', '5', '5', '25', '100', '500', '1000'].map((v, i) => (
-          <span key={i} class={`tray-col chip-${v}`} />
-        ))}
-      </div>
-
-      <div class="shoe" style={at(SHOE)} aria-label={`${table.shoe.remaining} cards left in the shoe`}>
-        <div class="shoe-cards" style={{ '--fill': table.shoe.remaining / table.shoe.total }} />
-        <div class="shoe-box">
-          <span id="shoe-mouth" class="shoe-mouth" />
-        </div>
-        <span class="shoe-count">{table.shoe.remaining} left</span>
-      </div>
-
-      <div class="discard" style={at(DISCARD)} aria-label={`${discards} cards in the discard tray`}>
-        <div class="discard-stack" style={{ height: `${4 + (discards / table.shoe.total) * 70}px` }} />
-      </div>
+      <FeltSvg print={print} rings={SEATS} />
+      <DealerFurniture shoe={table.shoe} />
 
       <div class="dealer" style={at(DEALER)}>
         <DealerHand table={table} />
@@ -179,6 +115,88 @@ function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { s
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The felt, rail and printing of the wide table, with a betting circle at each of `rings`. Shared
+ * by every game drawn on the half-moon table.
+ */
+export function FeltSvg({ print, rings }: { print: { lines: readonly [string, string]; mono: boolean }; rings: Pt[] }) {
+  return (
+    <svg class="table-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <defs>
+        <radialGradient id="felt" cx="50%" cy="38%" r="70%">
+          <stop offset="0" stop-color="var(--felt-hi)" />
+          <stop offset=".6" stop-color="var(--felt)" />
+          <stop offset="1" stop-color="var(--felt-lo)" />
+        </radialGradient>
+        <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--rail-hi)" />
+          <stop offset=".5" stop-color="var(--rail)" />
+          <stop offset="1" stop-color="var(--rail-lo)" />
+        </linearGradient>
+        <filter id="grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
+        <path id="arc-a" d={ARCS[0]} />
+        <path id="arc-b" d={ARCS[1]} />
+      </defs>
+      <path d={FELT} fill="none" stroke="url(#rail)" stroke-width="44" stroke-linejoin="round" />
+      {/* A stripe along the rail for themes that have one (the holiday table's candy cane). Drawn
+          before the felt, which covers its inner half, so it shows only on the rail. */}
+      <path d={FELT} class="rail-stripe" fill="none" stroke-width="26" stroke-dasharray="18 18" stroke-linejoin="round" />
+      <path d={FELT} fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2" transform="translate(0 3)" />
+      <path d={FELT} fill="url(#felt)" />
+      <path d={FELT} fill="#000" filter="url(#grain)" opacity=".18" />
+      <path d={FELT} fill="none" stroke="var(--brass)" stroke-opacity=".55" stroke-width="1.5" />
+      {/* Each line follows a curve of fixed length (about 640 and 520 units), so a long line is
+          set smaller rather than running off the end of its curve. */}
+      <text class={`felt-print felt-print-a${print.mono ? ' mono' : ''}`} style={{ fontSize: `${fitPrint(print.lines[0], 44, 640, print.mono)}px` }}>
+        <textPath href="#arc-a" startOffset="50%" text-anchor="middle">
+          {print.lines[0]}
+        </textPath>
+      </text>
+      <text class={`felt-print felt-print-b${print.mono ? ' mono' : ''}`} style={{ fontSize: `${fitPrint(print.lines[1], 17, 520, print.mono)}px` }}>
+        <textPath href="#arc-b" startOffset="50%" text-anchor="middle">
+          {print.lines[1]}
+        </textPath>
+      </text>
+      {rings.map(([x, y], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r="40" class="bet-ring" />
+          <circle cx={x} cy={y} r="34" class="bet-ring inner" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** The dealer's chip tray, shoe and discard tray along the top of the wide table. */
+export function DealerFurniture({ shoe }: { shoe: { remaining: number; total: number } }) {
+  const discards = shoe.total - shoe.remaining;
+  return (
+    <>
+      <div class="tray" style={at([DEALER[0], 0])} aria-hidden="true">
+        {['1000', '500', '100', '25', '5', '5', '25', '100', '500', '1000'].map((v, i) => (
+          <span key={i} class={`tray-col chip-${v}`} />
+        ))}
+      </div>
+
+      <div class="shoe" style={at(SHOE)} aria-label={`${shoe.remaining} cards left in the shoe`}>
+        <div class="shoe-cards" style={{ '--fill': shoe.remaining / shoe.total }} />
+        <div class="shoe-box">
+          <span id="shoe-mouth" class="shoe-mouth" />
+        </div>
+        <span class="shoe-count">{shoe.remaining} left</span>
+      </div>
+
+      <div class="discard" style={at(DISCARD)} aria-label={`${discards} cards in the discard tray`}>
+        <div class="discard-stack" style={{ height: `${4 + (discards / shoe.total) * 70}px` }} />
+      </div>
+    </>
   );
 }
 

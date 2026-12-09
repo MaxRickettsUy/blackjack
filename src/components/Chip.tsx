@@ -1,13 +1,16 @@
+/** Blackjack's chips. */
 export const DENOMINATIONS = [5, 25, 100, 500, 1000] as const;
-export type Denomination = (typeof DENOMINATIONS)[number];
+/** Poker adds a $1 chip, for blinds like $1/$2. */
+export const POKER_DENOMINATIONS = [1, 5, 25, 100, 500, 1000] as const;
+export type Denomination = (typeof POKER_DENOMINATIONS)[number];
 
-const LABEL: Record<Denomination, string> = { 5: '5', 25: '25', 100: '100', 500: '500', 1000: '1k' };
+const LABEL: Record<Denomination, string> = { 1: '1', 5: '5', 25: '25', 100: '100', 500: '500', 1000: '1k' };
 
 /** Break an amount into chips, largest first. Odd dollars (from 3:2 payouts) round down to the nearest chip. */
-export function toChips(amount: number): Denomination[] {
+export function toChips(amount: number, denominations: readonly Denomination[] = DENOMINATIONS): Denomination[] {
   const out: Denomination[] = [];
   let left = Math.floor(amount);
-  for (const d of [...DENOMINATIONS].reverse()) {
+  for (const d of [...denominations].reverse()) {
     while (left >= d) {
       out.push(d);
       left -= d;
@@ -28,8 +31,19 @@ export function Chip({ value, size = 56 }: { value: Denomination; size?: number 
  * A short stack in a betting circle. Stacks are capped so a large bet doesn't tower over the cards:
  * at most `max` chips, each a step higher than the last (4px on a 46px chip, tighter on small ones).
  */
-export function ChipStack({ amount, size = 46, max = 9 }: { amount: number; size?: number; max?: number }) {
-  const chips = toChips(amount);
+export function ChipStack({
+  amount,
+  size = 46,
+  max = 9,
+  denominations,
+}: {
+  amount: number;
+  size?: number;
+  max?: number;
+  /** The chips to make it from; blackjack's by default. */
+  denominations?: readonly Denomination[];
+}) {
+  const chips = toChips(amount, denominations);
   if (chips.length === 0) return null;
   // Show the largest chips at the bottom, smallest on top.
   const shown = chips.length > max ? chips.slice(chips.length - max) : chips;
@@ -51,7 +65,7 @@ export function ChipStack({ amount, size = 46, max = 9 }: { amount: number; size
  * smaller ones. Odd dollars (from 3:2 payouts) round down to the nearest $5.
  */
 export function toCasinoChips(amount: number): Map<Denomination, number> {
-  const keepBack: Record<Denomination, number> = { 1000: 600, 500: 300, 100: 75, 25: 20, 5: 0 };
+  const keepBack: Record<Denomination, number> = { 1000: 600, 500: 300, 100: 75, 25: 20, 5: 0, 1: 0 };
   const out = new Map<Denomination, number>();
   let left = Math.floor(amount);
   for (const d of [...DENOMINATIONS].reverse()) {

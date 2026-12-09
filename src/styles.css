@@ -1337,6 +1337,13 @@ input {
 
 /* ─── Chips ────────────────────────────────────────────────────────────── */
 
+/* Poker's $1 chip: white with blue spots, so it reads apart from the $5's cream and red. */
+.chip-1 {
+  --base: #f7f5f0;
+  --spot: #2f5d8a;
+  --chip-ink: #1f3d5c;
+}
+
 .chip-5 {
   --base: #ece4d1;
   --spot: #8b2330;
@@ -3883,4 +3890,545 @@ input {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ─── Texas Hold'em (on the blackjack table) ─────────────────────────────
+   The felt, rail, printing, plates and phone layout are blackjack's; these add the community
+   cards, the pot, hole cards, bets in front of each seat, and the dealer button. */
+
+.pk-center {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.pk-board {
+  display: flex;
+  justify-content: center;
+}
+
+/* An empty slot for each community card still to come. */
+.pk-slot {
+  position: relative;
+  flex: none;
+  border-radius: calc(var(--cw) * 0.08);
+  border: 1.5px dashed rgb(201 164 92 / 0.28);
+}
+
+.pk-slot:has(.card) {
+  border-color: transparent;
+}
+
+/* At showdown the winning five cards light up and the rest step back. */
+.pk-slot.lit .card-face,
+.pk-hole-card.lit .card-face {
+  box-shadow: 0 0 0 2px var(--brass-hi), 0 0 22px -2px rgb(230 204 144 / 0.7);
+}
+
+.pk-slot.unlit,
+.pk-hole-card.unlit {
+  opacity: 0.45;
+  transition: opacity 0.4s;
+}
+
+.pk-pot-spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.pk-pots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pk-pot-pill {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--brass-hi);
+}
+
+.pk-pot-pill.side {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.pk-seat .pk-hole {
+  position: absolute;
+  left: 0;
+  bottom: -36px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pk-seat .pk-best {
+  order: -1;
+}
+
+.pk-hole-cards {
+  position: relative;
+}
+
+.pk-hole-card {
+  position: absolute;
+  top: 0;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.405);
+  transform-origin: 50% 100%;
+}
+
+.pk-bet {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* Just above the right end of the name plate. */
+.pk-dealer-btn {
+  position: absolute;
+  left: 58px;
+  top: 22px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, #e6e0d2);
+  color: #2b1a0e;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.12), 0 3px 6px -2px rgb(0 0 0 / 0.7);
+}
+
+.pk-seat.mine .pk-dealer-btn {
+  left: 70px;
+}
+
+/* No shoe count at poker: one deck, shuffled every hand. */
+.pk-stage .shoe-count {
+  display: none;
+}
+
+.pk-seat.folded .plate {
+  opacity: 0.5;
+}
+
+.pk-seat.won .plate,
+.mini-seat.won,
+.c-me.won {
+  border-color: var(--up);
+  box-shadow: 0 0 0 3px rgb(143 240 164 / 0.16), 0 0 24px -6px rgb(143 240 164 / 0.5);
+}
+
+.plate-state.pk-win {
+  color: var(--up);
+  font-weight: 700;
+}
+
+/* Phone */
+
+.pk-c-top {
+  display: flex;
+  justify-content: center;
+}
+
+.pk-c-pot {
+  color: var(--brass-hi);
+}
+
+.pk-c-side {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.pk-mini-cards {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-width: 33px;
+}
+
+.pk-mini-empty {
+  width: 24px;
+  height: calc(24px * 1.405);
+}
+
+.mini-seat.folded {
+  opacity: 0.55;
+}
+
+.pk-dealer-btn.small {
+  left: auto;
+  top: auto;
+  right: 7px;
+  bottom: 7px;
+  width: 17px;
+  height: 17px;
+  font-size: 9.5px;
+}
+
+.pk-me-cards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: calc(76px * 1.405 + 36px);
+}
+
+.pk-me-cards .c-hands-empty {
+  margin: auto 0;
+}
+
+.pk-me-btn {
+  left: 12px;
+  top: 12px;
+}
+
+.c-me.folded .pk-me-cards {
+  opacity: 0.6;
+}
+
+/* The dock: quick sizes and a slider above fold, call and raise. */
+
+.pk-turn {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pk-sizing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.pk-presets {
+  display: flex;
+  gap: 6px;
+}
+
+.pk-presets .btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.pk-presets .btn.on {
+  border-color: var(--brass-hi);
+  color: var(--brass-hi);
+}
+
+.pk-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pk-slider input {
+  flex: 1;
+  accent-color: var(--brass);
+}
+
+.pk-to {
+  min-width: 70px;
+  text-align: right;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 21px;
+  color: var(--brass-hi);
+}
+
+.pk-actions {
+  max-width: 560px;
+}
+
+.pk-actions .btn {
+  min-width: 0;
+}
+
+/* Phone: tighter quick sizes, and Raise gets the room its longer label needs. */
+@media (max-width: 760px) {
+  .pk-presets .btn {
+    font-size: 12.5px;
+  }
+  .pk-actions .btn {
+    padding: 0 8px;
+    font-size: 14.5px;
+  }
+  .pk-actions .btn:last-child {
+    flex: 1.4;
+  }
+}
+
+.pk-dock .timer-bar {
+  top: 0;
+  bottom: auto;
+}
+
+/* The development-only /holdem preview: pickers in the top bar, no menu column. */
+
+.pk-preview .room {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pk-preview-bar {
+  flex-wrap: wrap;
+}
+
+.pk-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pk-pick select {
+  background: rgb(0 0 0 / 0.3);
+  color: var(--text);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* ─── Texas Hold'em on an oval table ─────────────────────────────────────
+   Everything in place on the wide table is positioned from JS (PLACES in HoldemTable.tsx); these
+   centre each piece on its point. */
+
+.ov-cards {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ov-cards .pk-best {
+  order: -1;
+}
+
+/* The board is centred on its point, unlike the half-moon table's, which hangs from the top. */
+.pk-center.ov-board {
+  transform: translate(-50%, -50%);
+}
+
+.ov-plate-spot .plate {
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+
+.ov-plate-spot.folded .plate {
+  opacity: 0.5;
+}
+
+.ov-plate-spot.won .plate {
+  border-color: var(--up);
+  box-shadow: 0 0 0 3px rgb(143 240 164 / 0.16), 0 0 24px -6px rgb(143 240 164 / 0.5);
+}
+
+.pk-dealer-btn.ov-btn {
+  transform: translate(-50%, -50%);
+}
+
+/* A squared-up deck beside the board, in the table's card back. */
+.ov-deck {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  width: 52px;
+  height: 73px;
+  border-radius: 5px;
+  background: var(--back-img, url('/backs/default.jpg')) center / cover;
+  box-shadow:
+    1px 1px 0 #e9e3d6,
+    2px 2px 0 #cfc8b8,
+    3px 3px 0 #e9e3d6,
+    4px 4px 0 #b8b0a0,
+    0 10px 18px -6px rgb(0 0 0 / 0.7);
+}
+
+.ov-deck-top {
+  position: absolute;
+  inset: 0;
+}
+
+/* Phone: the oval stands upright, with the other players around its edge. */
+
+.ov-compact {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 10px 10px;
+}
+
+.ov-ring {
+  position: relative;
+  flex: 1;
+  min-height: 340px;
+}
+
+.ov-c-felt {
+  position: absolute;
+  inset: 34px 6px 6px;
+  isolation: isolate;
+  border-radius: 999px;
+  border: 11px solid var(--rail);
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
+  box-shadow:
+    inset 0 0 0 1.5px rgb(201 164 92 / 0.45),
+    0 0 0 1px rgb(0 0 0 / 0.4),
+    0 14px 30px -12px rgb(0 0 0 / 0.8);
+}
+
+/* The candy-cane rail of themes that have one, as a dashed ring on the rail. */
+.ov-c-felt::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: inherit;
+  border: 5px dashed var(--rail-stripe, transparent);
+  pointer-events: none;
+}
+
+.ov-c-middle {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ov-c-deck {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  width: 1px;
+  height: 1px;
+}
+
+.ov-c-line {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.92);
+}
+
+.ov-c-line .message-text {
+  font-size: 15px;
+}
+
+.ov-mini {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 48%;
+}
+
+.ov-mini.left {
+  left: 0;
+  transform: translateY(-50%);
+}
+
+.ov-mini.right {
+  right: 0;
+  flex-direction: row-reverse;
+  transform: translateY(-50%);
+}
+
+.ov-mini.top {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ov-mini.folded {
+  opacity: 0.55;
+}
+
+.ov-mini-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 82px;
+  max-width: 112px;
+  padding: 5px 9px 6px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgb(42 24 18 / 0.94), rgb(27 15 11 / 0.94));
+  border: 1px solid rgb(201 164 92 / 0.25);
+  box-shadow: 0 8px 16px -8px rgb(0 0 0 / 0.8);
+  font-size: 11.5px;
+  line-height: 1.25;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ov-mini-plate > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-mini.active .ov-mini-plate {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 2px rgb(230 204 144 / 0.15);
+}
+
+.ov-mini.won .ov-mini-plate {
+  border-color: var(--up);
+}
+
+.ov-mini-cards {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pk-dealer-btn.small.ov-mini-btn {
+  right: -8px;
+  bottom: -8px;
+}
+
+.ov-mini-bet {
+  position: absolute;
+  bottom: -17px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brass-hi);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+}
+
+.ov-mini.left .ov-mini-bet {
+  left: 10px;
+}
+
+.ov-mini.right .ov-mini-bet {
+  right: 10px;
+}
+
+.ov-mini.top .ov-mini-bet {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ov-me-cards {
+  min-height: calc(70px * 1.405 + 36px);
 }

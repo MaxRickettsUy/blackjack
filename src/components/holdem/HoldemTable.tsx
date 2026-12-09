@@ -1,0 +1,386 @@
+import { useRef } from 'preact/hooks';
+import { type HoldemPlayerView, type HoldemView, actionLabel, holdemPrint, potTotal } from '../../../shared/holdem.ts';
+import type { PublicCard } from '../../../shared/types.ts';
+import { feltPrint } from '../../../shared/themes.ts';
+import { money } from '../../format.ts';
+import { PlayingCard } from '../Card.tsx';
+import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
+import { Countdown } from '../Countdown.tsx';
+import { NameIcon } from '../Emoji.tsx';
+import { COMPACT_BELOW, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
+
+/**
+ * Texas Hold'em on an oval table, like a poker room's: players sit all the way around and face
+ * each other, the five community cards and the pot are in the middle, and there's no dealer's
+ * side. Your seat is always at the bottom, the rest clockwise from you. The felt, rail and brass
+ * take the table's theme colours, as at blackjack. On a phone the oval stands upright, with the
+ * other players around its edge and your cards below it.
+ */
+
+/** The oval felt on the wide table: a stadium shape, its ends full semicircles. */
+const OVAL = { x: 130, y: 96, w: 940, h: 520 };
+const CENTER: Pt = [600, 340];
+const BOARD: Pt = [600, 300];
+const POT: Pt = [600, 390];
+
+/**
+ * Where everything sits for each place around the table, clockwise from yours at the bottom: the
+ * name plate (on the rail), the hole cards (inside it), the bet (toward the pot) and the dealer
+ * button. Positions are for a full six; fewer players keep their places.
+ */
+const PLACES: { plate: Pt; cards: Pt; bet: Pt; button: Pt }[] = [
+  { plate: [600, 668], cards: [600, 552], bet: [462, 560], button: [712, 600] },
+  { plate: [176, 520], cards: [300, 482], bet: [392, 432], button: [292, 576] },
+  { plate: [176, 186], cards: [300, 222], bet: [376, 300], button: [292, 136] },
+  { plate: [600, 50], cards: [600, 160], bet: [470, 170], button: [712, 130] },
+  { plate: [1024, 186], cards: [900, 222], bet: [824, 300], button: [908, 136] },
+  { plate: [1024, 520], cards: [900, 482], bet: [808, 432], button: [908, 576] },
+];
+
+/** A player's place around the table: 0 for you, then clockwise by seat. */
+function placeOf(p: HoldemPlayerView, view: HoldemView, me: string | null) {
+  const mine = view.players.find((x) => x.id === me);
+  return mine ? (p.seat - mine.seat + view.seats) % view.seats : p.seat;
+}
+
+export interface HoldemTableProps {
+  view: HoldemView;
+  me: string | null;
+  skew: number;
+}
+
+export function HoldemTable(props: HoldemTableProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const { width, height } = useBox(box);
+  const compact = width > 0 && width < COMPACT_BELOW;
+  return (
+    <div class={`stage-box ${compact ? 'is-compact' : 'is-wide'}`} ref={box}>
+      {width === 0 ? null : compact ? <CompactOval {...props} /> : <WideOval {...props} scale={Math.max(0.2, Math.min(width / W, height / H))} />}
+    </div>
+  );
+}
+
+/** The felt's printing: the theme's slogan on a themed table, with the stakes underneath. */
+function printFor(view: HoldemView) {
+  const stakes = holdemPrint(view);
+  const themed = feltPrint(view.theme);
+  return view.theme ? { lines: [themed.lines[0], stakes[1]] as const, mono: themed.mono } : { lines: stakes, mono: false };
+}
+
+/** Which cards make up the winning hand at showdown, to light them up and dim the rest. */
+function winningCards(view: HoldemView): Set<string> | null {
+  if (view.street !== 'showdown') return null;
+  const winner = view.players.find((p) => p.won);
+  return winner?.best ? new Set(winner.best.cards) : null;
+}
+
+function Board({ view, cw, gap }: { view: HoldemView; cw: number; gap: number }) {
+  const lit = winningCards(view);
+  return (
+    <div class="pk-board" style={{ '--cw': `${cw}px`, gap: `${gap}px` }}>
+      {Array.from({ length: 5 }, (_, i) => {
+        const c = view.board[i];
+        return (
+          <div key={i} class={`pk-slot${c && lit ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ width: `${cw}px`, height: `${cw * 1.405}px` }}>
+            {c && <PlayingCard key={c.id} card={c} style={{ left: 0, top: 0 }} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Two hole cards, slightly fanned; face down for everyone but you until showdown. */
+function HoleCards({ cards, cw, dx, lit }: { cards: PublicCard[]; cw: number; dx: number; lit: Set<string> | null }) {
+  if (!cards.length) return null;
+  return (
+    <div class="pk-hole-cards" style={{ '--cw': `${cw}px`, width: `${cw + dx}px`, height: `${cw * 1.405}px` }}>
+      {cards.map((c, i) => (
+        <div key={c.id} class={`pk-hole-card${lit && !('hidden' in c) ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ left: `${i * dx}px`, transform: `rotate(${i ? 4 : -4}deg)` }}>
+          <PlayingCard card={c} style={{ left: 0, top: 0 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A word on what a player is doing, for their name plate. */
+function stateLine(p: HoldemPlayerView, view: HoldemView, mine = false): string {
+  if (!p.connected) return 'Away';
+  if (p.sittingOut) return 'Sitting out';
+  if (view.street === 'waiting') return 'Waiting for the deal';
+  if (p.won) return `Wins ${money(p.won)}`;
+  if (view.street === 'showdown') return p.folded ? 'Folded' : (p.best?.name ?? '');
+  if (p.allIn) return 'All in';
+  if (view.turn?.playerId === p.id) return mine ? 'Your turn' : 'Thinking…';
+  return p.last ? actionLabel(p.last) : '';
+}
+
+/** The street, or the result, in a line on the felt. */
+function feltMessage(view: HoldemView, skew: number): preact.ComponentChildren {
+  switch (view.street) {
+    case 'waiting':
+      return (
+        <>
+          Next hand in <Countdown deadline={view.deadline} skew={skew} />
+        </>
+      );
+    case 'showdown': {
+      const w = view.players.find((p) => p.won);
+      return w ? `${w.name} wins ${money(w.won!)}${w.best ? ` with ${w.best.name.toLowerCase()}` : ''}` : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function Pots({ view, size = 40 }: { view: HoldemView; size?: number }) {
+  if (!view.pots.length) return null;
+  const [main, ...side] = view.pots;
+  return (
+    <div class="pk-pots">
+      <ChipStack amount={main.amount} size={size} max={7} denominations={POKER_DENOMINATIONS} />
+      <span class="total-pill pk-pot-pill">Pot {money(main.amount)}</span>
+      {side.map((p, i) => (
+        <span key={i} class="total-pill pk-pot-pill side">
+          Side pot {money(p.amount)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The oval felt and its rail, drawn in the table's theme colours. */
+function OvalFelt({ print, hidePrint }: { print: { lines: readonly [string, string]; mono: boolean }; hidePrint: boolean }) {
+  const r = OVAL.h / 2;
+  const rect = { x: OVAL.x, y: OVAL.y, width: OVAL.w, height: OVAL.h, rx: r, ry: r };
+  return (
+    <svg class="table-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <defs>
+        <radialGradient id="ov-felt" cx="50%" cy="45%" r="65%">
+          <stop offset="0" stop-color="var(--felt-hi)" />
+          <stop offset=".6" stop-color="var(--felt)" />
+          <stop offset="1" stop-color="var(--felt-lo)" />
+        </radialGradient>
+        <linearGradient id="ov-rail" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--rail-hi)" />
+          <stop offset=".5" stop-color="var(--rail)" />
+          <stop offset="1" stop-color="var(--rail-lo)" />
+        </linearGradient>
+        <filter id="ov-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
+      </defs>
+      <rect {...rect} fill="none" stroke="#000" stroke-opacity=".4" stroke-width="64" transform="translate(0 6)" />
+      <rect {...rect} fill="none" stroke="url(#ov-rail)" stroke-width="56" />
+      <rect {...rect} class="rail-stripe" fill="none" stroke-width="34" stroke-dasharray="18 18" />
+      <rect {...rect} fill="url(#ov-felt)" />
+      <rect {...rect} fill="#000" filter="url(#ov-grain)" opacity=".18" />
+      {/* A betting line inside the rail, as on a poker room's table. */}
+      <rect x={OVAL.x + 46} y={OVAL.y + 46} width={OVAL.w - 92} height={OVAL.h - 92} rx={r - 46} ry={r - 46} fill="none" stroke="var(--brass)" stroke-opacity=".35" stroke-width="1.5" />
+      <rect {...rect} fill="none" stroke="var(--brass)" stroke-opacity=".55" stroke-width="1.5" />
+      {/* The printing makes way for the felt message (the next hand's countdown, the winner). */}
+      {!hidePrint && (
+        <>
+          <text x={CENTER[0]} y={440} text-anchor="middle" class={`felt-print${print.mono ? ' mono' : ''}`} style={{ fontSize: '30px', opacity: 0.5 }}>
+            {print.lines[0]}
+          </text>
+          <text x={CENTER[0]} y={461} text-anchor="middle" class={`felt-print${print.mono ? ' mono' : ''}`} style={{ fontSize: '14px', opacity: 0.45 }}>
+            {print.lines[1]}
+          </text>
+        </>
+      )}
+    </svg>
+  );
+}
+
+function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number }) {
+  const lit = winningCards(view);
+  const message = feltMessage(view, skew);
+  const taken = new Set(view.players.map((p) => placeOf(p, view, me)));
+  return (
+    <div class="stage pk-stage ov-stage" style={{ width: `${W}px`, height: `${H}px`, transform: `translate(-50%, -50%) scale(${scale})`, '--s': scale }}>
+      <OvalFelt print={printFor(view)} hidePrint={!!message} />
+
+      {/* The deck sits beside the board; new cards fly in from it. */}
+      <div class="ov-deck" style={at([BOARD[0] - 252, BOARD[1]])} aria-hidden="true">
+        <span id="shoe-mouth" class="ov-deck-top" />
+      </div>
+      <div class="pk-center ov-board" style={at(BOARD)}>
+        <Board view={view} cw={72} gap={8} />
+      </div>
+      <div class="pk-pot-spot" style={at(POT)}>
+        <Pots view={view} size={34} />
+      </div>
+      {message && (
+        <div class="felt-message ov-message" style={at([CENTER[0], 440])}>
+          <span class="message-text" role="status">
+            {message}
+          </span>
+        </div>
+      )}
+
+      {view.players.map((p) => (
+        <OvalSeat key={p.id} p={p} place={placeOf(p, view, me)} view={view} mine={p.id === me} skew={skew} lit={lit} />
+      ))}
+      {PLACES.map((pl, i) =>
+        taken.has(i) || i >= view.seats ? null : (
+          <div key={`open-${i}`} class="seat-open ov-open" style={at(pl.plate)}>
+            Open seat
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+function OvalSeat({ p, place, view, mine, skew, lit }: { p: HoldemPlayerView; place: number; view: HoldemView; mine: boolean; skew: number; lit: Set<string> | null }) {
+  const turn = view.turn?.playerId === p.id;
+  const pl = PLACES[place];
+  const state = stateLine(p, view, mine);
+  const cw = mine ? 80 : 66;
+  return (
+    <div class={`ov-seat${mine ? ' mine' : ''}${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`}>
+      <div class="ov-cards" style={at(pl.cards)}>
+        <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} />
+        {mine && p.best && view.street !== 'showdown' && <span class="total-pill pk-best">{p.best.name}</span>}
+      </div>
+      {p.bet > 0 && (
+        <div class="pk-bet" style={at(pl.bet)}>
+          <ChipStack amount={p.bet} size={32} max={6} denominations={POKER_DENOMINATIONS} />
+          <span class="stake-amount">{money(p.bet)}</span>
+        </div>
+      )}
+      {view.button === p.seat && (
+        <span class="pk-dealer-btn ov-btn" style={at(pl.button)} title="Dealer button">
+          D
+        </span>
+      )}
+      <div class={`seat ov-plate-spot${mine ? ' mine' : ''}${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`} style={at(pl.plate)}>
+        <div class="plate ov-plate">
+          <span class={`plate-dot${p.connected ? '' : ' away'}`} />
+          <span class="plate-name">
+            <NameIcon emoji={p.emoji} />
+            {p.name}
+            {mine && <span class="plate-you"> (you)</span>}
+            {p.npc && <NpcTag />}
+          </span>
+          <span class="plate-bank">{money(p.stack)}</span>
+          {state && <span class={`plate-state${p.won ? ' pk-win' : ''}`}>{state}</span>}
+          {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Phone: the oval stands upright ────────────────────────────────────── */
+
+/** Where the other players sit around the upright oval, clockwise from yours (place 0, below it). */
+const PHONE_PLACES: { side: 'left' | 'right' | 'top'; top: string }[] = [
+  { side: 'top', top: '0' },
+  { side: 'left', top: '76%' },
+  { side: 'left', top: '24%' },
+  { side: 'top', top: '0' },
+  { side: 'right', top: '24%' },
+  { side: 'right', top: '76%' },
+];
+
+function CompactOval({ view, me, skew }: HoldemTableProps) {
+  const mine = view.players.find((p) => p.id === me) ?? null;
+  const others = view.players.filter((p) => p.id !== me);
+  const message = feltMessage(view, skew);
+  const total = potTotal(view);
+  const print = printFor(view);
+  return (
+    <div class="ov-compact">
+      <div class="ov-ring">
+        <div class="ov-c-felt">
+          <div class="ov-c-middle">
+            <span id="shoe-mouth" class="ov-c-deck" aria-hidden="true" />
+            <Board view={view} cw={44} gap={4} />
+            <div class="ov-c-line">
+              {message ? (
+                <span class="message-text" role="status">
+                  {message}
+                </span>
+              ) : total > 0 ? (
+                <span class="pk-c-pot">
+                  {/* Before the first bets are gathered in, the pot line counts the blinds and bets out. */}
+                  Pot {money(view.pots[0]?.amount ?? total)}
+                  {view.pots.length > 1 && <span class="pk-c-side"> · Side {money(view.pots.slice(1).reduce((s, p) => s + p.amount, 0))}</span>}
+                </span>
+              ) : (
+                <span class={`c-print${print.mono ? ' mono' : ''}`}>{print.lines[1]}</span>
+              )}
+            </div>
+          </div>
+        </div>
+        {others.map((p) => (
+          <OvalMini key={p.id} p={p} place={placeOf(p, view, me)} view={view} skew={skew} />
+        ))}
+      </div>
+      {mine && <OvalMe p={mine} view={view} skew={skew} />}
+    </div>
+  );
+}
+
+function OvalMini({ p, place, view, skew }: { p: HoldemPlayerView; place: number; view: HoldemView; skew: number }) {
+  const turn = view.turn?.playerId === p.id;
+  const pl = PHONE_PLACES[place];
+  const state = stateLine(p, view);
+  const shown = p.cards.some((c) => !('hidden' in c));
+  return (
+    <div
+      class={`ov-mini ${pl.side}${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}${p.connected ? '' : ' away'}`}
+      style={pl.side === 'top' ? undefined : { top: pl.top }}
+    >
+      <div class="ov-mini-plate">
+        <span class="mini-name">
+          <NameIcon emoji={p.emoji} />
+          {p.name}
+          {p.npc && <NpcTag />}
+        </span>
+        <span class="mini-bank">{money(p.stack)}</span>
+        <span class={p.won ? 'mini-net up' : 'mini-dim'}>{state}</span>
+        {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
+      </div>
+      <div class="ov-mini-cards">
+        {p.cards.length > 0 && <HoleCards cards={p.cards} cw={shown ? 30 : 24} dx={shown ? 16 : 9} lit={null} />}
+        {view.button === p.seat && <span class="pk-dealer-btn small ov-mini-btn">D</span>}
+      </div>
+      {p.bet > 0 && <span class="ov-mini-bet">{money(p.bet)}</span>}
+    </div>
+  );
+}
+
+function OvalMe({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew: number }) {
+  const turn = view.turn?.playerId === p.id;
+  const lit = winningCards(view);
+  const state = stateLine(p, view, true);
+  return (
+    <section class={`c-me pk-me ov-me${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`} aria-label="Your seat">
+      {view.button === p.seat && <span class="pk-dealer-btn pk-me-btn">D</span>}
+      <div class="c-bank">
+        <BankStacks amount={p.stack} size={20} max={8} kinds={3} label={`Your chips: ${money(p.stack)}`} />
+      </div>
+      <div class="pk-me-cards ov-me-cards">
+        {p.cards.length ? (
+          <HoleCards cards={p.cards} cw={70} dx={46} lit={lit} />
+        ) : (
+          <span class="c-hands-empty">{view.street === 'waiting' ? 'Your cards land here' : 'Folded'}</span>
+        )}
+        {p.best && <span class="total-pill pk-best">{p.best.name}</span>}
+      </div>
+      <div class="c-me-row">
+        <div class="c-ring" role="img" aria-label={p.bet ? `Your bet: ${money(p.bet)}` : 'No bet'}>
+          <ChipStack amount={p.bet} size={28} max={4} denominations={POKER_DENOMINATIONS} />
+        </div>
+        {state && <span class="c-me-state">{state}</span>}
+      </div>
+      {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
+    </section>
+  );
+}

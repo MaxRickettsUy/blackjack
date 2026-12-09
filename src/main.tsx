@@ -12,6 +12,7 @@ import { settleCardsNow } from './components/Card.tsx';
 import { Dock } from './components/Dock.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
+import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby } from './components/Lobby.tsx';
 import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
@@ -199,7 +200,17 @@ function App() {
 
 const path = location.pathname.replace(/\/$/, '');
 render(
-  // The card gallery is a development tool: production builds leave it out entirely.
-  path === '/leaderboard' ? <LeaderboardPage /> : path === '/profile' ? <ProfilePage /> : import.meta.env.DEV && path === '/cards' ? <CardGallery /> : <App />,
+  // The card gallery and the Hold'em preview are development tools: production builds leave them out.
+  path === '/leaderboard' ? (
+    <LeaderboardPage />
+  ) : path === '/profile' ? (
+    <ProfilePage />
+  ) : import.meta.env.DEV && path === '/cards' ? (
+    <CardGallery />
+  ) : import.meta.env.DEV && path === '/holdem' ? (
+    <HoldemPreview />
+  ) : (
+    <App />
+  ),
   document.getElementById('app')!,
 );

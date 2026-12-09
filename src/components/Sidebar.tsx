@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { type ClientMessage, type Leaderboard, type LeaderRow, type PlayerView, type BlackjackView, moneyIn } from '../../shared/types.ts';
+import type { ComponentChildren } from 'preact';
+import type { ClientMessage, Leaderboard, LeaderRow, TableView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
 import { useShowTotals } from '../settings.ts';
@@ -7,7 +8,6 @@ import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { useMuted } from '../sound.ts';
 import { NameIcon } from './Emoji.tsx';
 import { ProfileTab } from './Profile.tsx';
-import { NpcTag } from './Table.tsx';
 
 /**
  * On a phone the sidebar is a bottom sheet: drag it down to close it. The drag starts from the
@@ -86,56 +86,6 @@ function useDragToClose(ref: { current: HTMLElement | null }, open: boolean, onC
       el.style.transform = '';
     };
   }, [open]);
-}
-
-function Sparkline({ values, start }: { values: number[]; start: number }) {
-  if (values.length < 2) return <svg class="spark" viewBox="0 0 100 28" aria-hidden="true" />;
-  const lo = Math.min(start, ...values);
-  const hi = Math.max(start, ...values);
-  const span = hi - lo || 1;
-  const x = (i: number) => (i / (values.length - 1)) * 100;
-  const y = (v: number) => 25 - ((v - lo) / span) * 22;
-  const d = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
-  const last = values[values.length - 1];
-  return (
-    <svg class={`spark ${last >= start ? 'up' : 'down'}`} viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="0" x2="100" y1={y(start)} y2={y(start)} class="spark-base" />
-      <path d={d} vector-effect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-function PlayerRow({ p, rank, mine, starting }: { p: PlayerView; rank: number; mine: boolean; starting: number }) {
-  // Profit counts rebuys and buybacks as money put in.
-  const invested = moneyIn(p.stats, starting);
-  const profit = p.bank - invested;
-  const winRate = p.stats.hands ? Math.round((p.stats.won / p.stats.hands) * 100) : null;
-  return (
-    <li class={`player-row${mine ? ' mine' : ''}${p.connected ? '' : ' away'}`}>
-      <span class="pr-rank">{rank}</span>
-      <div class="pr-main">
-        <div class="pr-top">
-          <span class="pr-name">
-            <NameIcon emoji={p.emoji} />
-            {p.name}
-            {p.npc && <NpcTag />}
-            {!p.connected && <span class="pr-away"> away</span>}
-          </span>
-          <span class="pr-bank">{money(p.bank)}</span>
-        </div>
-        <div class="pr-bottom">
-          <Sparkline values={p.history} start={starting} />
-          <span class={`pr-profit ${profit > 0 ? 'up' : profit < 0 ? 'down' : ''}`}>{money(profit, { sign: true })}</span>
-        </div>
-        <div class="pr-stats">
-          {p.stats.hands} {p.stats.hands === 1 ? 'hand' : 'hands'}
-          {winRate !== null && <>, {winRate}% won</>}
-          {p.stats.blackjacks > 0 && <>, {p.stats.blackjacks} blackjack{p.stats.blackjacks > 1 ? 's' : ''}</>}
-          {p.stats.rebuys > 0 && <>, {p.stats.rebuys} buyback{p.stats.rebuys > 1 ? 's' : ''}</>}
-        </div>
-      </div>
-    </li>
-  );
 }
 
 function LeaderLine({ row }: { row: LeaderRow }) {
@@ -243,6 +193,11 @@ function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
   );
 }
 
+/**
+ * The table menu, for any game: its Table tab has the invite, the lobby listing, the leaderboard
+ * and the log, with the game's own sections in two slots: `gameTop` under the invite (a blackjack
+ * table stack) and `gameBottom` above the leaderboard (blackjack's bankrolls).
+ */
 export function Sidebar({
   table,
   me,
@@ -250,13 +205,17 @@ export function Sidebar({
   onClose,
   leaderboard,
   send,
+  gameTop,
+  gameBottom,
 }: {
-  table: BlackjackView;
+  table: TableView;
   me: string | null;
   open: boolean;
   onClose: () => void;
   leaderboard: Leaderboard | null;
   send: (m: ClientMessage) => void;
+  gameTop?: ComponentChildren;
+  gameBottom?: ComponentChildren;
 }) {
   // On a phone the sidebar is a sheet that's only visible while open; on desktop it always is.
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 961px)').matches);
@@ -270,9 +229,6 @@ export function Sidebar({
   const [tab, setTab] = useState<'lobby' | 'settings' | 'profile'>('lobby');
   const sheet = useRef<HTMLElement>(null);
   useDragToClose(sheet, open, onClose);
-  // Ranked by whole bankrolls: table stacks are just what each player brought to this table.
-  const mine = table.players.find((p) => p.id === me);
-  const ranked = [...table.players].sort((a, b) => b.bank - a.bank);
   const invite = `${location.origin}/t/${table.code}`;
 
   const copy = async () => {
@@ -334,35 +290,7 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Anyone seated can list the table in the lobby or keep it to people with the code. */}
-      {/* Bring only part of your bankroll to this table. */}
-      {mine && (
-        <div class="stack-setting">
-          <span>
-            Table stack
-            <span class="listed-note">
-              {mine.stackLimit === null
-                ? 'Playing with your whole bankroll'
-                : `Playing with ${money(mine.stackLimit)} at a time; reload from your bankroll when it runs out`}
-            </span>
-          </span>
-          <div class="stack-choices" role="radiogroup" aria-label="Table stack">
-            {([null, 100, 250, 500, 1000] as const).map((limit) => (
-              <button
-                key={String(limit)}
-                type="button"
-                role="radio"
-                aria-checked={mine.stackLimit === limit}
-                class={`stack-choice${mine.stackLimit === limit ? ' on' : ''}`}
-                disabled={mine.hands.length > 0 || (limit !== null && limit < table.rules.minBet)}
-                onClick={() => send({ t: 'stack', limit })}
-              >
-                {limit === null ? 'All' : money(limit)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {gameTop}
 
       {/* Themed tables stay private, so they have no switch. */}
       {!table.theme && table.players.some((p) => p.id === me) && (
@@ -380,19 +308,7 @@ export function Sidebar({
         </label>
       )}
 
-      <section class="panel">
-        <h2 class="panel-title">Bankrolls</h2>
-        <ol class="players">
-          {ranked.map((p, i) => (
-            <PlayerRow key={p.id} p={p} rank={i + 1} mine={p.id === me} starting={table.rules.startingBankroll} />
-          ))}
-        </ol>
-        {table.players.length < table.rules.seats && (
-          <p class="panel-empty">
-            {table.rules.seats - table.players.length} open {table.rules.seats - table.players.length === 1 ? 'seat' : 'seats'}. Send the invite link to fill them.
-          </p>
-        )}
-      </section>
+      {gameBottom}
 
       <LeaderboardPanel board={leaderboard} send={send} visible={(open || wide) && tab === 'lobby'} />
 

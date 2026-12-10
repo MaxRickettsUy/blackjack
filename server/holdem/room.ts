@@ -34,7 +34,7 @@ const TIMING = {
   showdown: 1_200, // before the cards are turned up
   dealt: 250, // after the last hole card lands, before the first turn
   results: 5_000, // the results stay on the table this long
-  turn: 20_000,
+  turn: 25_000, // a little less than blackjack's 30: the action goes round up to six players, four times a hand
   turnAway: 6_000, // when the player whose turn it is has disconnected
 };
 

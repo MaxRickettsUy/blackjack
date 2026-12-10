@@ -302,7 +302,6 @@ export function HoldemDock({
           <TurnButtons view={view} me={me} to={to} onAct={onAct} advice={advice} />
         </div>
       </div>
-      <Countdown deadline={view.deadline} skew={skew} bar />
     </section>
   );
 }

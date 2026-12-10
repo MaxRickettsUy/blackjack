@@ -243,7 +243,9 @@ describe('a hand', () => {
     const first = room.view().turn!.playerId;
     const p = [...room.players.values()].find((q) => q.id === first)!;
     await pass(20_100);
-    assert.equal(p.timeouts, 1);
+    assert.equal(p.timeouts, 0, 'still time at 20 seconds');
+    await pass(5_000);
+    assert.equal(p.timeouts, 1, 'out of time at 25');
     assert.ok(room.view().log.some((l) => l.text === `${p.name} ran out of time`));
     // Next hand: let it run out on them again.
     for (let guard = 0; guard < 200 && p.timeouts < 2; guard++) {

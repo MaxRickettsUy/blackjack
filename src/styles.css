@@ -5236,26 +5236,6 @@ a.door:hover .art-holdem .card {
   color: var(--brass-hi);
 }
 
-.pk-slider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.pk-slider input {
-  flex: 1;
-  accent-color: var(--brass);
-}
-
-.pk-to {
-  min-width: 70px;
-  text-align: right;
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 21px;
-  color: var(--brass-hi);
-}
-
 .pk-actions {
   max-width: 560px;
 }

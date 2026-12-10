@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Card, GameKind, TableListing } from '../../shared/types.ts';
+import type { Card, GameKind, Profile, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
 import { THEME_CODES, type ThemeCode, themeBack } from '../../shared/themes.ts';
+import { money } from '../format.ts';
 import { playerToken } from '../net.ts';
 import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
@@ -56,7 +57,7 @@ export const GAMES: GameInfo[] = [
     game: 'blackjack',
     path: '/blackjack',
     name: 'Blackjack',
-    tagline: 'Up to five friends against the dealer',
+    tagline: 'Up to five players against the dealer',
     blurb: 'Everyone plays their own hand against the dealer, so your friends are on your side. Beat the dealer without going over 21.',
     stakes: 'Bets from $10',
     facts: ['Blackjack pays 3 to 2', 'Dealer stands on all 17s', 'Bets $10 to $5,000', 'Six decks, five seats'],
@@ -65,7 +66,7 @@ export const GAMES: GameInfo[] = [
     game: 'holdem',
     path: '/poker',
     name: "Texas Hold'em",
-    tagline: 'No-limit poker, friends against each other',
+    tagline: 'No-limit poker for up to six players',
     blurb: 'Two cards each, five on the board, and everyone at the table playing for the pot. Bring chips from your bankroll and take home whatever you win.',
     stakes: 'Blinds from $1/$2',
     facts: ['No-limit', 'Blinds $1/$2 or $5/$10', 'Buy in 40 to 100 big blinds', 'Six seats'],
@@ -73,7 +74,7 @@ export const GAMES: GameInfo[] = [
 ];
 
 /** Games on the way, shown at the entrance as doors that don't open yet. */
-const SOON = [{ name: 'Roulette', tagline: 'One wheel, the whole table betting at once' }];
+const SOON = [{ name: 'Roulette', tagline: 'The whole table bets on every spin' }];
 
 /** Which room an address is: the entrance (`null`), or a game's. Anything unknown is the entrance. */
 export const gameAt = (path: string): GameKind | null => GAMES.find((g) => g.path === path.replace(/\/$/, ''))?.game ?? null;
@@ -303,16 +304,19 @@ function NameField({
   );
 }
 
-function LobbyLinks() {
+/** The links at the foot of the page; the entrance has the profile as a button at the top instead. */
+function LobbyLinks({ profile = true }: { profile?: boolean }) {
   return (
     <footer class="lobby-foot">
       <div class="lobby-links">
         <a class="lobby-leaders" href="/leaderboard">
           See the leaderboard →
         </a>
-        <a class="lobby-leaders" href="/profile">
-          Your profile &amp; card backs →
-        </a>
+        {profile && (
+          <a class="lobby-leaders" href="/profile">
+            Your profile &amp; card backs →
+          </a>
+        )}
       </div>
       <p class="lobby-version">Version {__APP_VERSION__}</p>
     </footer>
@@ -326,6 +330,23 @@ function LobbyError({ error }: { error: string | null }) {
       {error}
     </p>
   );
+}
+
+/** Your bankroll, for the entrance: null until it's known, or if you've never sat down. */
+function useBankroll(): number | null {
+  const [bankroll, setBankroll] = useState<number | null>(null);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
+        const p = (await res.json()) as Profile | null;
+        setBankroll(p ? p.bankroll : null);
+      } catch {
+        /* no bankroll shown */
+      }
+    })();
+  }, []);
+  return bankroll;
 }
 
 /** The way in: a door for each game, and a code for a table you've been told about. */
@@ -343,13 +364,26 @@ function Entrance({
   onCode: (code: string) => void;
 }) {
   const [code, setCode] = useState('');
+  const bankroll = useBankroll();
   return (
     <main class="floor">
       <header class="floor-head">
         <h1 class="wordmark">buddies.casino</h1>
-        <p class="lede">Card games with your friends. Pick a game, take a seat and send the link.</p>
+        <p class="lede">bet hard. win it back</p>
       </header>
 
+      {/* What you have to play with, over the first door (once you've sat down), and your profile at the far end of the line. */}
+      <div class="floor-bank">
+        {bankroll !== null && (
+          <>
+            <span class="floor-bank-label">Your bankroll</span>
+            <span class="floor-bank-amount">{money(bankroll)}</span>
+          </>
+        )}
+        <a class="btn ghost small floor-profile" href="/profile">
+          Profile
+        </a>
+      </div>
       <nav class="doors" aria-label="Games">
         {GAMES.map((g) => (
           <a key={g.game} class="door" href={g.path} onClick={navClick(g.path, go)}>
@@ -402,7 +436,7 @@ function Entrance({
       </form>
       <LobbyError error={error} />
 
-      <LobbyLinks />
+      <LobbyLinks profile={false} />
     </main>
   );
 }

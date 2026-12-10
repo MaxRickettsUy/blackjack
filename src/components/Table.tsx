@@ -4,7 +4,7 @@ import { money } from '../format.ts';
 import { PlayingCard } from './Card.tsx';
 import { BankStacks, ChipStack } from './Chip.tsx';
 import { feltPrint } from '../../shared/themes.ts';
-import { useShowTotals } from '../settings.ts';
+import { useShowTotals, useTotalsToggle } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { CompactTable } from './CompactTable.tsx';
 import { Countdown } from './Countdown.tsx';
@@ -356,7 +356,7 @@ function Seat({
       <div class={`hands${many ? ' many' : ''}`}>
         {p.hands.map((h, i) => (
           <div key={h.id} class="hand-slot" style={{ '--x': `${(i - (p.hands.length - 1) / 2) * handGap}px` }}>
-            <Hand hand={h} active={!!turn && turn.hand === i} dim={!!turn && turn.hand !== i} />
+            <Hand hand={h} active={!!turn && turn.hand === i} dim={!!turn && turn.hand !== i} toggle={mine} />
           </div>
         ))}
       </div>
@@ -503,6 +503,7 @@ export function Hand({
   dx = 22,
   dy = 16,
   pill = true,
+  toggle = false,
 }: {
   hand: HandView;
   active: boolean;
@@ -511,9 +512,12 @@ export function Hand({
   dx?: number;
   dy?: number;
   pill?: boolean;
+  /** Your own hand: clicking its cards shows or hides the totals. */
+  toggle?: boolean;
 }) {
   const n = hand.cards.length;
   const [showTotals] = useShowTotals();
+  const switchProps = useTotalsToggle('total');
   let label = '';
   if (n) {
     // With totals hidden (Settings), only the outcome words show: Blackjack, Bust, the result.
@@ -532,7 +536,8 @@ export function Hand({
   return (
     <div class={`hand${active ? ' active' : ''}${dim ? ' dim' : ''}`}>
       <div
-        class="hand-cards"
+        {...(toggle ? switchProps : {})}
+        class={`hand-cards${toggle ? ' totals-toggle' : ''}`}
         style={{
           '--cw': `${cw}px`,
           width: `${cw + Math.max(0, n - 1) * dx}px`,

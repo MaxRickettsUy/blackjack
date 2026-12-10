@@ -8,6 +8,8 @@ import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { Reaction } from '../../net.ts';
+import { type PokerChoice, TurnButtons, usePokerAdvice } from './HoldemDock.tsx';
+import { useShowTotals, useTotalsToggle } from '../../settings.ts';
 import { COMPACT_BELOW, FeltTexture, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
 
 /**
@@ -30,6 +32,12 @@ const POT: Pt = [600, 390];
  */
 const DECK: Pt = [300, 352];
 const BURN: Pt = [DECK[0] + 16, DECK[1] + 16];
+/**
+ * On your turn, check or call and bet or raise, side by side between your cards and the pot:
+ * clear of the pot's chips and pills above, your hand's name and cards below, your bet to the
+ * left and the lower seats' bets either side.
+ */
+const MY_TURN: Pt = [600, 446];
 /** The pot's chips: left of centre, beside the "Pot" pill. Bets are gathered here and the pot pushed from here. */
 const POT_CHIPS: Pt = [POT[0] - 50, POT[1]];
 /** Where the "Pot" pill starts: just clear of the pot's chips at their widest (four stacks of 24px chips). */
@@ -64,6 +72,12 @@ export interface HoldemTableProps {
   reactions: Reaction[];
   /** Send an emoji reaction or a quick-chat line to the table. */
   onReact: (emoji: string) => void;
+  /**
+   * Your moves and the bet or raise amount (shared with the dock's slider): on a phone, check or
+   * call and bet or raise sit either side of your bet, in your seat. Left out, they stay in the dock.
+   */
+  onAct?: (c: PokerChoice) => void;
+  raise?: [number, (to: number) => void];
 }
 
 export function HoldemTable(props: HoldemTableProps) {
@@ -174,10 +188,30 @@ function BurnPile({ view }: { view: HoldemView }) {
  * Two hole cards, slightly fanned; face down for everyone but you until showdown. `delays` are
  * when each leaves the deck, so the deal goes round the table a card at a time.
  */
-function HoleCards({ cards, cw, dx, lit, delays }: { cards: PublicCard[]; cw: number; dx: number; lit: Set<string> | null; delays?: [number, number] }) {
+function HoleCards({
+  cards,
+  cw,
+  dx,
+  lit,
+  delays,
+  toggle = false,
+}: {
+  cards: PublicCard[];
+  cw: number;
+  dx: number;
+  lit: Set<string> | null;
+  delays?: [number, number];
+  /** Your own cards: clicking them shows or hides your hand's name. */
+  toggle?: boolean;
+}) {
+  const switchProps = useTotalsToggle('hand name');
   if (!cards.length) return null;
   return (
-    <div class="pk-hole-cards" style={{ '--cw': `${cw}px`, width: `${cw + dx}px`, height: `${cw * 1.405}px` }}>
+    <div
+      {...(toggle ? switchProps : {})}
+      class={`pk-hole-cards${toggle ? ' totals-toggle' : ''}`}
+      style={{ '--cw': `${cw}px`, width: `${cw + dx}px`, height: `${cw * 1.405}px` }}
+    >
       {cards.map((c, i) => (
         <div key={c.id} class={`pk-hole-card${lit && !('hidden' in c) ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ left: `${i * dx}px`, transform: `rotate(${i ? 4 : -4}deg)` }}>
           <PlayingCard card={c} style={{ left: 0, top: 0 }} delay={delays?.[i] ?? 0} />
@@ -337,7 +371,7 @@ function OvalFelt({ print, hidePrint }: { print: { lines: readonly [string, stri
   );
 }
 
-function WideOval({ view, me, skew, reactions, scale }: HoldemTableProps & { scale: number }) {
+function WideOval({ view, me, skew, reactions, onAct, raise, scale }: HoldemTableProps & { scale: number }) {
   const lit = winningCards(view);
   const delays = holeCardDelays(view);
   const message = feltMessage(view, skew);
@@ -378,7 +412,7 @@ function WideOval({ view, me, skew, reactions, scale }: HoldemTableProps & { sca
       )}
 
       {view.players.map((p) => (
-        <OvalSeat key={p.id} p={p} place={placeOf(p, view, me)} view={view} mine={p.id === me} skew={skew} lit={lit} delays={delays.get(p.id)} gathering={!!gathering} reactions={reactions} />
+        <OvalSeat key={p.id} p={p} place={placeOf(p, view, me)} view={view} mine={p.id === me} skew={skew} lit={lit} delays={delays.get(p.id)} gathering={!!gathering} reactions={reactions} onAct={p.id === me ? onAct : undefined} raise={raise} />
       ))}
       {PLACES.map((pl, i) =>
         taken.has(i) || i >= view.seats ? null : (
@@ -427,6 +461,8 @@ function OvalSeat({
   delays,
   gathering,
   reactions,
+  onAct,
+  raise,
 }: {
   p: HoldemPlayerView;
   place: number;
@@ -438,17 +474,28 @@ function OvalSeat({
   /** Bets are on their way into the pot: a pot won waits for them before it's pushed. */
   gathering: boolean;
   reactions: Reaction[];
+  /** Yours only: your moves, for the check or call and bet or raise buttons over your cards. */
+  onAct?: (c: PokerChoice) => void;
+  raise?: [number, (to: number) => void];
 }) {
   const turn = view.turn?.playerId === p.id;
+  const advice = usePokerAdvice(view, p.id);
   const pl = PLACES[place];
   const state = stateLine(p, view, mine);
   const cw = mine ? 80 : 66;
+  const [showName] = useShowTotals();
   return (
     <div class={`ov-seat${mine ? ' mine' : ''}${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`}>
       <div class="ov-cards" style={at(pl.cards)}>
-        <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} delays={delays} />
-        {mine && p.best && view.street !== 'showdown' && <span class="total-pill pk-best">{p.best.name}</span>}
+        <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} delays={delays} toggle={mine} />
+        {mine && p.best && view.street !== 'showdown' && showName && <span class="total-pill pk-best">{p.best.name}</span>}
       </div>
+      {/* Your turn: check or call and bet or raise, over your cards; the dock keeps fold and the sizes. */}
+      {mine && turn && onAct && raise && (
+        <div class="ov-turn pk-me-act" style={at(MY_TURN)}>
+          <TurnButtons view={view} me={p.id} to={raise[0]} onAct={onAct} advice={advice} />
+        </div>
+      )}
       {/* Their reactions and quick chat rise over their cards, inside the rail at every seat. */}
       <div class="ov-react" style={at(pl.cards)}>
         <Reactions list={reactions} playerId={p.id} />
@@ -492,7 +539,7 @@ function OvalSeat({
    The oval doesn't fit a phone held upright, so there the table is blackjack's zoomed-in view:
    the board and pot at the top, everyone else two to a row, and your seat at the bottom. */
 
-function CompactHoldem({ view, me, skew, reactions, onReact }: HoldemTableProps) {
+function CompactHoldem({ view, me, skew, reactions, onReact, onAct, raise }: HoldemTableProps) {
   const mine = view.players.find((p) => p.id === me) ?? null;
   // Everyone else in order clockwise from you, as they sit around the oval on a wider screen.
   const others = view.players.filter((p) => p.id !== me).sort((a, b) => placeOf(a, view, me) - placeOf(b, view, me));
@@ -542,7 +589,7 @@ function CompactHoldem({ view, me, skew, reactions, onReact }: HoldemTableProps)
         ))}
       </div>
 
-      {mine && <MySeat p={mine} view={view} skew={skew} delays={delays.get(mine.id)} reactions={reactions} onReact={onReact} />}
+      {mine && <MySeat p={mine} view={view} skew={skew} delays={delays.get(mine.id)} reactions={reactions} onReact={onReact} onAct={onAct} raise={raise} />}
     </div>
   );
 }
@@ -588,6 +635,8 @@ function MySeat({
   delays,
   reactions,
   onReact,
+  onAct,
+  raise,
 }: {
   p: HoldemPlayerView;
   view: HoldemView;
@@ -595,9 +644,16 @@ function MySeat({
   delays?: [number, number];
   reactions: Reaction[];
   onReact: (emoji: string) => void;
+  onAct?: (c: PokerChoice) => void;
+  raise?: [number, (to: number) => void];
 }) {
   const turn = view.turn?.playerId === p.id;
+  const advice = usePokerAdvice(view, p.id);
+  // Your turn, with the moves to hand: check or call and bet or raise flank your bet, as hit and
+  // stand do at blackjack; the dock keeps fold and the bet sizes.
+  const acting = turn && onAct && raise;
   const lit = winningCards(view);
+  const [showName] = useShowTotals();
   // Out of this hand (folded, sitting out, or just sat down): the empty spot where your cards would
   // be says why, so the line below doesn't say it again.
   const out = !p.cards.length && view.street !== 'waiting';
@@ -617,22 +673,37 @@ function MySeat({
       <div class="c-bank">
         <BankStacks amount={p.stack} size={20} max={8} kinds={3} label={`Your chips: ${money(p.stack)}`} />
       </div>
+      {/* Laid out as blackjack's hands: the cards stand on the bottom of their space, and your hand's
+          name overlaps their bottom edge, so the cards never move as it comes and goes. */}
       <div class="pk-me-cards">
         {p.cards.length ? (
-          <HoleCards cards={p.cards} cw={76} dx={50} lit={lit} delays={delays} />
+          <div class="pk-me-hand">
+            <HoleCards cards={p.cards} cw={76} dx={50} lit={lit} delays={delays} toggle />
+            {/* At the showdown your hand's name always shows; before it, as Settings or a click on your cards says. */}
+            {p.best && (showName || view.street === 'showdown') && <span class="total-pill pk-best">{p.best.name}</span>}
+          </div>
         ) : (
           <span class="c-hands-empty">{!out ? 'Your cards land here' : p.folded ? 'Folded' : p.sittingOut ? 'Sitting out' : 'Dealt in next hand'}</span>
         )}
-        {p.best && <span class="total-pill pk-best">{p.best.name}</span>}
       </div>
-      <div class="c-me-row">
+      <div class={`c-me-row${acting ? ' turn' : ''}`}>
+        {acting && (
+          <div class="c-me-act pk-me-act">
+            <TurnButtons view={view} me={p.id} to={raise[0]} onAct={onAct} advice={advice} only="call" />
+          </div>
+        )}
         {/* Your bet, pushed out in front of you: no circle to put it in, as on a poker table. */}
         {p.bet > 0 && (
           <div class="pk-me-bet" role="img" aria-label={`Your bet: ${money(p.bet)}`}>
             <ChipStack amount={p.bet} size={28} max={4} denominations={POKER_DENOMINATIONS} />
           </div>
         )}
-        {(state || p.bet > 0) && (
+        {acting && view.turn!.minTo !== null && view.turn!.minTo <= view.turn!.maxTo && (
+          <div class="c-me-act pk-me-act">
+            <TurnButtons view={view} me={p.id} to={raise[0]} onAct={onAct} advice={advice} only="raise" />
+          </div>
+        )}
+        {!acting && (state || p.bet > 0) && (
           <span class="c-me-state">
             {state}
             {p.bet > 0 && !p.last?.amount && <span class="c-me-wager">{state ? ' · ' : 'Bet '}{money(p.bet)}</span>}

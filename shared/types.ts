@@ -212,7 +212,13 @@ export interface Profile {
   id: string;
   name: string | null;
   emoji: string | null;
+  /** Money off the tables. */
   bankroll: number;
+  /**
+   * Everything you have: the bankroll, chips sitting on any table (still yours after leaving
+   * mid-hand, until the hand ends) and bets still in play. What the lobby and profile show.
+   */
+  total: number;
   /** Rebuys count as money put in. */
   profit: number;
   stats: PlayerStats;

@@ -1,3 +1,4 @@
+import { Check, ChevronUp } from 'lucide-preact';
 import { BUYBACK_BELOW } from '../../shared/buyback.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { type Action, type ClientMessage, type PlayerView, type RebetSize, type BlackjackView, rebetAmount } from '../../shared/types.ts';
@@ -7,6 +8,7 @@ import { useBetSounds } from '../sound.ts';
 import { advise } from '../../shared/strategy.ts';
 import { Chip, DENOMINATIONS } from './Chip.tsx';
 import { Countdown } from './Countdown.tsx';
+import { useDismiss } from './Emoji.tsx';
 
 const ACTIONS: { action: Action; label: string; key: string }[] = [
   { action: 'hit', label: 'Hit', key: 'h' },
@@ -94,6 +96,68 @@ function Label({ long, short }: { long: string; short: string }) {
       <span class="lbl-long">{long}</span>
       <span class="lbl-short">{short}</span>
     </>
+  );
+}
+
+/**
+ * As a round ends: one button saying what you'll do next round ("In for $25", or "New bet"), and
+ * a small card above it to change that: half, the same or double last round's bet, or a new bet
+ * once betting opens. The keys still work without opening it: H, Space, D and Backspace.
+ */
+function RebetPicker({
+  me,
+  sameBet,
+  halfBet,
+  doubleBet,
+  comingBet,
+  send,
+}: {
+  me: PlayerView;
+  sameBet: number;
+  halfBet: number | null;
+  doubleBet: number | null;
+  comingBet: number | null;
+  send: (m: ClientMessage) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const choose = (on: boolean, size: RebetSize = 'same') => {
+    send({ t: 'rebet', on, size });
+    setOpen(false);
+  };
+  const options: { size: RebetSize; label: string; amount: number; key: string }[] = [
+    ...(halfBet !== null ? [{ size: 'half' as const, label: 'Half', amount: halfBet, key: 'H' }] : []),
+    { size: 'same', label: 'Same bet', amount: sameBet, key: 'Space' },
+    ...(doubleBet !== null ? [{ size: 'double' as const, label: 'Double', amount: doubleBet, key: 'D' }] : []),
+  ];
+  return (
+    <div class="rebet" ref={ref}>
+      {open && (
+        <div class="rebet-pop" role="menu" aria-label="Next round's bet">
+          <p class="rebet-title">Next round</p>
+          {options.map((o) => {
+            const on = me.rebet && me.rebetSize === o.size;
+            return (
+              <button key={o.size} type="button" role="menuitemradio" aria-checked={on} class={`rebet-opt${on ? ' on' : ''}`} onClick={() => choose(true, o.size)}>
+                <span class="rebet-check">{on && <Check size={15} aria-hidden="true" />}</span>
+                <span class="rebet-label">{o.label}</span>
+                <span class="rebet-amount">{money(o.amount)}</span>
+                <kbd class="rebet-key">{o.key}</kbd>
+              </button>
+            );
+          })}
+          <button type="button" role="menuitemradio" aria-checked={!me.rebet} class={`rebet-opt${me.rebet ? '' : ' on'}`} onClick={() => choose(false)}>
+            <span class="rebet-check">{!me.rebet && <Check size={15} aria-hidden="true" />}</span>
+            <span class="rebet-label">Pick a new bet</span>
+            <kbd class="rebet-key">⌫</kbd>
+          </button>
+        </div>
+      )}
+      <button type="button" class={`btn ${me.rebet ? 'primary' : 'ghost'} rebet-toggle`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {me.rebet && comingBet !== null ? `In for ${money(comingBet)}` : 'New bet'}
+        <ChevronUp size={16} aria-hidden="true" class={`rebet-chevron${open ? ' open' : ''}`} />
+      </button>
+    </div>
   );
 }
 
@@ -389,10 +453,13 @@ export function Dock({
           ) : (
             'You pushed.'
           );
+        // The result, with the countdown under it.
         note = (
           <>
-            {note} Next round in <Countdown deadline={table.deadline} skew={skew} />s
-            {comingBet !== null ? <>, and you're in for {money(comingBet)}.</> : '.'}
+            <span class="dock-result">{note}</span>
+            <span class="dock-sub">
+              Next round in <Countdown deadline={table.deadline} skew={skew} />s
+            </span>
           </>
         );
         break;
@@ -400,47 +467,10 @@ export function Dock({
         note = '';
     }
     body = (
-      <div class="dock-row">
-        <p class="dock-note">{note}</p>
+      <div class={`dock-row${settling ? ' settling' : ''}`}>
+        <p class={`dock-note${settling ? ' stacked' : ''}`}>{note}</p>
         {settling && sameBet !== null && (
-          <div class="dock-buttons bet-buttons" role="group" aria-label="Next round">
-            {halfBet !== null && (
-              <button
-                class={`btn ${me.rebet && me.rebetSize === 'half' ? 'primary' : 'ghost'}`}
-                aria-pressed={me.rebet && me.rebetSize === 'half'}
-                onClick={() => send({ t: 'rebet', on: true, size: 'half' })}
-                title={`Deal me in for half: ${money(halfBet)} (H)`}
-              >
-                <Label long={`Half ${money(halfBet)}`} short={`½ ${money(halfBet)}`} /> <kbd>H</kbd>
-              </button>
-            )}
-            <button
-              class={`btn ${me.rebet && me.rebetSize === 'same' ? 'primary' : 'ghost'}`}
-              aria-pressed={me.rebet && me.rebetSize === 'same'}
-              onClick={() => send({ t: 'rebet', on: true })}
-              title={`Deal me in again for ${money(sameBet)} (Space)`}
-            >
-              <Label long={`Same bet ${money(sameBet)}`} short={`Same ${money(sameBet)}`} /> <kbd>Space</kbd>
-            </button>
-            {doubleBet !== null && (
-              <button
-                class={`btn ${me.rebet && me.rebetSize === 'double' ? 'primary' : 'ghost'}`}
-                aria-pressed={me.rebet && me.rebetSize === 'double'}
-                onClick={() => send({ t: 'rebet', on: true, size: 'double' })}
-                title={`Deal me in for double: ${money(doubleBet)} (D)`}
-              >
-                <Label long={`Double ${money(doubleBet)}`} short={`×2 ${money(doubleBet)}`} /> <kbd>D</kbd>
-              </button>
-            )}
-            <button
-              class="btn ghost"
-              aria-pressed={!me.rebet}
-              onClick={() => send({ t: 'rebet', on: false })}
-              title="Pick a new bet when betting opens (Backspace)"
-            >
-              <Label long="Change bet" short="Change" />
-            </button>
-          </div>
+          <RebetPicker me={me} sameBet={sameBet} halfBet={halfBet} doubleBet={doubleBet} comingBet={comingBet} send={send} />
         )}
       </div>
     );

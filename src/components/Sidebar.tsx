@@ -172,7 +172,9 @@ function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
         <span>
           Show hand totals
           <span class="listed-note">
-            {showTotals ? 'The total shows on every hand' : 'Count your own hands; Blackjack, Bust and results still show'}
+            {showTotals
+              ? "Every blackjack hand's total, and your poker hand's name. Click your cards to hide them"
+              : 'Count your own; Blackjack, Bust, results and the showdown still show. Click your cards to show them'}
           </span>
         </span>
         <input type="checkbox" role="switch" checked={showTotals} onChange={(e) => setShowTotals(e.currentTarget.checked)} />

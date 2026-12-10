@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
 import { money } from '../../format.ts';
 import { settleCardsNow } from '../Card.tsx';
-import { HoldemDock, type PokerChoice } from './HoldemDock.tsx';
+import { HoldemDock, type PokerChoice, useRaiseTo } from './HoldemDock.tsx';
 import { HoldemTable } from './HoldemTable.tsx';
 import { SCENARIOS, type Scenario, sampleTable } from './samples.ts';
 
@@ -50,6 +50,7 @@ export function HoldemPreview() {
   document.title = "Hold'em preview · buddies.casino";
 
   const view = useMemo(() => sampleTable(scenario, count, theme || null), [scenario, count, theme]);
+  const raise = useRaiseTo(view, 'me');
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 2200);
@@ -106,8 +107,8 @@ export function HoldemPreview() {
       </header>
       <main class="room">
         <div class="table-col">
-          <HoldemTable view={view} me="me" skew={0} reactions={[]} onReact={(e) => setToast(`You'd send ${e} (preview only)`)} />
-          <HoldemDock view={view} me="me" skew={0} onAct={act} />
+          <HoldemTable view={view} me="me" skew={0} reactions={[]} onReact={(e) => setToast(`You'd send ${e} (preview only)`)} onAct={act} raise={raise} />
+          <HoldemDock view={view} me="me" skew={0} onAct={act} raise={raise} />
         </div>
       </main>
       {toast && (

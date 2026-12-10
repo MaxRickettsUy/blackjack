@@ -1559,6 +1559,18 @@ a.door:hover .art-holdem .card {
   transition: transform 0.3s var(--ease-out);
 }
 
+/* Your own cards switch the totals (blackjack) or your hand's name (poker) on and off. */
+.totals-toggle {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 8px;
+}
+
+.totals-toggle:focus-visible {
+  outline: 2px solid var(--brass-hi);
+  outline-offset: 4px;
+}
+
 .hand.active .hand-cards {
   transform: translateY(-6px);
 }
@@ -2098,12 +2110,149 @@ a.door:hover .art-holdem .card {
   animation: fade-in 0.25s ease both;
 }
 
+/* As a round ends: the button saying what you'll do next round, and the small card it opens
+   with the choices (half, same, double, or a new bet). The card is centred on the dock, not the
+   button, just above it, so it never runs off a phone's edge. */
+.rebet {
+  position: static;
+}
+
+.rebet-toggle {
+  gap: 6px;
+  min-width: 150px;
+}
+
+.rebet-chevron {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.rebet-chevron.open {
+  transform: rotate(180deg);
+}
+
+.rebet-pop {
+  position: absolute;
+  z-index: 50;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: min(260px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #241510;
+  border: 1px solid rgb(201 164 92 / 0.4);
+  box-shadow: 0 16px 36px -10px rgb(0 0 0 / 0.85);
+  animation: rebet-in 0.16s var(--ease-out) both;
+}
+
+@keyframes rebet-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+.rebet-title {
+  margin: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+}
+
+.rebet-opt {
+  display: grid;
+  grid-template-columns: 18px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rebet-opt:hover,
+.rebet-opt:focus-visible {
+  background: rgb(255 255 255 / 0.08);
+  outline: none;
+}
+
+.rebet-opt.on {
+  background: rgb(201 164 92 / 0.16);
+}
+
+.rebet-check {
+  display: grid;
+  place-items: center;
+  color: var(--brass-hi);
+}
+
+.rebet-label {
+  font-weight: 600;
+}
+
+.rebet-amount {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--brass-hi);
+}
+
+/* The keys only where there's a keyboard to use them (as on the dock's other buttons). */
+.rebet-key {
+  display: none;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--muted);
+}
+
+@media (min-width: 761px) {
+  .rebet-key {
+    display: inline;
+  }
+}
+
 .dock-note {
   margin: 0;
   color: var(--muted);
   font-size: 15.5px;
   text-align: center;
   max-width: 62ch;
+}
+
+/* As a round ends, more room between the result and the next-round button: beside it on a wide
+   screen, above it when they stack on a phone. */
+.dock-row.settling {
+  gap: 16px 48px;
+}
+
+/* As a round ends: the result, with the countdown on a smaller line under it. */
+.dock-note.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.dock-result {
+  color: var(--text);
+}
+
+.dock-sub {
+  font-size: 13px;
 }
 
 .dock-note strong.up {
@@ -4160,6 +4309,30 @@ a.door:hover .art-holdem .card {
   font-size: 15px;
 }
 
+/* On the oval, your turn's check or call and bet or raise, side by side over your cards. */
+.ov-turn {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 12px;
+  animation: fade-in 0.2s ease both;
+}
+
+.ov-turn .btn {
+  min-width: 132px;
+  height: 42px;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.8);
+}
+
+/* With check or call and bet or raise in your seat (beside your bet on a phone, over your cards
+   on the oval), the dock keeps fold and the bet sizes. */
+.table-col:has(.pk-me-act) .dock .pk-call,
+.table-col:has(.pk-me-act) .dock .pk-raise {
+  display: none;
+}
+
 /* With hit and stand beside your wager, the dock shows only double, split and surrender. */
 .table-col:has(.c-me-act) .dock .act-hit,
 .table-col:has(.c-me-act) .dock .act-stand {
@@ -4957,11 +5130,30 @@ a.door:hover .art-holdem .card {
 
 .pk-me-cards {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  min-height: calc(76px * 1.405 + 36px);
+  justify-content: center;
+  align-items: flex-end;
+  /* As .c-hands at blackjack: the cards and a little room, plus room for the name below them. */
+  min-height: calc(76px * 1.405 + 10px);
+  padding-bottom: 12px;
+}
+
+.pk-me-hand {
+  position: relative;
+}
+
+/* Your hand's name overlaps the bottom edge of your cards, as blackjack's total does (on the oval
+   too), so the cards stay put as it shows and hides. */
+.pk-me-hand .pk-best,
+.ov-cards .pk-best {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  z-index: 10;
+  height: 24px;
+  padding: 0 9px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .pk-me-cards .c-hands-empty {
@@ -5134,10 +5326,6 @@ a.door:hover .art-holdem .card {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-}
-
-.ov-cards .pk-best {
-  order: -1;
 }
 
 /* The board is centred on its point, unlike the half-moon table's, which hangs from the top. */

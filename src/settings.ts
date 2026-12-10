@@ -35,5 +35,31 @@ function useBoolSetting(key: string, fallback: boolean): [boolean, (on: boolean)
   return [value, set];
 }
 
-/** Show the number on each hand. Off, you count your own; Blackjack, Bust and results still show. */
+/**
+ * Show the number on each blackjack hand, and your poker hand's name on your cards. Off, you count
+ * your own; Blackjack, Bust, results and the showdown still show. Switched in Settings, or by
+ * clicking your own cards (useTotalsToggle).
+ */
 export const useShowTotals = () => useBoolSetting('holecard.showTotals', true);
+
+/**
+ * Makes your own cards a switch for the totals (blackjack) or your hand's name (poker): click or
+ * tap them, or focus them and press Enter or Space. Spread onto the element holding the cards.
+ */
+export function useTotalsToggle(what: 'total' | 'hand name') {
+  const [on, set] = useShowTotals();
+  const toggle = () => set(!on);
+  return {
+    role: 'button' as const,
+    tabIndex: 0,
+    'aria-pressed': on,
+    'aria-label': on ? `Hide your ${what}` : `Show your ${what}`,
+    title: on ? `Click your cards to hide the ${what}` : `Click your cards to show the ${what}`,
+    onClick: toggle,
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      toggle();
+    },
+  };
+}

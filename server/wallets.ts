@@ -159,11 +159,15 @@ export class Wallets {
     return true;
   }
 
-  /** Your own profile, for the profile panel; null if this token has never sat down. */
-  profile(token: string): Profile | null {
+  /**
+   * Your own profile, for the profile panel; null if this token has never sat down. `staked` is
+   * money you have riding on rounds still being played, counted in your total.
+   */
+  profile(token: string, staked = 0): Profile | null {
     const w = this.map.get(token);
     if (!w) return null;
     return {
+      total: holdings(w) + staked,
       id: publicId(token),
       name: w.name ?? null,
       emoji: w.emoji ?? null,

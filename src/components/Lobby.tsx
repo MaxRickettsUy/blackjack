@@ -47,8 +47,6 @@ interface GameInfo {
   /** A little more, at the top of its room. */
   blurb: string;
   stakes: string;
-  /** The house rules worth knowing before you sit down, as badges under the blurb; none for blackjack. */
-  facts: string[];
 }
 
 /** The casino's games (docs/casino-plan.md, 1.6). */
@@ -60,16 +58,14 @@ export const GAMES: GameInfo[] = [
     tagline: 'Up to five players against the dealer',
     blurb: 'Beat the dealer without going over 21.',
     stakes: 'Bets from $10',
-    facts: [],
   },
   {
     game: 'holdem',
     path: '/poker',
     name: "Texas Hold'em",
     tagline: 'No-limit poker for up to six players',
-    blurb: 'Two cards each, five on the board, and everyone at the table playing for the pot. Bring chips from your bankroll and take home whatever you win.',
+    blurb: 'Win the pot with the best hand or the boldest bet.',
     stakes: 'Blinds from $1/$2',
-    facts: ['No-limit', 'Blinds $1/$2 or $5/$10', 'Buy in 40 to 100 big blinds', 'Six seats'],
   },
 ];
 
@@ -515,13 +511,6 @@ function GameRoom({
         <div class="room-intro">
           <h1 class="wordmark">{info.name}</h1>
           <p class="lede">{info.blurb}</p>
-          {info.facts.length > 0 && (
-            <ul class="room-facts">
-              {info.facts.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          )}
         </div>
       </header>
 

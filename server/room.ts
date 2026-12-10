@@ -16,7 +16,7 @@ import type {
 } from '../shared/types.ts';
 import { rebetAmount } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
-import { type Npc, newNpc, npcBet, npcPlay, npcTakesInsurance, npcThinkMs } from './npc.ts';
+import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { DEAL_STEP } from '../shared/holdem.ts';
 import { themeMinBet } from '../shared/themes.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate, newId } from './table.ts';
@@ -720,6 +720,11 @@ export class Room extends Table<Player, Npc> {
 
   // ─── NPCs ──────────────────────────────────────────────────────────────
 
+  /** NPCs bring different amounts, in keeping with how they bet (npcBankroll). */
+  protected npcBankroll(npc: Npc) {
+    return npcBankroll(npc, this.rules.minBet);
+  }
+
   /** Every seated NPC places a bet for the coming round (or sits it out), buying in again if low. */
   private npcBets() {
     if (this.phase !== 'betting') return;
@@ -727,7 +732,7 @@ export class Room extends Table<Player, Npc> {
       if (!p.npc || p.ready) continue;
       // Low on chips for their usual bet, or for this table's minimum: buy more.
       if (p.wallet.bankroll < Math.max(p.npc.unit, this.rules.minBet)) {
-        p.wallet.bankroll += RULES.startingBankroll;
+        p.wallet.bankroll += npcBankroll(p.npc, this.rules.minBet);
         p.wallet.stats.rebuys++;
         p.wallet.history.push(p.wallet.bankroll);
         this.addLog(`${p.name} bought more chips`, 'info');

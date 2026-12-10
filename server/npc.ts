@@ -23,7 +23,8 @@ export interface Npc {
 }
 
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
-const randInt = (lo: number, hi: number) => Math.floor(rand(lo, hi + 1));
+/** A whole number from lo to hi, both included. */
+export const randInt = (lo: number, hi: number) => Math.floor(rand(lo, hi + 1));
 const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 const roundTo = (n: number, step: number) => Math.max(step, Math.round(n / step) * step);
 
@@ -58,6 +59,16 @@ export function newNpc(taken: Set<string>): { name: string; npc: Npc } {
 }
 
 /** What an NPC bets this round, or 0 to sit it out. */
+/**
+ * What a blackjack NPC brings, or buys more with: 12 to 60 times their usual bet (or the table's
+ * minimum, if that's more), to the nearest $25. A cautious $10 bettor might sit down with $150, a
+ * gambler at $150 a hand with several thousand.
+ */
+export function npcBankroll(npc: Npc, minBet: number): number {
+  const unit = Math.max(npc.unit, minBet);
+  return Math.max(unit * 4, roundTo(unit * randInt(12, 60), 25));
+}
+
 export function npcBet(npc: Npc, bankroll: number, lastNet: number | null, min: number, max: number): number {
   if (Math.random() < 0.08) return 0; // everyone sits one out now and then
   let bet = npc.unit;

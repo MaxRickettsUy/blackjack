@@ -464,7 +464,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     if (free.length === 0) return false;
     const { name, npc } = this.newNpc(new Set([...this.players.values()].map((p) => p.name)));
     const token = `npc:${newId()}`;
-    const start = this.table.startingBankroll;
+    const start = this.npcBankroll(npc);
     this.players.set(
       token,
       this.newPlayer({
@@ -490,6 +490,11 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     );
     this.addLog(`${name} sat down`, 'info');
     return true;
+  }
+
+  /** What an NPC sits down with: the starting bankroll, unless the game varies it. */
+  protected npcBankroll(_npc: N): number {
+    return this.table.startingBankroll;
   }
 
   protected npcLeaves(p: P, why: string) {

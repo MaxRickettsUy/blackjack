@@ -1,7 +1,7 @@
 import { type HoldemPlayerView, type HoldemView, type LastAction, type PokerAction, type Street, dealTime, stakesLabel } from '../../shared/holdem.ts';
 import { describeHand } from '../../shared/poker.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
-import { npcName } from '../npc.ts';
+import { npcName, randInt } from '../npc.ts';
 import { RULES } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
@@ -34,7 +34,7 @@ const TIMING = {
   showdown: 1_200, // before the cards are turned up
   dealt: 250, // after the last hole card lands, before the first turn
   results: 5_000, // the results stay on the table this long
-  turn: 20_000,
+  turn: 25_000, // a little less than blackjack's 30: the action goes round up to six players, four times a hand
   turnAway: 6_000, // when the player whose turn it is has disconnected
 };
 
@@ -117,9 +117,12 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     return { name: npcName(taken), npc: newPokerNpc() };
   }
 
-  /** An NPC buys a full stack from their own money, which they top up when it runs low. */
+  /**
+   * An NPC buys chips from their own money, which they top up when it runs low: to anywhere from
+   * the least to the most a buy-in allows (40 to 100 big blinds), so every stack starts different.
+   */
   private npcBuys(p: HoldemPlayer) {
-    const amount = this.buyIn.max - p.chips;
+    const amount = this.stakes.big * randInt(this.buyIn.min / this.stakes.big, this.buyIn.max / this.stakes.big) - p.chips;
     if (amount <= 0) return;
     if (p.wallet.bankroll < amount) p.wallet.bankroll += RULES.startingBankroll;
     p.wallet.bankroll -= amount;

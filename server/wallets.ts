@@ -1,5 +1,6 @@
 import { type HoldemStats, type LeaderGame, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
+import { isOffensiveName } from './names.ts';
 import { RULES } from './rules.ts';
 import { GameError } from './table.ts';
 
@@ -182,7 +183,8 @@ export class Wallets {
     const row = (w: Wallet, i: number): LeaderRow => ({
       rank: i + 1,
       id: publicId(w.token),
-      name: w.name!,
+      // A name saved before the name check existed doesn't make it onto the board.
+      name: isOffensiveName(w.name!) ? 'Player' : w.name!,
       emoji: w.emoji ?? null,
       profit: profit(w),
       hands: hands(w),

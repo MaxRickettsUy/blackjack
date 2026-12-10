@@ -4208,6 +4208,12 @@ a.door:hover .art-holdem .card {
   background: rgb(255 255 255 / 0.1);
 }
 
+/* In the reactions card the emoji fill its grid cells, the same height as the quick-chat words. */
+.react-opt {
+  width: 100%;
+  height: 34px;
+}
+
 .emoji-none {
   grid-column: 1 / -1;
   margin-top: 4px;
@@ -4228,7 +4234,9 @@ a.door:hover .art-holdem .card {
   right: 14px;
   bottom: 14px;
   display: flex;
-  align-items: center;
+  /* The button keeps its place as its card opens: level with the card's bottom here, its top in
+     your seat on a phone. */
+  align-items: flex-end;
   gap: 8px;
 }
 
@@ -4236,6 +4244,7 @@ a.door:hover .art-holdem .card {
   top: 8px;
   right: 8px;
   bottom: auto;
+  align-items: flex-start;
 }
 
 .c-me .react-toggle {
@@ -4262,11 +4271,15 @@ a.door:hover .art-holdem .card {
 }
 
 
+/* The emoji and quick-chat cards are one size: two rows, the emoji five across and the words
+   three across. */
 .react-pop {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 252px;
   gap: 2px;
   padding: 4px;
-  border-radius: 24px;
+  border-radius: 14px;
   background: #241510;
   border: 1px solid rgb(201 164 92 / 0.4);
   box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.8);
@@ -4275,9 +4288,53 @@ a.door:hover .art-holdem .card {
 
 @media (max-width: 400px) {
   .react-opt {
-    width: 32px;
     font-size: 19px;
   }
+}
+
+/* Quick chat: bottom left of the wide table, opposite the reactions, opening to its right; on a
+   phone, the top-left corner of your seat. Its words sit in a grid, three to a row. */
+.chat-fab {
+  right: auto;
+  left: 14px;
+}
+
+.c-me .chat-fab {
+  left: 8px;
+  right: auto;
+}
+
+.chat-pop {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.chat-opt {
+  height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-opt:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* A quick-chat line rising from a seat: the words in a bubble, rather than a big emoji. */
+.reaction-chat {
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: var(--text);
+  color: #1d120c;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.7);
 }
 
 /* Reactions rise and fade from where they're anchored. */
@@ -4676,9 +4733,23 @@ a.door:hover .art-holdem .card {
   margin: auto 0;
 }
 
+/* Bottom left of your seat, opposite your chips: the top corners hold quick chat and reactions. */
 .pk-me-btn {
   left: 12px;
-  top: 12px;
+  top: auto;
+  bottom: 57px;
+}
+
+/* Reactions on the oval rise from over a player's cards. */
+.ov-react {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 46;
+}
+
+.ov-react .reactions {
+  top: 0;
 }
 
 .c-me.folded .pk-me-cards {

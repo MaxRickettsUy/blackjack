@@ -106,7 +106,7 @@ export function HoldemPreview() {
       </header>
       <main class="room">
         <div class="table-col">
-          <HoldemTable view={view} me="me" skew={0} />
+          <HoldemTable view={view} me="me" skew={0} reactions={[]} onReact={(e) => setToast(`You'd send ${e} (preview only)`)} />
           <HoldemDock view={view} me="me" skew={0} onAct={act} />
         </div>
       </main>

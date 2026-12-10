@@ -47,7 +47,7 @@ interface GameInfo {
   /** A little more, at the top of its room. */
   blurb: string;
   stakes: string;
-  /** The house rules worth knowing before you sit down. */
+  /** The house rules worth knowing before you sit down, as badges under the blurb; none for blackjack. */
   facts: string[];
 }
 
@@ -58,9 +58,9 @@ export const GAMES: GameInfo[] = [
     path: '/blackjack',
     name: 'Blackjack',
     tagline: 'Up to five players against the dealer',
-    blurb: 'Everyone plays their own hand against the dealer, so your friends are on your side. Beat the dealer without going over 21.',
+    blurb: 'Beat the dealer without going over 21.',
     stakes: 'Bets from $10',
-    facts: ['Blackjack pays 3 to 2', 'Dealer stands on all 17s', 'Bets $10 to $5,000', 'Six decks, five seats'],
+    facts: [],
   },
   {
     game: 'holdem',
@@ -309,12 +309,12 @@ function LobbyLinks({ profile = true }: { profile?: boolean }) {
   return (
     <footer class="lobby-foot">
       <div class="lobby-links">
-        <a class="lobby-leaders" href="/leaderboard">
-          See the leaderboard →
+        <a class="btn ghost small" href="/leaderboard">
+          Leaderboard
         </a>
         {profile && (
-          <a class="lobby-leaders" href="/profile">
-            Your profile &amp; card backs →
+          <a class="btn ghost small" href="/profile">
+            Profile
           </a>
         )}
       </div>
@@ -515,11 +515,13 @@ function GameRoom({
         <div class="room-intro">
           <h1 class="wordmark">{info.name}</h1>
           <p class="lede">{info.blurb}</p>
-          <ul class="room-facts">
-            {info.facts.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
+          {info.facts.length > 0 && (
+            <ul class="room-facts">
+              {info.facts.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          )}
         </div>
       </header>
 
@@ -540,7 +542,7 @@ function GameRoom({
 
         <form class="room-open" onSubmit={open}>
           <h2 class="open-title">Open your own</h2>
-          <p class="room-open-copy">A fresh table with its own code. Send the link and your friends sit down with you.</p>
+          <p class="room-open-copy">A fresh table with its own code. Anyone with the link can sit down.</p>
           {holdem && <StakesPicker stakes={stakes} onPick={pickStakes} />}
           <LookPicker looks={looks} look={look} onPick={setLook} />
           <button class="btn primary large" disabled={busy}>

@@ -3135,7 +3135,7 @@ a.door:hover .art-holdem .card {
 .lobby-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 8px;
 }
 
 .lobby-version {

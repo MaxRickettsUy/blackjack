@@ -13,7 +13,7 @@ import { BuybackModal } from './components/Buyback.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
-import { Lobby } from './components/Lobby.tsx';
+import { Lobby, gamePath } from './components/Lobby.tsx';
 import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { money } from './format.ts';
@@ -22,11 +22,19 @@ import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { BlackjackBank, BlackjackBankrolls, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
 import { HoldemBank, HoldemPlay, HoldemPlayers, HoldemSeatSettings } from './games/holdem.tsx';
 
-const codeFromPath = () => location.pathname.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
+const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
 function App() {
   const conn = useConnection();
-  const [code, setCode] = useState(codeFromPath);
+  // The address, kept as state so moving between the entrance, a game's room and an invite
+  // re-renders without reloading the page.
+  const [path, setPath] = useState(() => location.pathname);
+  const code = codeFromPath(path);
+  const go = (to: string) => {
+    if (to !== location.pathname) history.pushState(null, '', to);
+    setPath(to);
+    window.scrollTo(0, 0);
+  };
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   // Your icon: kept on this device, and sent to the table when it changes.
@@ -49,7 +57,7 @@ function App() {
     const name = savedName();
     const back = code ?? lastTable();
     if (back && name) conn.join(name, back);
-    const onPop = () => setCode(codeFromPath());
+    const onPop = () => setPath(location.pathname);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -71,7 +79,8 @@ function App() {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
     // Your chips at this table: blackjack's bankroll (or stack), or your Hold'em stack.
     const chips = me ? ('bankroll' in me ? me.bankroll : me.stack) : null;
-    document.title = conn.table ? `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}` : 'BLKJK';
+    // Away from a table, the lobby names its own page.
+    if (conn.table) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
   }, [conn.table, conn.playerId]);
 
   // The card back is fetched as you sit down (the default, or a themed table's own), so the
@@ -84,10 +93,12 @@ function App() {
   if (!joined) {
     return (
       <Lobby
+        path={path}
         code={code}
         initialName={savedName()}
         busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
         error={conn.error?.message ?? null}
+        go={go}
         onJoin={(name, c, game, stakes, look) => conn.join(name, c, game, stakes, look)}
         emoji={emoji}
         onEmoji={setEmoji}
@@ -99,10 +110,12 @@ function App() {
   // supplies its table and dock, the chips in the top bar, and its own sections of the menu.
   const table = conn.table!;
   const theme = table.theme && isThemeCode(table.theme) ? table.theme : null;
+  // Leaving takes you back to the room of the game you were playing, to pick another table.
   const leave = () => {
     setSheet(false);
-    conn.leave();
-    setCode(null);
+    const to = gamePath(table.game);
+    conn.leave(to);
+    setPath(to);
   };
   let play: preact.ComponentChildren;
   let bank: preact.ComponentChildren = null;

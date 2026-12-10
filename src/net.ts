@@ -66,7 +66,8 @@ export interface Connection {
   /** Sit down at the table with `code`, or open a new table playing `game` (blackjack if left out). */
   join(name: string, code?: string, game?: GameKind, stakes?: string, look?: string | null): void;
   send(msg: ClientMessage): void;
-  leave(): void;
+  /** Get up from the table and go to `to` (the entrance if left out). */
+  leave(to?: string): void;
   reactions: Reaction[];
   /** Change your icon: saved on this device, and shown at the table if you're seated. */
   setEmoji(emoji: string | null): void;
@@ -209,7 +210,8 @@ export function useConnection(): Connection {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(msg));
   }, []);
 
-  const leave = useCallback(() => {
+  /** Get up from the table, and go to `to`: the room of the game you were playing, usually. */
+  const leave = useCallback((to = '/') => {
     send({ t: 'leave' });
     forget(TABLE_KEY); // you chose to go, so the lobby is where you return
     wanted.current = null;
@@ -219,7 +221,7 @@ export function useConnection(): Connection {
     setStatus('idle');
     setTable(null);
     setPlayerId(null);
-    history.pushState(null, '', '/');
+    history.pushState(null, '', to);
   }, [send]);
 
   const setEmoji = useCallback(

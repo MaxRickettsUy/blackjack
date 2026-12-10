@@ -75,7 +75,11 @@ function Face({ rank, suit }: { rank: Rank; suit: Suit }) {
   );
 }
 
-export function PlayingCard({ card, style }: { card: PublicCard; style?: Record<string, string | number> }) {
+/**
+ * A card on the table. `delay` holds its flight from the deck for that many ms, so a deal goes out
+ * one card at a time; until it leaves, the card isn't shown.
+ */
+export function PlayingCard({ card, style, delay = 0 }: { card: PublicCard; style?: Record<string, string | number>; delay?: number }) {
   const el = useRef<HTMLDivElement>(null);
   const hidden = 'hidden' in card;
   const red = !hidden && (card.suit === 'H' || card.suit === 'D');
@@ -92,11 +96,12 @@ export function PlayingCard({ card, style }: { card: PublicCard; style?: Record<
     const dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / scale;
     node.animate(
       [
-        { transform: `translate(${dx}px, ${dy}px) rotate(-28deg) scale(.8)`, opacity: 0.4 },
+        // A card waiting its turn stays hidden in the deck (fill: backwards) until it's dealt.
+        { transform: `translate(${dx}px, ${dy}px) rotate(-28deg) scale(.8)`, opacity: delay ? 0 : 0.4 },
         { opacity: 1, offset: 0.25 },
         { transform: 'translate(0, 0) rotate(0) scale(1)', opacity: 1 },
       ],
-      { duration: 460, easing: 'cubic-bezier(.17,.84,.32,1)' },
+      { duration: 460, delay, fill: 'backwards', easing: 'cubic-bezier(.17,.84,.32,1)' },
     );
   }, []);
 

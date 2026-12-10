@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { type HoldemPlayerView, type HoldemView, stakesLabel } from '../../shared/holdem.ts';
+import { DEAL_STEP, type HoldemPlayerView, type HoldemView, stakesLabel } from '../../shared/holdem.ts';
 import { NameIcon } from '../components/Emoji.tsx';
 import { HoldemDock } from '../components/holdem/HoldemDock.tsx';
-import { HoldemTable } from '../components/holdem/HoldemTable.tsx';
+import { HoldemTable, boardFlipAfter } from '../components/holdem/HoldemTable.tsx';
 import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
@@ -36,13 +36,14 @@ function useHoldemSounds(table: HoldemView, me: string | null) {
     // Nothing for the first view you see: that's what was already on the table.
     if (!was) return;
     const same = now.hand === was.hand;
+    // A swish for each card as it leaves the deck, at the deal's pace (shared/holdem.ts).
     const dealt = now.hole - (same ? was.hole : 0);
-    if (dealt > 0 && now.board === (same ? was.board : 0)) for (let i = 0; i < Math.min(dealt, 4); i++) playDeal(i * 0.09);
+    if (dealt > 0 && now.board === (same ? was.board : 0)) for (let i = 0; i < dealt; i++) playDeal((i * DEAL_STEP) / 1000);
     const turned = now.board - (same ? was.board : 0);
     if (turned > 0) {
-      for (let i = 0; i < turned; i++) playDeal(i * 0.09);
-      // The board lands face down and turns over (HoldemTable's useTurnedOver): the river waits longer.
-      setTimeout(playFlip, now.board === 5 && turned === 1 ? 1150 : 650);
+      // The burn card, then the street's cards, face down, then they turn over (HoldemTable's useTurnedOver).
+      for (let i = 0; i <= turned; i++) playDeal((i * DEAL_STEP) / 1000);
+      setTimeout(playFlip, boardFlipAfter(now.board, turned));
     }
     if (same && now.bets > was.bets) playChip();
     if (now.won && !(same && was.won)) playPayout(false);

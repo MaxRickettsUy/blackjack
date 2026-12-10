@@ -10,6 +10,7 @@ import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 import { Welcome } from './Welcome.tsx';
+import { BANKROLL_CHANGED } from './Daily.tsx';
 
 /*
  * The front of the casino, in three rooms:
@@ -353,7 +354,7 @@ function LobbyError({ error }: { error: string | null }) {
 function useBankroll(): number | null {
   const [bankroll, setBankroll] = useState<number | null>(null);
   useEffect(() => {
-    void (async () => {
+    const load = async () => {
       try {
         const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
         const p = (await res.json()) as Profile | null;
@@ -361,7 +362,11 @@ function useBankroll(): number | null {
       } catch {
         /* no bankroll shown */
       }
-    })();
+    };
+    void load();
+    // Fetched again when the daily game's winnings land in it.
+    window.addEventListener(BANKROLL_CHANGED, load);
+    return () => window.removeEventListener(BANKROLL_CHANGED, load);
   }, []);
   return bankroll;
 }

@@ -9,6 +9,7 @@ import { isIcon, isReaction } from '../shared/emoji.ts';
 import { THEME_CODES, isThemeCode } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
+import { creditDaily, dailyAvailable } from './daily.ts';
 import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable } from './games.ts';
 import type { HoldemRoom } from './holdem/room.ts';
@@ -47,6 +48,8 @@ function holdem(room: AnyTable): HoldemRoom {
 const POKER_MOVES = ['fold', 'check', 'call', 'bet', 'raise', 'allin'];
 // A wallet is in use while its owner is remembered at any table; those are never evicted.
 const buybacks = new Buybacks();
+/** Daily games (server/daily.ts): the same games as buybacks, kept apart so one can't stand in for the other. */
+const dailies = new Buybacks();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
 
 /**
@@ -183,6 +186,12 @@ setInterval(() => {
     if (!at?.grantBuyback(token, amount, 'unfinished')) creditBuyback(wallets.get(token), amount);
     scheduleSave();
   }
+  for (const [token, amount] of dailies.abandoned()) {
+    if (!wallets.has(token)) continue;
+    creditDaily(wallets.get(token), amount);
+    for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
+    scheduleSave();
+  }
 }, 30_000).unref();
 
 setInterval(() => {
@@ -292,6 +301,10 @@ function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
  *   a header (never the URL) so the server can mark where you stand.
  * - GET /api/tables: public tables with people at them, for the lobby, busiest first.
  * - GET /api/profile: your own profile and card back collection, by the token header.
+ * And the daily game (server/daily.ts), by the token header, the time zone in x-time-zone:
+ * - GET /api/daily: { available, view? }, view being a game you've started and not collected.
+ * - POST /api/daily/start: starts today's game (or returns the one you're playing), using up the day.
+ * - POST /api/daily/move, { move }: a move in it. POST /api/daily/collect: { amount }, into your bankroll.
  * And POST /api/profile, { name, emoji }: your name and icon, from the profile page. They're saved
  * to your wallet (for the leaderboard) and shown straight away at any table you're sitting at.
  * And in development only, POST /api/dev/reset?what=collection|everything|broke, to start your
@@ -314,6 +327,45 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
     scheduleSave();
     return reply(200, wallets.profile(token));
+  }
+  if (path === '/api/daily' || path.startsWith('/api/daily/')) {
+    if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
+    // Only someone with a bankroll plays: a newcomer gets theirs when they first sit down.
+    if (!token || !wallets.has(token)) return reply(200, { available: false });
+    const w = wallets.get(token);
+    const tz = req.headers['x-time-zone'];
+    if (req.method === 'GET' && path === '/api/daily') {
+      const view = dailies.current(token);
+      return reply(200, view ? { available: true, view } : { available: dailyAvailable(w, tz) });
+    }
+    if (req.method !== 'POST') return reply(404, { error: 'Not found' });
+    if (path === '/api/daily/start') {
+      const open = dailies.current(token);
+      if (open) return reply(200, open);
+      // Development can play it again whenever asked to, for working on it.
+      if (!dailyAvailable(w, tz) && !(DEV && url.searchParams.has('again'))) return reply(409, { error: "You've had today's game. Come back tomorrow." });
+      w.dailyAt = Date.now();
+      scheduleSave();
+      return reply(200, dailies.begin(token, BUYBACK_BELOW));
+    }
+    if (path === '/api/daily/move') {
+      void readJson(req).then((body) => {
+        const move = (body as { move?: unknown } | null)?.move;
+        const view = move && typeof move === 'object' ? dailies.move(token, move as never) : null;
+        reply(view ? 200 : 400, view ?? { error: "That move isn't one you can make." });
+      });
+      return;
+    }
+    if (path === '/api/daily/collect') {
+      const amount = dailies.collect(token);
+      if (amount === null) return reply(400, { error: 'Nothing to collect yet.' });
+      creditDaily(w, amount);
+      // Anyone at a table with this player sees the new bankroll straight away.
+      for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
+      scheduleSave();
+      return reply(200, { amount });
+    }
+    return reply(404, { error: 'Not found' });
   }
   if (req.method === 'POST' && path === '/api/profile') {
     if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });

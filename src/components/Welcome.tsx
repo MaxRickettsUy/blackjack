@@ -5,6 +5,12 @@ import { markWelcomed, playerToken, welcomed } from '../net.ts';
 import { playChip, playChipRiffle } from '../sound.ts';
 import { chipLabel, toCasinoChips } from './Chip.tsx';
 
+/** Sent when the welcome closes, so the daily game's offer can wait its turn (src/components/Daily.tsx). */
+export const WELCOME_CLOSED = 'buddies:welcome-closed';
+let welcomeShowing = false;
+/** Whether the welcome is on screen now. */
+export const welcomeOpen = () => welcomeShowing;
+
 /** What everyone starts with (server/rules.ts). */
 const STARTING_BANKROLL = 1000;
 
@@ -14,7 +20,12 @@ const STARTING_BANKROLL = 1000;
  * address shows it again, to see it while working on it.
  */
 function useWelcome(): [boolean, () => void] {
-  const [show, setShow] = useState(false);
+  const [show, setShowState] = useState(false);
+  const setShow = (on: boolean) => {
+    welcomeShowing = on;
+    setShowState(on);
+    if (!on) window.dispatchEvent(new Event(WELCOME_CLOSED));
+  };
   useEffect(() => {
     if (new URLSearchParams(location.search).has('welcome')) return setShow(true);
     if (welcomed()) return;

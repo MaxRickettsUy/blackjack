@@ -70,6 +70,10 @@ function App() {
   }, [conn.error]);
 
   const joined = conn.table && conn.playerId;
+  // Back in the lobby, pick up an icon you may have changed on the menu's Profile tab meanwhile.
+  useEffect(() => {
+    if (!joined) setEmojiState(savedEmoji());
+  }, [!!joined]);
   // Cards already on the table when you sit down appear in place rather than flying in.
   const wasJoined = useRef(false);
   if (joined && !wasJoined.current) settleCardsNow();

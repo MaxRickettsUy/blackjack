@@ -11,6 +11,10 @@
   --felt: #1d5e3a;
   --felt-hi: #2a7a4c;
   --felt-lo: #0f3a22;
+  /* The felt's weave: grey fibres, lighter and darker, with a slight nap across the table. Laid
+     over the felt colour with soft-light, so it suits every theme's felt. The wide tables draw the
+     same noise in their SVG (FeltTexture in src/components/Table.tsx). */
+  --felt-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95 .6' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.9 0 0 0 -.45 1.9 0 0 0 -.45 1.9 0 0 0 -.45 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
 
   /* The table's wooden rail, top to bottom; and an optional stripe along it (themes). */
   --rail-hi: #4a2c20;
@@ -571,7 +575,9 @@ a.door:active {
   place-items: center;
   width: 100%;
   height: 100%;
-  background: radial-gradient(ellipse at 50% 35%, var(--felt-hi), var(--felt) 58%, var(--felt-lo));
+  /* The weave, finer at this size, over the felt. */
+  background: var(--felt-texture) 0 0 / 110px, radial-gradient(ellipse at 50% 35%, var(--felt-hi), var(--felt) 58%, var(--felt-lo));
+  background-blend-mode: soft-light, normal;
   box-shadow:
     0 0 0 7px var(--rail),
     0 0 0 8px var(--brass-lo),
@@ -699,6 +705,19 @@ a.door:hover .art-holdem .card {
 }
 
 /* A game's room. */
+/* A room's top line: the way back to the entrance, and your bankroll at the far end. */
+.room-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.floor-bank.room-bank {
+  margin: 0;
+}
+
 .crumb a {
   font-size: 13.5px;
   color: var(--brass-hi);
@@ -738,6 +757,41 @@ a.door:hover .art-holdem .card {
   font-size: 16.5px;
 }
 
+/* "Playing as 🦊 Max · Change": your saved name, in place of the name field. */
+.room-playing-as {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.room-playing-as strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.room-change {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  /* The tap area overhangs the line, so the pencil sits level with the name, just after it. */
+  margin: -4px 0 -4px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--brass-hi);
+  cursor: pointer;
+}
+
+.room-change:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
 .room-you {
   max-width: 420px;
   margin-bottom: 22px;
@@ -746,6 +800,12 @@ a.door:hover .art-holdem .card {
 .field.nudge input {
   border-color: var(--brass-hi);
   box-shadow: 0 0 0 3px rgb(230 204 144 / 0.15);
+}
+
+/* Save and Cancel beside the name, when changing one you have; as tall as the name box. */
+.name-row .name-btn {
+  flex: none;
+  height: auto;
 }
 
 .field-hint {
@@ -2971,6 +3031,44 @@ a.door:hover .art-holdem .card {
 }
 
 /* /profile: a full page laid out like the leaderboard page. */
+/* Your name with its Edit button, and the form it turns into. */
+.profile-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 6px;
+}
+
+.profile-name-row .profile-name {
+  margin: 0;
+}
+
+/* Your public player ID, under your name. */
+.profile-id {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.profile-id-code {
+  margin-left: 4px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  user-select: all;
+}
+
+.profile-name-edit {
+  max-width: 520px;
+  margin: 0 0 12px;
+}
+
+.profile-name-edit .name-row .btn {
+  flex: none;
+  height: 44px;
+}
+
 .profile-name {
   margin: 0 0 6px;
   font-family: var(--serif);
@@ -3417,6 +3515,15 @@ a.door:hover .art-holdem .card {
   background: rgb(0 0 0 / 0.18);
 }
 
+/* A player's public ID beside their name: quiet, and dropped first when the row is tight. */
+.lb-id {
+  margin-left: 8px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+
 .lb-row.mine {
   background: rgb(201 164 92 / 0.14);
   box-shadow: inset 0 0 0 1px rgb(201 164 92 / 0.35);
@@ -3646,16 +3753,16 @@ a.door:hover .art-holdem .card {
   box-shadow: inset 0 1px 0 rgb(201 164 92 / 0.45);
 }
 
-/* Baize grain. */
+/* The felt's weave, softer than on the wide table: on a phone it fills the screen, close up. */
 .compact::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.14;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
+  background-image: var(--felt-texture);
+  mix-blend-mode: soft-light;
+  opacity: 0.3;
 }
 
 .c-dealer {
@@ -4499,15 +4606,19 @@ a.door:hover .art-holdem .card {
   transition: opacity 0.4s;
 }
 
-.pk-pot-spot {
+/* The pot on the oval: its chips centred on their point, the pills running right from theirs. */
+.pk-pot-chips {
   position: absolute;
   transform: translate(-50%, -50%);
 }
 
-.pk-pots {
+.pk-pot-pills {
+  position: absolute;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   gap: 10px;
+  white-space: nowrap;
 }
 
 .pk-pot-pill {

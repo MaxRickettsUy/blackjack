@@ -12,6 +12,7 @@ function Row({ row }: { row: LeaderRow }) {
         <NameIcon emoji={row.emoji} />
         {row.name}
         {row.you && <span class="plate-you"> (you)</span>}
+        <span class="lb-id">{row.id}</span>
       </span>
       <span class="lb-hands">{row.hands.toLocaleString()} hands</span>
       <span class={`lb-profit ${row.profit > 0 ? 'up' : row.profit < 0 ? 'down' : ''}`}>{money(row.profit, { sign: true })}</span>

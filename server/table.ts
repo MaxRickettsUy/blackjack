@@ -298,6 +298,14 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     this.emit();
   }
 
+  /** A new name from the profile page, for someone at this table; false if they aren't here. */
+  rename(token: string, name: string): boolean {
+    const p = this.players.get(token);
+    if (!p || p.npc) return false;
+    p.name = name;
+    return true;
+  }
+
   /** Anyone seated can list the table in the lobby or take it off. */
   setPublic(token: string, on: boolean) {
     const p = this.seated(token);

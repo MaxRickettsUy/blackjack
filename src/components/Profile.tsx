@@ -2,8 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../shared/themes.ts';
 import type { Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
-import { lastTable, playerToken } from '../net.ts';
-import { NameIcon } from './Emoji.tsx';
+import { lastTable, playerToken, saveNameAndIcon, savedEmoji, savedName } from '../net.ts';
+import { IconPicker, NameIcon } from './Emoji.tsx';
 
 /** A card back on its own, framed like the cards at the table. */
 export function BackTile({ src, locked, size }: { src: string; locked?: boolean; size: number }) {
@@ -68,6 +68,90 @@ function useProfile(active: boolean) {
 }
 
 /**
+ * Your name and icon as a heading, with an Edit button that turns it into a form. Saving keeps
+ * them on this device for the next time you sit down, and (once you have a profile) saves them
+ * to it, which renames you on the leaderboard and at any table you're sitting at.
+ */
+function NameHeading({
+  heading: Heading,
+  name,
+  emoji,
+  onSaved,
+}: {
+  heading: 'h1' | 'h2';
+  name: string;
+  emoji: string | null;
+  onSaved: (p: Profile | null, name: string, emoji: string | null) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(name);
+  const [icon, setIcon] = useState(emoji);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const start = () => {
+    setDraft(name);
+    setIcon(emoji);
+    setError(null);
+    setEditing(true);
+  };
+  const save = async (e: Event) => {
+    e.preventDefault();
+    const clean = draft.trim().replace(/\s+/g, ' ');
+    if (!clean) return setError('Enter a name.');
+    setBusy(true);
+    setError(null);
+    try {
+      onSaved(await saveNameAndIcon(clean, icon), clean, icon);
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <div class="profile-name-row">
+        <Heading class="profile-name">
+          <NameIcon emoji={emoji} />
+          {name || 'Your profile'}
+        </Heading>
+        <button type="button" class="btn ghost small" onClick={start}>
+          {name ? 'Edit' : 'Set your name'}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form class="field profile-name-edit" onSubmit={save}>
+      <label for="profile-name">Your name</label>
+      <div class="name-row">
+        <IconPicker value={icon} onChange={setIcon} />
+        <input
+          id="profile-name"
+          value={draft}
+          onInput={(e) => setDraft(e.currentTarget.value)}
+          maxLength={18}
+          autoComplete="nickname"
+          placeholder="How the table sees you"
+          autoFocus
+          required
+        />
+        <button class="btn primary small" disabled={busy}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+        <button type="button" class="btn ghost small" onClick={() => setEditing(false)}>
+          Cancel
+        </button>
+      </div>
+      {error && <span class="field-hint">{error}</span>}
+    </form>
+  );
+}
+
+/**
  * Your name, bankroll, stats and card back collection, with the development-only reset. Shared by
  * the /profile page and the menu's Profile tab; `heading` sets the name's level for each.
  */
@@ -82,6 +166,13 @@ function ProfileDetails({
   heading: 'h1' | 'h2';
   tile: number;
 }) {
+  // Before you've sat down there's no profile on the server, but a name and icon you've set are
+  // kept on this device; they're shown (and edited) from there.
+  const [local, setLocal] = useState({ name: savedName(), emoji: savedEmoji() });
+  const onSaved = (p: Profile | null, name: string, emoji: string | null) => {
+    setLocal({ name, emoji });
+    if (p) setProfile(p);
+  };
   const reset = async (what: 'collection' | 'everything' | 'broke') => {
     if (what === 'everything' && !window.confirm('Reset your bankroll, stats and collection?')) return;
     const res = await fetch(`/api/dev/reset?what=${what}`, { method: 'POST', headers: { 'x-player-token': playerToken() } });
@@ -96,15 +187,16 @@ function ProfileDetails({
         <p class="profile-note">Loading…</p>
       ) : profile === null ? (
         <>
-          <Heading class="profile-name">Your profile</Heading>
+          <NameHeading heading={Heading} name={local.name} emoji={local.emoji} onSaved={onSaved} />
           <p class="profile-note">Sit down at a table to start your bankroll and your collection.</p>
         </>
       ) : (
         <>
-          <Heading class="profile-name">
-            <NameIcon emoji={profile.emoji} />
-            {profile.name ?? 'You'}
-          </Heading>
+          <NameHeading heading={Heading} name={profile.name ?? local.name} emoji={profile.emoji} onSaved={onSaved} />
+          {/* Your public ID: tells you apart from anyone else with your name. Safe to share. */}
+          <p class="profile-id">
+            Player ID <span class="profile-id-code">{profile.id}</span>
+          </p>
           <div class="profile-money">
             <span class="profile-bank">{money(profile.bankroll)}</span>
             <span class={`profile-profit ${profile.profit > 0 ? 'up' : profile.profit < 0 ? 'down' : ''}`}>

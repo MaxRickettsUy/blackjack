@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { BuybackView } from '../shared/buyback.ts';
-import type { ClientMessage, GameKind, Leaderboard, ServerMessage, TableView } from '../shared/types.ts';
+import type { ClientMessage, GameKind, Leaderboard, Profile, ServerMessage, TableView } from '../shared/types.ts';
 
 // Storage keys keep the app's old name: changing them would make every returning player a
 // stranger to the server, losing their seat and bankroll.
@@ -41,6 +41,28 @@ function forget(key: string) {
 }
 
 export const savedName = () => store(NAME_KEY) ?? '';
+/** Keep a name (from the profile page) for the next time you sit down. */
+export const rememberName = (name: string) => void store(NAME_KEY, name);
+/** Keep an icon (from the profile page); null for none. */
+export const rememberEmoji = (emoji: string | null) => void store(EMOJI_KEY, emoji ?? '');
+
+/**
+ * Save your name and icon: kept on this device for the next time you sit down, and saved to your
+ * profile (once you have one), which renames you on the leaderboard and at any table you're at.
+ * Returns your profile, or null if you've never sat down; throws with a message to show if not.
+ */
+export async function saveNameAndIcon(name: string, emoji: string | null): Promise<Profile | null> {
+  const res = await fetch('/api/profile', {
+    method: 'POST',
+    headers: { 'x-player-token': token(), 'content-type': 'application/json' },
+    body: JSON.stringify({ name, emoji }),
+  }).catch(() => null);
+  const body = res ? ((await res.json().catch(() => null)) as (Profile & { error?: string }) | null) : null;
+  if (!res?.ok) throw new Error(body?.error ?? "Couldn't save that. Try again.");
+  rememberName(name);
+  rememberEmoji(emoji);
+  return body;
+}
 /** This browser's player token, for the leaderboard page to find your row. */
 export const playerToken = () => token();
 export const savedEmoji = () => store(EMOJI_KEY) || null;

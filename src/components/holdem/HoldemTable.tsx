@@ -8,7 +8,7 @@ import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { Reaction } from '../../net.ts';
-import { COMPACT_BELOW, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
+import { COMPACT_BELOW, FeltTexture, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
 
 /**
  * Texas Hold'em on an oval table, like a poker room's: players sit all the way around and face
@@ -32,6 +32,8 @@ const DECK: Pt = [300, 352];
 const BURN: Pt = [DECK[0] + 16, DECK[1] + 16];
 /** The pot's chips: left of centre, beside the "Pot" pill. Bets are gathered here and the pot pushed from here. */
 const POT_CHIPS: Pt = [POT[0] - 50, POT[1]];
+/** Where the "Pot" pill starts: just clear of the pot's chips at their widest (four stacks of 24px chips). */
+const POT_PILLS: Pt = [POT_CHIPS[0] + 60, POT[1]];
 
 /**
  * Where everything sits for each place around the table, clockwise from yours at the bottom: the
@@ -216,19 +218,28 @@ function feltMessage(view: HoldemView, skew: number): preact.ComponentChildren {
   }
 }
 
-function Pots({ pots, size = 40 }: { pots: Pot[]; size?: number }) {
+/**
+ * The pots in the middle of the oval: the main pot's chips in stacks by colour, as the dealer keeps
+ * them and pushes them to the winner, centred on POT_CHIPS so bets gathered in land on them; and
+ * the "Pot" pill, with any side pots, to their right.
+ */
+function Pots({ pots }: { pots: Pot[] }) {
   if (!pots.length) return null;
   const [main, ...side] = pots;
   return (
-    <div class="pk-pots">
-      <ChipStack amount={main.amount} size={size} max={7} denominations={POKER_DENOMINATIONS} />
-      <span class="total-pill pk-pot-pill">Pot {money(main.amount)}</span>
-      {side.map((p, i) => (
-        <span key={i} class="total-pill pk-pot-pill side">
-          Side pot {money(p.amount)}
-        </span>
-      ))}
-    </div>
+    <>
+      <div class="pk-pot-chips" style={at(POT_CHIPS)}>
+        <PrizeStacks amount={main.amount} size={24} label={`Pot: ${money(main.amount)}`} />
+      </div>
+      <div class="pk-pot-pills" style={at(POT_PILLS)}>
+        <span class="total-pill pk-pot-pill">Pot {money(main.amount)}</span>
+        {side.map((p, i) => (
+          <span key={i} class="total-pill pk-pot-pill side">
+            Side pot {money(p.amount)}
+          </span>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -301,17 +312,13 @@ function OvalFelt({ print, hidePrint }: { print: { lines: readonly [string, stri
           <stop offset=".5" stop-color="var(--rail)" />
           <stop offset="1" stop-color="var(--rail-lo)" />
         </linearGradient>
-        <filter id="ov-grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
-          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
+        <FeltTexture id="ov-weave" />
       </defs>
       <rect {...rect} fill="none" stroke="#000" stroke-opacity=".4" stroke-width="64" transform="translate(0 6)" />
       <rect {...rect} fill="none" stroke="url(#ov-rail)" stroke-width="56" />
       <rect {...rect} class="rail-stripe" fill="none" stroke-width="34" stroke-dasharray="18 18" />
       <rect {...rect} fill="url(#ov-felt)" />
-      <rect {...rect} fill="#000" filter="url(#ov-grain)" opacity=".18" />
+      <rect {...rect} filter="url(#ov-weave)" style={{ mixBlendMode: 'soft-light' }} opacity=".75" />
       {/* A betting line inside the rail, as on a poker room's table. */}
       <rect x={OVAL.x + 46} y={OVAL.y + 46} width={OVAL.w - 92} height={OVAL.h - 92} rx={r - 46} ry={r - 46} fill="none" stroke="var(--brass)" stroke-opacity=".35" stroke-width="1.5" />
       <rect {...rect} fill="none" stroke="var(--brass)" stroke-opacity=".55" stroke-width="1.5" />
@@ -348,9 +355,7 @@ function WideOval({ view, me, skew, reactions, scale }: HoldemTableProps & { sca
       <div class="pk-center ov-board" style={at(BOARD)}>
         <Board view={view} cw={72} gap={8} />
       </div>
-      <div class="pk-pot-spot" style={at(POT)}>
-        <Pots pots={gathering ? gathering.pots : view.pots} size={34} />
-      </div>
+      <Pots pots={gathering ? gathering.pots : view.pots} />
       {gathering?.bets.map((b) => {
         const from = PLACES[b.place].bet;
         return (

@@ -8,7 +8,7 @@ import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { Reaction } from '../../net.ts';
-import { COMPACT_BELOW, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
+import { COMPACT_BELOW, FeltTexture, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
 
 /**
  * Texas Hold'em on an oval table, like a poker room's: players sit all the way around and face
@@ -301,17 +301,13 @@ function OvalFelt({ print, hidePrint }: { print: { lines: readonly [string, stri
           <stop offset=".5" stop-color="var(--rail)" />
           <stop offset="1" stop-color="var(--rail-lo)" />
         </linearGradient>
-        <filter id="ov-grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
-          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
+        <FeltTexture id="ov-weave" />
       </defs>
       <rect {...rect} fill="none" stroke="#000" stroke-opacity=".4" stroke-width="64" transform="translate(0 6)" />
       <rect {...rect} fill="none" stroke="url(#ov-rail)" stroke-width="56" />
       <rect {...rect} class="rail-stripe" fill="none" stroke-width="34" stroke-dasharray="18 18" />
       <rect {...rect} fill="url(#ov-felt)" />
-      <rect {...rect} fill="#000" filter="url(#ov-grain)" opacity=".18" />
+      <rect {...rect} filter="url(#ov-weave)" style={{ mixBlendMode: 'soft-light' }} opacity=".75" />
       {/* A betting line inside the rail, as on a poker room's table. */}
       <rect x={OVAL.x + 46} y={OVAL.y + 46} width={OVAL.w - 92} height={OVAL.h - 92} rx={r - 46} ry={r - 46} fill="none" stroke="var(--brass)" stroke-opacity=".35" stroke-width="1.5" />
       <rect {...rect} fill="none" stroke="var(--brass)" stroke-opacity=".55" stroke-width="1.5" />

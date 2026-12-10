@@ -123,6 +123,21 @@ function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { s
 }
 
 /**
+ * The felt's weave for the wide tables' SVG: grey fibres, lighter and darker, with a slight nap
+ * across the table, clipped to whatever it's applied to. Drawn over the felt with soft-light, so
+ * it suits every theme's felt. The same noise as --felt-texture in src/styles.css.
+ */
+export function FeltTexture({ id }: { id: string }) {
+  return (
+    <filter id={id} x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".95 .6" numOctaves="3" seed="7" stitchTiles="stitch" />
+      <feColorMatrix values="1.9 0 0 0 -.45  1.9 0 0 0 -.45  1.9 0 0 0 -.45  0 0 0 0 1" />
+      <feComposite in2="SourceGraphic" operator="in" />
+    </filter>
+  );
+}
+
+/**
  * The felt, rail and printing of the wide table, with a betting circle at each of `rings`. Shared
  * by every game drawn on the half-moon table.
  */
@@ -140,11 +155,7 @@ export function FeltSvg({ print, rings }: { print: { lines: readonly [string, st
           <stop offset=".5" stop-color="var(--rail)" />
           <stop offset="1" stop-color="var(--rail-lo)" />
         </linearGradient>
-        <filter id="grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" />
-          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
+        <FeltTexture id="felt-weave" />
         <path id="arc-a" d={ARCS[0]} />
         <path id="arc-b" d={ARCS[1]} />
       </defs>
@@ -154,7 +165,7 @@ export function FeltSvg({ print, rings }: { print: { lines: readonly [string, st
       <path d={FELT} class="rail-stripe" fill="none" stroke-width="26" stroke-dasharray="18 18" stroke-linejoin="round" />
       <path d={FELT} fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2" transform="translate(0 3)" />
       <path d={FELT} fill="url(#felt)" />
-      <path d={FELT} fill="#000" filter="url(#grain)" opacity=".18" />
+      <path d={FELT} filter="url(#felt-weave)" style={{ mixBlendMode: 'soft-light' }} opacity=".75" />
       <path d={FELT} fill="none" stroke="var(--brass)" stroke-opacity=".55" stroke-width="1.5" />
       {/* Each line follows a curve of fixed length (about 640 and 520 units), so a long line is
           set smaller rather than running off the end of its curve. */}

@@ -132,7 +132,10 @@ describe('at the table', () => {
     room.connect('t-max');
     const npcs = room.view().players.filter((p) => p.npc);
     assert.ok(npcs.length >= 2, `${npcs.length} NPCs sat down`);
-    assert.ok(npcs.every((p) => p.stack === 200), 'each with a full stack of their own');
+    assert.ok(
+      npcs.every((p) => p.stack >= 80 && p.stack <= 200 && p.stack % 2 === 0),
+      `each buys in for 40 to 100 big blinds, in whole big blinds: ${npcs.map((p) => p.stack).join(', ')}`,
+    );
     for (let guard = 0; guard < 6000 && room.view().hand < 30; guard++) {
       const v = room.view('t-max');
       const me = v.players.find((p) => p.name === 'Max');

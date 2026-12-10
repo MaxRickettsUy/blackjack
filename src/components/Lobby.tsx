@@ -472,6 +472,7 @@ function GameRoom({
   const holdem = info.game === 'holdem';
   const listed = tables && tables.filter((t) => gameOf(t) === info.game);
   const playing = whoIsPlaying(tables, info.game);
+  const bankroll = useBankroll();
 
   const pickStakes = (id: string) => {
     setStakes(id);
@@ -500,11 +501,20 @@ function GameRoom({
 
   return (
     <main class={`room-page room-${info.game}`}>
-      <nav class="crumb">
-        <a href="/" onClick={navClick('/', go)}>
-          ← buddies.casino
-        </a>
-      </nav>
+      {/* The way back on the left, and your bankroll on the right (once you've sat down somewhere). */}
+      <div class="room-top">
+        <nav class="crumb">
+          <a href="/" onClick={navClick('/', go)}>
+            ← buddies.casino
+          </a>
+        </nav>
+        {bankroll !== null && (
+          <p class="floor-bank room-bank">
+            <span class="floor-bank-label">Your bankroll</span>
+            <span class="floor-bank-amount">{money(bankroll)}</span>
+          </p>
+        )}
+      </div>
 
       <header class="room-head">
         <GameArt game={info.game} />

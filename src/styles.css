@@ -705,6 +705,19 @@ a.door:hover .art-holdem .card {
 }
 
 /* A game's room. */
+/* A room's top line: the way back to the entrance, and your bankroll at the far end. */
+.room-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.floor-bank.room-bank {
+  margin: 0;
+}
+
 .crumb a {
   font-size: 13.5px;
   color: var(--brass-hi);

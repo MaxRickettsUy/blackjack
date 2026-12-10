@@ -3102,6 +3102,11 @@ a.door:hover .art-holdem .card {
   color: var(--brass-hi);
 }
 
+/* A locked table's hint, "A**D": quieter than a found table's code. */
+.collection-code.hint {
+  color: var(--muted);
+}
+
 .profile-dev {
   margin-top: 18px;
   padding-top: 14px;

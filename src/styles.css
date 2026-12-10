@@ -1,4 +1,4 @@
-/* BLKJK: a green baize table under a warm lamp, walnut rail, brass fittings, ivory cards, white type. */
+/* buddies.casino: a green baize table under a warm lamp, walnut rail, brass fittings, ivory cards, white type. */
 
 :root {
   color-scheme: dark;
@@ -936,6 +936,14 @@ a.door:hover .art-holdem .card {
   padding: max(8px, env(safe-area-inset-top)) 16px 8px;
   border-bottom: 1px solid var(--hair);
   background: rgb(0 0 0 / 0.2);
+}
+
+/* On a narrow phone the table's top bar keeps just "buddies": it shares the bar with your chips,
+   the way out and the menu. */
+@media (max-width: 420px) {
+  .topbar .wordmark-tld {
+    display: none;
+  }
 }
 
 .conn-warn {

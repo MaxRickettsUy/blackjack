@@ -210,7 +210,7 @@ const server = http.createServer((req, res) => {
 /**
  * One address for everyone: with CANONICAL_HOST set (e.g. "buddies.casino"), opening the game on
  * any other address (the old Railway one, www) lands on a tiny hand-off page that forwards the
- * browser there, carrying its saved BLKJK data (player token, name, icon, last table, settings)
+ * browser there, carrying its saved game data (player token, name, icon, last table, settings)
  * after a "#", which browsers never send to a server; src/migrate.ts adopts it on arrival. A
  * server redirect couldn't: only the browser can read what it saved for the old address.
  *
@@ -241,9 +241,9 @@ function handOff(req: http.IncomingMessage, res: http.ServerResponse) {
 <html lang="en">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>BLKJK has moved</title>
+<title>Moving to ${CANONICAL_HOST}</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1210;color:#f5eddc;font:16px system-ui,sans-serif">
-<p>BLKJK has moved to <a style="color:#e6cc90" href="https://${CANONICAL_HOST}/">${CANONICAL_HOST}</a>…</p>
+<p>Taking you to <a style="color:#e6cc90" href="https://${CANONICAL_HOST}/">${CANONICAL_HOST}</a>…</p>
 <script>
   var data = {};
   try {
@@ -725,7 +725,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
 load();
 openPermanentTables();
 server.listen(PORT, HOST, () => {
-  console.log(`BLKJK is open${DEV ? ' (dev)' : ''}`);
+  console.log(`buddies.casino is open${DEV ? ' (dev)' : ''}`);
   if (CANONICAL_HOST) console.log(`  Other addresses hand off to https://${CANONICAL_HOST}`);
   if (NO_TIMERS) console.log('  Timers off: turns never run out (the bar restarts); no clock on insurance or betting');
   console.log(`  This computer: http://localhost:${PORT}`);

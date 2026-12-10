@@ -151,7 +151,10 @@ function App() {
       style={theme ? { '--back-img': `url(${themeBack(theme)})` } : undefined}
     >
       <header class="topbar">
-        <span class="wordmark small">BLKJK</span>
+        {/* The name, shortened to "buddies" on a narrow phone, where the top bar is full. */}
+        <span class="wordmark small">
+          buddies<span class="wordmark-tld">.casino</span>
+        </span>
         {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
         {bank}
         {/* Leave the table: a labelled button on desktop, an exit icon on a phone. */}

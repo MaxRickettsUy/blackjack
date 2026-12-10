@@ -35,7 +35,7 @@ function Slot({ card, cw, label }: { card: PublicCard; cw: number; label: string
 
 export function CardGallery() {
   const [cw, setCw] = useState(84);
-  document.title = 'Cards · BLKJK';
+  document.title = 'Cards · buddies.casino';
   return (
     <main class="cg-page">
       <header class="cg-head">

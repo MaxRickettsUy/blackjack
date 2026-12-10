@@ -1,6 +1,6 @@
-# BLKJK
+# buddies.casino
 
-Multiplayer card games in the browser: blackjack and Texas Hold'em. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across both games. How the casino was built, and what's next, is in `docs/casino-plan.md`.
+Formerly BLKJK. Multiplayer card games in the browser: blackjack and Texas Hold'em. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across both games. How the casino was built, and what's next, is in `docs/casino-plan.md`.
 
 ## Run it
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
 import { THEME_CODES, type ThemeCode, themeBack } from '../../shared/themes.ts';
@@ -7,6 +7,14 @@ import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
+
+/*
+ * The front of the casino, in three rooms:
+ *   /          the entrance: a door for each game, and joining by code
+ *   /blackjack, /poker
+ *              a game's own room: its house rules, its open tables, and opening a new one
+ *   /t/CODE    an invite: pick a name and sit down at that table
+ */
 
 /** Public tables with people at them, refreshed every ten seconds while the lobby is open. */
 function useOpenTables(enabled: boolean) {
@@ -28,16 +36,51 @@ function useOpenTables(enabled: boolean) {
   return tables;
 }
 
-/**
- * The casino's games, as the lobby offers them (docs/casino-plan.md, 1.6). A game that isn't
- * `open` shows as coming soon and can't be picked.
- */
-const GAMES: { game: GameKind; name: string; blurb: string; stakes: string; open: boolean }[] = [
-  { game: 'blackjack', name: 'Blackjack', blurb: 'Up to five friends against the dealer', stakes: 'Bets from $10', open: true },
-  { game: 'holdem', name: "Texas Hold'em", blurb: 'No-limit poker, six seats, friends against each other', stakes: 'Blinds from $1/$2', open: true },
+interface GameInfo {
+  game: GameKind;
+  /** Its room's address: /blackjack, /poker. */
+  path: string;
+  name: string;
+  /** One line, for its door at the entrance. */
+  tagline: string;
+  /** A little more, at the top of its room. */
+  blurb: string;
+  stakes: string;
+  /** The house rules worth knowing before you sit down. */
+  facts: string[];
+}
+
+/** The casino's games (docs/casino-plan.md, 1.6). */
+export const GAMES: GameInfo[] = [
+  {
+    game: 'blackjack',
+    path: '/blackjack',
+    name: 'Blackjack',
+    tagline: 'Up to five friends against the dealer',
+    blurb: 'Everyone plays their own hand against the dealer, so your friends are on your side. Beat the dealer without going over 21.',
+    stakes: 'Bets from $10',
+    facts: ['Blackjack pays 3 to 2', 'Dealer stands on all 17s', 'Bets $10 to $5,000', 'Six decks, five seats'],
+  },
+  {
+    game: 'holdem',
+    path: '/poker',
+    name: "Texas Hold'em",
+    tagline: 'No-limit poker, friends against each other',
+    blurb: 'Two cards each, five on the board, and everyone at the table playing for the pot. Bring chips from your bankroll and take home whatever you win.',
+    stakes: 'Blinds from $1/$2',
+    facts: ['No-limit', 'Blinds $1/$2 or $5/$10', 'Buy in 40 to 100 big blinds', 'Six seats'],
+  },
 ];
 
-const GAME_KEY = 'holecard.game';
+/** Games on the way, shown at the entrance as doors that don't open yet. */
+const SOON = [{ name: 'Roulette', tagline: 'One wheel, the whole table betting at once' }];
+
+/** Which room an address is: the entrance (`null`), or a game's. Anything unknown is the entrance. */
+export const gameAt = (path: string): GameKind | null => GAMES.find((g) => g.path === path.replace(/\/$/, ''))?.game ?? null;
+
+/** A game's room, to return to when you leave one of its tables. */
+export const gamePath = (game: GameKind) => GAMES.find((g) => g.game === game)!.path;
+
 const STAKES_KEY = 'holecard.stakes';
 
 /** The Hold'em stakes you last picked, remembered on this device; the lowest if unreadable. */
@@ -115,163 +158,291 @@ function StakesPicker({ stakes, onPick }: { stakes: string; onPick: (id: string)
   );
 }
 
-/** The game you last picked, remembered on this device: a convenience, so blackjack if unreadable. */
-function savedGame(): GameKind {
-  try {
-    const g = localStorage.getItem(GAME_KEY);
-    return GAMES.find((x) => x.game === g && x.open)?.game ?? 'blackjack';
-  } catch {
-    return 'blackjack';
-  }
-}
-
 /** Tables listed before the lobby knew games are blackjack. */
 const gameOf = (t: TableListing) => t.game ?? 'blackjack';
 
-/** Pick a game: each card shows who's playing it right now. */
-function GamePicker({ game, tables, onPick }: { game: GameKind; tables: TableListing[] | null; onPick: (g: GameKind) => void }) {
+/** "3 playing at 2 tables", for a game's door and its room. */
+function whoIsPlaying(tables: TableListing[] | null, game: GameKind): string | null {
+  if (!tables) return null;
+  const listed = tables.filter((t) => gameOf(t) === game);
+  const people = listed.reduce((n, t) => n + t.people.length, 0);
+  if (people === 0) return 'Nobody playing yet';
+  return `${people} playing at ${listed.length} ${listed.length === 1 ? 'table' : 'tables'}`;
+}
+
+/** A small scene of each game's table: the felt and a few cards, drawn for its door and its room. */
+const ART: Record<GameKind, Card[]> = {
+  blackjack: [
+    { id: 'art-a', rank: 'A', suit: 'S' },
+    { id: 'art-k', rank: 'K', suit: 'H' },
+  ],
+  holdem: [
+    { id: 'art-fk', rank: 'K', suit: 'S' },
+    { id: 'art-f7', rank: '7', suit: 'D' },
+    { id: 'art-f2', rank: '2', suit: 'C' },
+  ],
+};
+
+function GameArt({ game }: { game: GameKind | 'roulette' }) {
+  if (game === 'roulette') {
+    return (
+      <div class="art art-roulette" aria-hidden="true">
+        <div class="art-felt">
+          <div class="art-wheel" />
+        </div>
+      </div>
+    );
+  }
   return (
-    <div class="game-picker" role="radiogroup" aria-label="Game">
-      {GAMES.map((g) => {
-        const listed = (tables ?? []).filter((t) => gameOf(t) === g.game);
-        const people = listed.reduce((n, t) => n + t.people.length, 0);
-        const on = g.game === game;
-        return (
-          <button
-            key={g.game}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            class={`game-card${on ? ' on' : ''}${g.open ? '' : ' soon'}`}
-            disabled={!g.open}
-            onClick={() => onPick(g.game)}
-          >
-            <span class="game-name">
-              {g.name}
-              {!g.open && <span class="game-soon">Coming soon</span>}
-            </span>
-            <span class="game-blurb">{g.blurb}</span>
-            <span class="game-meta">
-              {g.stakes}
-              {g.open &&
-                tables &&
-                (people > 0
-                  ? ` · ${people} playing at ${listed.length} ${listed.length === 1 ? 'table' : 'tables'}`
-                  : ' · nobody playing yet')}
-            </span>
-          </button>
-        );
-      })}
+    <div class={`art art-${game}`} aria-hidden="true">
+      <div class="art-felt">
+        <div class="art-cards">
+          {ART[game].map((c, i) => (
+            <PlayingCard key={c.id} card={c} style={{ '--i': i }} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
+/** An in-app link: a plain link for new tabs and copied addresses, a page change otherwise. */
+function navClick(path: string, go: (path: string) => void) {
+  return (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    go(path);
+  };
+}
+
 function OpenTables({
   tables,
-  title,
   canJoin,
   busy,
   onJoin,
+  onNeedName,
 }: {
   tables: TableListing[] | null;
-  title: string;
   canJoin: boolean;
   busy: boolean;
   onJoin: (code: string) => void;
+  /** Join pressed before a name was given: point them at the name field. */
+  onNeedName: () => void;
 }) {
-  if (!tables) return null;
+  if (!tables) return <p class="open-empty">Looking for tables…</p>;
+  if (tables.length === 0) return <p class="open-empty">Nobody's at a table right now. Open one and send the link.</p>;
   return (
-    <section class="open-tables" aria-label={title}>
-      <h2 class="open-title">{title}</h2>
-      {tables.length === 0 ? (
-        <p class="open-empty">Nobody's playing right now. Open a table and others can join you.</p>
-      ) : (
-        <ul class="open-list">
-          {tables.map((t) => (
-            <li key={t.code} class="open-row">
-              <div class="open-main">
-                <span class="open-people">
-                  {t.people.length === 0 && <span class="open-empty-seat">Nobody here yet</span>}
-                  {t.people.map((p, i) => (
-                    <span key={i} class="open-person">
-                      <NameIcon emoji={p.emoji} />
-                      {p.name}
-                    </span>
-                  ))}
+    <ul class="open-list">
+      {tables.map((t) => (
+        <li key={t.code} class="open-row">
+          <div class="open-main">
+            <span class="open-people">
+              {t.people.length === 0 && <span class="open-empty-seat">Nobody here yet</span>}
+              {t.people.map((p, i) => (
+                <span key={i} class="open-person">
+                  <NameIcon emoji={p.emoji} />
+                  {p.name}
                 </span>
-                <span class="open-meta">
-                  <span class="open-code">{t.code}</span>
-                  {t.private && (
-                    <span class="open-private">{t.theme && isThemeCode(t.theme) ? THEMES[t.theme].name : 'private'}</span>
-                  )}
-                  {t.themed && <span class="open-private">Themed table</span>}
-                  {t.stakes && <span class="open-private">{t.stakes}</span>}
-                  {t.npcs > 0 && ` · ${t.npcs} 🤖`}
-                  {` · ${t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`}`}
-                  {t.playing && ' · in a hand'}
-                </span>
-              </div>
-              <button
-                type="button"
-                class="btn ghost small"
-                disabled={!canJoin || busy || t.open === 0}
-                onClick={() => onJoin(t.code)}
-                title={canJoin ? undefined : 'Enter your name first'}
-              >
-                Join
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!canJoin && tables.length > 0 && <p class="open-empty">Enter your name above to join one.</p>}
-    </section>
+              ))}
+            </span>
+            <span class="open-meta">
+              <span class="open-code">{t.code}</span>
+              {t.private && <span class="open-private">{t.theme && isThemeCode(t.theme) ? THEMES[t.theme].name : 'private'}</span>}
+              {t.themed && <span class="open-private">Themed table</span>}
+              {t.stakes && <span class="open-private">{t.stakes}</span>}
+              {t.npcs > 0 && ` · ${t.npcs} 🤖`}
+              {` · ${t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`}`}
+              {t.playing && ' · in a hand'}
+            </span>
+          </div>
+          <button type="button" class="btn ghost small" disabled={busy || t.open === 0} onClick={() => (canJoin ? onJoin(t.code) : onNeedName())}>
+            {t.open === 0 ? 'Full' : 'Join'}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-const HERO: Card[] = [
-  { id: 'hero-a', rank: 'A', suit: 'S' },
-  { id: 'hero-k', rank: 'K', suit: 'H' },
-];
-
-export function Lobby({
-  code,
-  initialName,
-  busy,
-  error,
-  onJoin,
+function NameField({
+  name,
+  onName,
   emoji,
   onEmoji,
+  inputRef,
+  nudge,
+  autoFocus,
 }: {
-  code: string | null;
-  initialName: string;
-  busy: boolean;
-  error: string | null;
-  onJoin: (name: string, code?: string, game?: GameKind, stakes?: string, look?: string | null) => void;
+  name: string;
+  onName: (n: string) => void;
   emoji: string | null;
   onEmoji: (e: string | null) => void;
+  inputRef?: preact.RefObject<HTMLInputElement | null>;
+  nudge?: boolean;
+  autoFocus?: boolean;
 }) {
-  const [name, setName] = useState(initialName);
-  const [joinCode, setJoinCode] = useState('');
-  const [game, setGame] = useState<GameKind>(savedGame);
+  return (
+    <div class={`field${nudge ? ' nudge' : ''}`}>
+      <label for="lobby-name">Your name</label>
+      <div class="name-row">
+        <IconPicker value={emoji} onChange={onEmoji} />
+        <input
+          id="lobby-name"
+          ref={inputRef}
+          value={name}
+          onInput={(e) => onName(e.currentTarget.value)}
+          maxLength={18}
+          autoComplete="nickname"
+          placeholder="How the table sees you"
+          autoFocus={autoFocus}
+          required
+        />
+      </div>
+      {nudge && <span class="field-hint">Pick a name first, then choose your table.</span>}
+    </div>
+  );
+}
+
+function LobbyLinks() {
+  return (
+    <footer class="lobby-foot">
+      <div class="lobby-links">
+        <a class="lobby-leaders" href="/leaderboard">
+          See the leaderboard →
+        </a>
+        <a class="lobby-leaders" href="/profile">
+          Your profile &amp; card backs →
+        </a>
+      </div>
+      <p class="lobby-version">Version {__APP_VERSION__}</p>
+    </footer>
+  );
+}
+
+function LobbyError({ error }: { error: string | null }) {
+  if (!error) return null;
+  return (
+    <p class="lobby-error" role="alert">
+      {error}
+    </p>
+  );
+}
+
+/** The way in: a door for each game, and a code for a table you've been told about. */
+function Entrance({
+  tables,
+  busy,
+  error,
+  go,
+  onCode,
+}: {
+  tables: TableListing[] | null;
+  busy: boolean;
+  error: string | null;
+  go: (path: string) => void;
+  onCode: (code: string) => void;
+}) {
+  const [code, setCode] = useState('');
+  return (
+    <main class="floor">
+      <header class="floor-head">
+        <h1 class="wordmark">buddies.casino</h1>
+        <p class="lede">Card games with your friends. Pick a game, take a seat and send the link.</p>
+      </header>
+
+      <nav class="doors" aria-label="Games">
+        {GAMES.map((g) => (
+          <a key={g.game} class="door" href={g.path} onClick={navClick(g.path, go)}>
+            <GameArt game={g.game} />
+            <span class="door-text">
+              <span class="door-name">{g.name}</span>
+              <span class="door-tagline">{g.tagline}</span>
+              <span class="door-meta">
+                {g.stakes}
+                {tables && ` · ${whoIsPlaying(tables, g.game)}`}
+              </span>
+            </span>
+          </a>
+        ))}
+        {SOON.map((g) => (
+          <div key={g.name} class="door soon" aria-disabled="true">
+            <GameArt game="roulette" />
+            <span class="door-text">
+              <span class="door-name">
+                {g.name}
+                <span class="game-soon">Coming soon</span>
+              </span>
+              <span class="door-tagline">{g.tagline}</span>
+            </span>
+          </div>
+        ))}
+      </nav>
+
+      <form
+        class="lobby-join floor-code"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (code.length === 4) onCode(code);
+        }}
+      >
+        <label class="field inline">
+          <span>Have a table code?</span>
+          <input
+            value={code}
+            onInput={(e) => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+            maxLength={4}
+            placeholder="ABCD"
+            class="code-input"
+            aria-label="Table code"
+          />
+        </label>
+        <button class="btn ghost" disabled={code.length !== 4 || busy}>
+          {busy ? 'Finding it…' : 'Join table'}
+        </button>
+      </form>
+      <LobbyError error={error} />
+
+      <LobbyLinks />
+    </main>
+  );
+}
+
+/** A game's room: what it is, who's playing it, and opening your own table. */
+function GameRoom({
+  info,
+  tables,
+  name,
+  onName,
+  emoji,
+  onEmoji,
+  busy,
+  error,
+  go,
+  onJoin,
+}: {
+  info: GameInfo;
+  tables: TableListing[] | null;
+  name: string;
+  onName: (n: string) => void;
+  emoji: string | null;
+  onEmoji: (e: string | null) => void;
+  busy: boolean;
+  error: string | null;
+  go: (path: string) => void;
+  onJoin: (name: string, code?: string, game?: GameKind, stakes?: string, look?: string | null) => void;
+}) {
   const [stakes, setStakes] = useState(savedStakes);
   const looks = useCollectedLooks();
   // The look of a table you open; a back you no longer have falls back to the classic table.
   const [chosenLook, setLook] = useState<string | null>(null);
   const look = chosenLook && looks.includes(chosenLook as ThemeCode) ? chosenLook : null;
+  const [nudge, setNudge] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
   const trimmed = name.trim();
-  // The list is for people arriving at the front door; an invite link goes straight to its table.
-  const tables = useOpenTables(!code);
-  const chosen = GAMES.find((g) => g.game === game)!;
+  const holdem = info.game === 'holdem';
+  const listed = tables && tables.filter((t) => gameOf(t) === info.game);
+  const playing = whoIsPlaying(tables, info.game);
 
-  const pick = (g: GameKind) => {
-    setGame(g);
-    try {
-      localStorage.setItem(GAME_KEY, g);
-    } catch {
-      /* per-viewer convenience only */
-    }
-  };
   const pickStakes = (id: string) => {
     setStakes(id);
     try {
@@ -282,13 +453,102 @@ export function Lobby({
   };
   const stakesName = stakesLabel(STAKES.find((s) => s.id === stakes) ?? STAKES[0]);
 
-  const submit = (e: Event, withCode?: string) => {
+  const needName = () => {
+    setNudge(true);
+    nameInput.current?.focus();
+    nameInput.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  useEffect(() => {
+    if (trimmed) setNudge(false);
+  }, [trimmed]);
+
+  const open = (e: Event) => {
     e.preventDefault();
-    if (!trimmed) return;
-    // A code joins that table, whatever it plays; otherwise a new table of the chosen game.
-    onJoin(trimmed, withCode, withCode ? undefined : game, withCode || game !== 'holdem' ? undefined : stakes, withCode ? null : look);
+    if (!trimmed) return needName();
+    onJoin(trimmed, undefined, info.game, holdem ? stakes : undefined, look);
   };
 
+  return (
+    <main class={`room-page room-${info.game}`}>
+      <nav class="crumb">
+        <a href="/" onClick={navClick('/', go)}>
+          ← buddies.casino
+        </a>
+      </nav>
+
+      <header class="room-head">
+        <GameArt game={info.game} />
+        <div class="room-intro">
+          <h1 class="wordmark">{info.name}</h1>
+          <p class="lede">{info.blurb}</p>
+          <ul class="room-facts">
+            {info.facts.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      </header>
+
+      <div class="room-you">
+        <NameField name={name} onName={onName} emoji={emoji} onEmoji={onEmoji} inputRef={nameInput} nudge={nudge} />
+      </div>
+
+      <div class="room-body">
+        <section class="room-tables" aria-labelledby="room-tables-title">
+          <div class="room-section-head">
+            <h2 id="room-tables-title" class="open-title">
+              Pick a table
+            </h2>
+            {playing && <span class="room-count">{playing}</span>}
+          </div>
+          <OpenTables tables={listed} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} onNeedName={needName} />
+        </section>
+
+        <form class="room-open" onSubmit={open}>
+          <h2 class="open-title">Open your own</h2>
+          <p class="room-open-copy">A fresh table with its own code. Send the link and your friends sit down with you.</p>
+          {holdem && <StakesPicker stakes={stakes} onPick={pickStakes} />}
+          <LookPicker looks={looks} look={look} onPick={setLook} />
+          <button class="btn primary large" disabled={busy}>
+            {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : 'Open a blackjack table'}
+          </button>
+          <LobbyError error={error} />
+        </form>
+      </div>
+
+      <LobbyLinks />
+    </main>
+  );
+}
+
+const HERO: Card[] = [
+  { id: 'hero-a', rank: 'A', suit: 'S' },
+  { id: 'hero-k', rank: 'K', suit: 'H' },
+];
+
+/** An invite link: just a name between you and the table. */
+function Invite({
+  code,
+  name,
+  onName,
+  emoji,
+  onEmoji,
+  busy,
+  error,
+  go,
+  onJoin,
+}: {
+  code: string;
+  name: string;
+  onName: (n: string) => void;
+  emoji: string | null;
+  onEmoji: (e: string | null) => void;
+  busy: boolean;
+  error: string | null;
+  go: (path: string) => void;
+  onJoin: (name: string, code: string) => void;
+}) {
+  const trimmed = name.trim();
   return (
     <main class="lobby">
       <div class="lobby-hero" aria-hidden="true">
@@ -301,90 +561,92 @@ export function Lobby({
 
       <div class="lobby-copy">
         <h1 class="wordmark">buddies.casino</h1>
-        <p class="lede">
-          {code
-            ? `You've been invited to table ${code}. Pick a name and take a seat.`
-            : 'Card games with your friends. Pick a game, open a table and send the link.'}
-        </p>
+        <p class="lede">You've been invited to table {code}. Pick a name and take a seat.</p>
 
-        {!code && <GamePicker game={game} tables={tables} onPick={pick} />}
-        {!code && game === 'holdem' && <StakesPicker stakes={stakes} onPick={pickStakes} />}
-        {!code && <LookPicker looks={looks} look={look} onPick={setLook} />}
-
-        <form class="lobby-form" onSubmit={(e) => submit(e, code ?? undefined)}>
-          <div class="field">
-            <label for="lobby-name">Your name</label>
-            <div class="name-row">
-              <IconPicker value={emoji} onChange={onEmoji} />
-              <input
-                id="lobby-name"
-                value={name}
-                onInput={(e) => setName(e.currentTarget.value)}
-                maxLength={18}
-                autoComplete="nickname"
-                placeholder="How the table sees you"
-                autoFocus
-                required
-              />
-            </div>
-          </div>
+        <form
+          class="lobby-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (trimmed) onJoin(trimmed, code);
+          }}
+        >
+          <NameField name={name} onName={onName} emoji={emoji} onEmoji={onEmoji} autoFocus />
           <button class="btn primary large" disabled={!trimmed || busy}>
-            {busy
-              ? 'Finding your seat…'
-              : code
-                ? `Sit down at ${code}`
-                : game === 'holdem'
-                  ? `Open a ${stakesName} Hold'em table`
-                  : `Open a ${chosen.name.toLowerCase()} table`}
+            {busy ? 'Finding your seat…' : `Sit down at ${code}`}
           </button>
         </form>
+        <LobbyError error={error} />
 
-        {!code && (
-          <form class="lobby-join" onSubmit={(e) => submit(e, joinCode.trim().toUpperCase())}>
-            <label class="field inline">
-              <span>Have a code?</span>
-              <input
-                value={joinCode}
-                onInput={(e) => setJoinCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-                maxLength={4}
-                placeholder="ABCD"
-                class="code-input"
-                aria-label="Table code"
-              />
-            </label>
-            <button class="btn ghost" disabled={!trimmed || joinCode.length !== 4 || busy}>
-              Join table
-            </button>
-          </form>
-        )}
-
-        {error && (
-          <p class="lobby-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        {!code && (
-          <OpenTables
-            tables={tables && tables.filter((t) => gameOf(t) === game)}
-            title={`Open ${chosen.name.toLowerCase()} tables`}
-            canJoin={!!trimmed}
-            busy={busy}
-            onJoin={(c) => onJoin(trimmed, c)}
-          />
-        )}
-
-        <div class="lobby-links">
-          <a class="lobby-leaders" href="/leaderboard">
-            See the leaderboard →
-          </a>
-          <a class="lobby-leaders" href="/profile">
-            Your profile &amp; card backs →
-          </a>
-        </div>
-
-        <footer class="lobby-version">Version {__APP_VERSION__}</footer>
+        <a class="lobby-leaders" href="/" onClick={navClick('/', go)}>
+          ← See every game
+        </a>
+        <LobbyLinks />
       </div>
     </main>
+  );
+}
+
+export function Lobby({
+  path,
+  code,
+  initialName,
+  busy,
+  error,
+  go,
+  onJoin,
+  emoji,
+  onEmoji,
+}: {
+  /** The address being shown: the entrance, a game's room, or an invite. */
+  path: string;
+  code: string | null;
+  initialName: string;
+  busy: boolean;
+  error: string | null;
+  go: (path: string) => void;
+  onJoin: (name: string, code?: string, game?: GameKind, stakes?: string, look?: string | null) => void;
+  emoji: string | null;
+  onEmoji: (e: string | null) => void;
+}) {
+  // Your name follows you from room to room before you've sat down anywhere.
+  const [name, setName] = useState(initialName);
+  const game = code ? null : gameAt(path);
+  const info = game && GAMES.find((g) => g.game === game)!;
+  // The list is for people arriving at the front door; an invite link goes straight to its table.
+  const tables = useOpenTables(!code);
+
+  useEffect(() => {
+    document.title = info ? `${info.name} · buddies.casino` : 'buddies.casino';
+  }, [info]);
+
+  if (code) {
+    return <Invite code={code} name={name} onName={setName} emoji={emoji} onEmoji={onEmoji} busy={busy} error={error} go={go} onJoin={onJoin} />;
+  }
+  if (info) {
+    return (
+      <GameRoom
+        key={info.game}
+        info={info}
+        tables={tables}
+        name={name}
+        onName={setName}
+        emoji={emoji}
+        onEmoji={onEmoji}
+        busy={busy}
+        error={error}
+        go={go}
+        onJoin={onJoin}
+      />
+    );
+  }
+  return (
+    <Entrance
+      tables={tables}
+      busy={busy}
+      error={error}
+      go={go}
+      // A code with a name joins straight away; without one, the invite page asks for it.
+      onCode={(c) => (name.trim() ? onJoin(name.trim(), c) : go(`/t/${c}`))}
+    />
   );
 }

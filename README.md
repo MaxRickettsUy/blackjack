@@ -35,7 +35,7 @@ Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` de
 
 ## Open tables
 
-The landing page starts with the games: Blackjack and Texas Hold'em. Pick one, and the page lists that game's public tables with people at them: who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+The entrance (`/`) has a door for each game: Blackjack, Texas Hold'em, and Roulette, which is coming soon. Each door shows how many people are playing it now, and below them you can join any table by its code. Each game has its own room, `/blackjack` or `/poker`, with its house rules, its public tables, and a panel to open your own (with stakes at poker, and a table look). The tables list shows who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. Enter your name and tap Join. Leaving a table takes you back to that game's room. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
 
 ## Texas Hold'em
 

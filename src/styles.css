@@ -244,91 +244,6 @@ input {
   max-width: 42ch;
 }
 
-/* The casino floor: a card for each game (docs/casino-plan.md, 1.6). */
-.game-picker {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 0 0 18px;
-}
-
-.game-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 12px 14px 13px;
-  border-radius: 12px;
-  border: 1px solid var(--hair);
-  background: rgb(255 255 255 / 0.03);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, transform 0.12s var(--ease-out);
-}
-
-.game-card:hover:not(:disabled) {
-  border-color: rgb(201 164 92 / 0.55);
-}
-
-.game-card:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-.game-card.on {
-  border-color: var(--brass-hi);
-  background: rgb(201 164 92 / 0.1);
-  box-shadow: 0 0 0 3px rgb(230 204 144 / 0.12);
-}
-
-.game-card.soon {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.game-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 600;
-  font-size: 20px;
-  font-variation-settings: 'opsz' 24;
-}
-
-.game-soon {
-  font-family: var(--sans);
-  font-style: normal;
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgb(201 164 92 / 0.18);
-  color: var(--brass-hi);
-}
-
-.game-blurb {
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: var(--muted);
-}
-
-.game-meta {
-  font-size: 12.5px;
-  color: var(--brass-hi);
-}
-
-@media (max-width: 420px) {
-  .game-picker {
-    grid-template-columns: 1fr;
-  }
-}
-
 .stakes-picker {
   display: flex;
   flex-wrap: wrap;
@@ -484,6 +399,432 @@ input {
   }
   .hero-cards {
     transform: scale(0.7);
+  }
+}
+
+/* ─── The casino floor: the entrance, its doors, and each game's room ───── */
+
+.floor,
+.room-page {
+  min-height: 100dvh;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 72px) clamp(16px, 5vw, 56px) 36px;
+}
+
+.floor-head {
+  text-align: center;
+  margin-bottom: clamp(24px, 5vw, 48px);
+}
+
+.floor .wordmark {
+  font-size: clamp(48px, 9vw, 96px);
+}
+
+.floor .lede {
+  margin: 14px auto 0;
+}
+
+/* A door for each game: its table in miniature over its name. */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 20px);
+}
+
+.door {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(0 0 0 / 0.12));
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.25s var(--ease-out), box-shadow 0.25s;
+}
+
+a.door:hover {
+  border-color: rgb(201 164 92 / 0.6);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(230 204 144 / 0.08);
+}
+
+a.door:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.door.soon {
+  opacity: 0.62;
+}
+
+.door .art {
+  border-bottom: 1px solid var(--hair);
+}
+
+.door-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px 16px;
+}
+
+.door-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.15;
+  font-variation-settings: 'opsz' 28;
+}
+
+.door-tagline {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.door-meta {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--brass-hi);
+}
+
+.game-soon {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(201 164 92 / 0.18);
+  color: var(--brass-hi);
+}
+
+.floor-code {
+  max-width: 460px;
+  margin: clamp(28px, 5vw, 44px) auto 0;
+}
+
+.floor .lobby-error {
+  max-width: 460px;
+  margin-inline: auto;
+}
+
+.lobby-foot {
+  margin-top: 36px;
+}
+
+.floor .lobby-foot {
+  text-align: center;
+}
+
+.floor .lobby-links {
+  justify-content: center;
+}
+
+/* Each game's table in miniature: felt in its shape, a walnut rail, a few cards. */
+.art {
+  display: grid;
+  place-items: center;
+  padding: 22px 18px;
+  aspect-ratio: 16 / 9;
+  background: radial-gradient(ellipse 80% 70% at 50% 0%, rgb(201 164 92 / 0.1), transparent 70%);
+}
+
+.art-felt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at 50% 35%, var(--felt-hi), var(--felt) 58%, var(--felt-lo));
+  box-shadow:
+    0 0 0 7px var(--rail),
+    0 0 0 8px var(--brass-lo),
+    0 16px 30px -12px rgb(0 0 0 / 0.8);
+}
+
+/* Blackjack: the half-moon, dealer along the straight edge. */
+.art-blackjack .art-felt {
+  border-radius: 6px 6px 50% 50% / 6px 6px 100% 100%;
+}
+
+/* Hold'em: the oval. */
+.art-holdem .art-felt {
+  border-radius: 999px;
+  width: 92%;
+  height: 82%;
+}
+
+/* Roulette: a wheel on its felt. */
+.art-roulette .art-felt {
+  border-radius: 14px;
+}
+
+.art-wheel {
+  height: 84%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--brass-hi) 0 7%, var(--rail-hi) 7.5% 30%, transparent 30.5%),
+    repeating-conic-gradient(#a8262b 0 10deg, #1e1b19 10deg 20deg);
+  box-shadow: 0 0 0 5px var(--rail), 0 0 0 6px var(--brass-lo), 0 8px 18px -6px rgb(0 0 0 / 0.7);
+}
+
+.art-cards {
+  --cw: 40px;
+  position: relative;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.405);
+}
+
+.art-cards .card {
+  left: 0;
+  top: 0;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.art-blackjack .art-cards {
+  transform: translateY(-8%);
+}
+
+.art-blackjack .art-cards .card {
+  transform-origin: 50% 120%;
+  transform: rotate(calc(-8deg + var(--i) * 16deg)) translateX(calc(-9px + var(--i) * 18px));
+}
+
+/* The flop, three across the middle of the oval. */
+.art-holdem .art-cards .card {
+  transform: translateX(calc((var(--i) - 1) * (var(--cw) + 5px)));
+}
+
+a.door:hover .art-blackjack .card {
+  transform: rotate(calc(-14deg + var(--i) * 28deg)) translateX(calc(-14px + var(--i) * 28px));
+}
+
+a.door:hover .art-holdem .card {
+  transform: translateX(calc((var(--i) - 1) * (var(--cw) + 8px))) translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door,
+  .art-cards .card {
+    transition: none;
+  }
+  a.door:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Doors stack: the scene on the left, the words on the right. */
+  .doors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .door {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .door .art {
+    flex: 0 0 132px;
+    aspect-ratio: auto;
+    padding: 16px 14px;
+    border-bottom: 0;
+    border-right: 1px solid var(--hair);
+  }
+  .door .art-felt {
+    height: auto;
+    aspect-ratio: 3 / 2;
+    box-shadow: 0 0 0 5px var(--rail), 0 0 0 6px var(--brass-lo), 0 10px 20px -10px rgb(0 0 0 / 0.8);
+  }
+  .door .art-holdem .art-felt {
+    width: 100%;
+    aspect-ratio: 1.7;
+  }
+  .door .art-cards {
+    --cw: 28px;
+  }
+  .door .art-holdem .art-cards .card {
+    transform: translateX(calc((var(--i) - 1) * (var(--cw) + 3px)));
+  }
+  .door-text {
+    justify-content: center;
+    padding: 12px 14px;
+  }
+  .door-name {
+    font-size: 21px;
+  }
+}
+
+/* A game's room. */
+.crumb a {
+  font-size: 13.5px;
+  color: var(--brass-hi);
+  text-decoration: none;
+}
+
+.crumb a:hover {
+  text-decoration: underline;
+}
+
+.room-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  margin: 18px 0 clamp(24px, 4vw, 36px);
+}
+
+.room-head .art {
+  width: min(340px, 100%);
+  padding: 18px;
+  background: none;
+}
+
+.room-head .art-cards {
+  --cw: 56px;
+}
+
+.room-page .wordmark {
+  font-size: clamp(40px, 6vw, 68px);
+}
+
+.room-page .lede {
+  margin: 10px auto 14px;
+  max-width: 52ch;
+  font-size: 16.5px;
+}
+
+.room-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.room-facts li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  font-size: 12.5px;
+  color: var(--brass-hi);
+}
+
+.room-you {
+  max-width: 420px;
+  margin-bottom: 22px;
+}
+
+.field.nudge input {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 3px rgb(230 204 144 / 0.15);
+}
+
+.field-hint {
+  font-size: 13px;
+  color: var(--brass-hi);
+}
+
+.room-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  align-items: start;
+  gap: clamp(20px, 4vw, 40px);
+}
+
+.room-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.room-section-head .open-title {
+  margin: 0;
+}
+
+.room-count {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.room-tables .open-row {
+  padding: 10px 12px;
+}
+
+.room-tables > .open-empty {
+  padding: 18px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--hair);
+  font-size: 14px;
+}
+
+.room-open {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--hair);
+  background: rgb(0 0 0 / 0.18);
+}
+
+.room-open-copy {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.room-open .stakes-picker,
+.room-open .look-picker {
+  margin: 0 0 16px;
+}
+
+/* In the narrow panel each picker's label sits above its choices. */
+.room-open .stakes-label {
+  flex-basis: 100%;
+}
+
+.room-open .stack-choice {
+  white-space: nowrap;
+}
+
+.room-open .look-tiles {
+  gap: 4px;
+}
+
+.room-open .look-tile {
+  padding: 2px;
+}
+
+/* The code box gives way so Join stays on screen at phone widths. */
+.lobby-join .field.inline,
+.lobby-join input {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .room-head .art {
+    width: min(260px, 100%);
+    padding: 12px;
+  }
+  .room-head .art-cards {
+    --cw: 44px;
+  }
+  .room-body {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2180,12 +2521,6 @@ input {
 }
 
 /* ─── Open tables in the lobby, and the switch that lists a table ─────── */
-
-.open-tables {
-  margin-top: 22px;
-  padding-top: 16px;
-  border-top: 1px solid var(--hair);
-}
 
 .open-title {
   margin: 0 0 8px;

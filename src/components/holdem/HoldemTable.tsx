@@ -8,6 +8,7 @@ import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { Reaction } from '../../net.ts';
+import { useShowTotals, useTotalsToggle } from '../../settings.ts';
 import { COMPACT_BELOW, FeltTexture, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
 
 /**
@@ -174,10 +175,30 @@ function BurnPile({ view }: { view: HoldemView }) {
  * Two hole cards, slightly fanned; face down for everyone but you until showdown. `delays` are
  * when each leaves the deck, so the deal goes round the table a card at a time.
  */
-function HoleCards({ cards, cw, dx, lit, delays }: { cards: PublicCard[]; cw: number; dx: number; lit: Set<string> | null; delays?: [number, number] }) {
+function HoleCards({
+  cards,
+  cw,
+  dx,
+  lit,
+  delays,
+  toggle = false,
+}: {
+  cards: PublicCard[];
+  cw: number;
+  dx: number;
+  lit: Set<string> | null;
+  delays?: [number, number];
+  /** Your own cards: clicking them shows or hides your hand's name. */
+  toggle?: boolean;
+}) {
+  const switchProps = useTotalsToggle('hand name');
   if (!cards.length) return null;
   return (
-    <div class="pk-hole-cards" style={{ '--cw': `${cw}px`, width: `${cw + dx}px`, height: `${cw * 1.405}px` }}>
+    <div
+      {...(toggle ? switchProps : {})}
+      class={`pk-hole-cards${toggle ? ' totals-toggle' : ''}`}
+      style={{ '--cw': `${cw}px`, width: `${cw + dx}px`, height: `${cw * 1.405}px` }}
+    >
       {cards.map((c, i) => (
         <div key={c.id} class={`pk-hole-card${lit && !('hidden' in c) ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ left: `${i * dx}px`, transform: `rotate(${i ? 4 : -4}deg)` }}>
           <PlayingCard card={c} style={{ left: 0, top: 0 }} delay={delays?.[i] ?? 0} />
@@ -443,11 +464,12 @@ function OvalSeat({
   const pl = PLACES[place];
   const state = stateLine(p, view, mine);
   const cw = mine ? 80 : 66;
+  const [showName] = useShowTotals();
   return (
     <div class={`ov-seat${mine ? ' mine' : ''}${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`}>
       <div class="ov-cards" style={at(pl.cards)}>
-        <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} delays={delays} />
-        {mine && p.best && view.street !== 'showdown' && <span class="total-pill pk-best">{p.best.name}</span>}
+        <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} delays={delays} toggle={mine} />
+        {mine && p.best && view.street !== 'showdown' && showName && <span class="total-pill pk-best">{p.best.name}</span>}
       </div>
       {/* Their reactions and quick chat rise over their cards, inside the rail at every seat. */}
       <div class="ov-react" style={at(pl.cards)}>
@@ -598,6 +620,7 @@ function MySeat({
 }) {
   const turn = view.turn?.playerId === p.id;
   const lit = winningCards(view);
+  const [showName] = useShowTotals();
   // Out of this hand (folded, sitting out, or just sat down): the empty spot where your cards would
   // be says why, so the line below doesn't say it again.
   const out = !p.cards.length && view.street !== 'waiting';
@@ -619,11 +642,12 @@ function MySeat({
       </div>
       <div class="pk-me-cards">
         {p.cards.length ? (
-          <HoleCards cards={p.cards} cw={76} dx={50} lit={lit} delays={delays} />
+          <HoleCards cards={p.cards} cw={76} dx={50} lit={lit} delays={delays} toggle />
         ) : (
           <span class="c-hands-empty">{!out ? 'Your cards land here' : p.folded ? 'Folded' : p.sittingOut ? 'Sitting out' : 'Dealt in next hand'}</span>
         )}
-        {p.best && <span class="total-pill pk-best">{p.best.name}</span>}
+        {/* At the showdown your hand's name always shows; before it, as Settings or a click on your cards says. */}
+        {p.best && (showName || view.street === 'showdown') && <span class="total-pill pk-best">{p.best.name}</span>}
       </div>
       <div class="c-me-row">
         {/* Your bet, pushed out in front of you: no circle to put it in, as on a poker table. */}

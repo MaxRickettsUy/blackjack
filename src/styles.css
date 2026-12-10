@@ -1559,6 +1559,18 @@ a.door:hover .art-holdem .card {
   transition: transform 0.3s var(--ease-out);
 }
 
+/* Your own cards switch the totals (blackjack) or your hand's name (poker) on and off. */
+.totals-toggle {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 8px;
+}
+
+.totals-toggle:focus-visible {
+  outline: 2px solid var(--brass-hi);
+  outline-offset: 4px;
+}
+
 .hand.active .hand-cards {
   transform: translateY(-6px);
 }

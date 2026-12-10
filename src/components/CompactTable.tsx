@@ -154,7 +154,7 @@ function MySeat({
           <span class="c-hands-empty">{table.phase === 'betting' ? 'Your cards land here' : 'Sitting this round out'}</span>
         ) : (
           p.hands.map((h, i) => (
-            <Hand key={h.id} hand={h} active={!!turn && turn.hand === i} dim={!!turn && turn.hand !== i} cw={cw} dx={dx} dy={5} />
+            <Hand key={h.id} hand={h} active={!!turn && turn.hand === i} dim={!!turn && turn.hand !== i} cw={cw} dx={dx} dy={5} toggle />
           ))
         )}
       </div>

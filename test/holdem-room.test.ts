@@ -129,6 +129,38 @@ describe('stakes, sitting out and topping up', () => {
   });
 });
 
+describe('buybacks', () => {
+  test('out of chips with under $10 to your name, you can play for a buyback; the winnings come back as chips', () => {
+    const { room, sit } = setup();
+    const ana = sit('t-ana', 'Ana');
+    assert.throws(() => room.buybackFloor('t-ana'), /below \$10/, 'not while you have chips here');
+    // Ana loses her stack and has $3 left in her bankroll; she sits out, out of chips.
+    ana.chips = 0;
+    ana.wallet.onTables = 0;
+    ana.wallet.bankroll = 3;
+    ana.sittingOut = true;
+    assert.equal(room.buybackFloor('t-ana'), 10);
+    room.grantBuyback('t-ana', 250, 'Prize wheel');
+    assert.equal(ana.chips, 200, 'bought back in, up to the most she can bring');
+    assert.equal(ana.wallet.bankroll, 53, 'the rest stays in her bankroll');
+    assert.equal(ana.wallet.onTables, 200);
+    assert.equal(ana.sittingOut, false, 'dealt back in');
+  });
+
+  test('a small buyback still buys in, and deals you in if it covers the big blind', () => {
+    const { room, sit } = setup();
+    const ana = sit('t-ana', 'Ana');
+    ana.chips = 0;
+    ana.wallet.onTables = 0;
+    ana.wallet.bankroll = 0;
+    ana.sittingOut = true;
+    room.grantBuyback('t-ana', 10, 'Chip drop');
+    assert.equal(ana.chips, 10);
+    assert.equal(ana.wallet.bankroll, 0);
+    assert.equal(ana.sittingOut, false);
+  });
+});
+
 describe('a hand', () => {
   test('each player sees only their own hole cards; ids of hidden cards match nothing shown', async () => {
     const { room, sit } = setup();

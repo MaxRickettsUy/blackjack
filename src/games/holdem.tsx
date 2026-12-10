@@ -64,6 +64,8 @@ export function HoldemPlay({ table, conn }: { table: HoldemView; conn: Connectio
           skew={conn.skew}
           onAct={(action) => conn.send({ t: 'poker', action })}
           onSeat={(d: SeatMove) => conn.send({ t: 'holdem', do: d })}
+          onBuyback={() => conn.send({ t: 'buyback' })}
+          onLeave={() => conn.leave('/poker')}
         />
       ) : (
         <section class="dock">

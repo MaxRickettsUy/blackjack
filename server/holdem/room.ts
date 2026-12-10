@@ -195,6 +195,23 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     return 0;
   }
 
+  /**
+   * A buyback's winnings (the shared table puts them in your bankroll) come straight to the table
+   * as chips, up to the most you can bring, and deal you back in if they cover the big blind.
+   */
+  protected onBuyback(p: HoldemPlayer) {
+    if (p.npc || p.inRound || p.seat === null) return;
+    const amount = Math.min(this.buyIn.max - p.chips, p.wallet.bankroll);
+    if (amount <= 0) return;
+    this.moveToTable(p, amount);
+    if (p.chips >= this.stakes.big) {
+      p.sittingOut = false;
+      p.timeouts = 0;
+    }
+    this.addLog(`${p.name} bought in for $${amount.toLocaleString('en-US')}`, 'info');
+    this.maybeDeal();
+  }
+
   // ─── Money ─────────────────────────────────────────────────────────────
 
   private moveToTable(p: HoldemPlayer, amount: number) {

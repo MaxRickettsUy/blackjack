@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { BUYBACK_BELOW, BUYBACK_MAX } from '../../../shared/buyback.ts';
 import { type HoldemView, type PokerAction, potTotal } from '../../../shared/holdem.ts';
 import { type Advice, type Seen, advise } from '../../../shared/pokerOdds.ts';
 import type { Card } from '../../../shared/types.ts';
@@ -48,6 +49,8 @@ export function HoldemDock({
   skew,
   onAct,
   onSeat,
+  onBuyback,
+  onLeave,
 }: {
   view: HoldemView;
   me: string;
@@ -55,6 +58,10 @@ export function HoldemDock({
   onAct: (c: PokerChoice) => void;
   /** Top up or sit out and back (the preview leaves it out). */
   onSeat?: (d: 'top-up' | 'sit-out' | 'sit-in') => void;
+  /** Play a buyback mini game, once everything you have is under $10. */
+  onBuyback?: () => void;
+  /** Leave for the poker room, to find a table you can afford. */
+  onLeave?: () => void;
 }) {
   const p = view.players.find((x) => x.id === me);
   const turn = view.turn?.playerId === me ? view.turn : null;
@@ -81,13 +88,47 @@ export function HoldemDock({
   const dealtIn = p.cards.length > 0 && view.street !== 'waiting';
   if (onSeat && p.sittingOut && !dealtIn) {
     const broke = chips < view.blinds.big;
+    // Everything you have, at every table; what a top-up can bring here.
+    const bank = p.bank ?? 0;
+    let note: string;
+    let button: preact.ComponentChildren;
+    if (!broke) {
+      note = "You're sitting out: hands are dealt around you.";
+      button = (
+        <button type="button" class="btn primary" onClick={() => onSeat('sit-in')}>
+          Deal me back in
+        </button>
+      );
+    } else if (onBuyback && bank < BUYBACK_BELOW) {
+      // Out of chips and nearly out of money: a buyback game, as at blackjack. Its winnings come
+      // straight to the table as chips.
+      note = `You're out of chips, and your bankroll is below ${money(BUYBACK_BELOW)}.`;
+      button = (
+        <button type="button" class="btn primary" onClick={onBuyback}>
+          Play for a buyback · win up to {money(BUYBACK_MAX)}
+        </button>
+      );
+    } else if (onLeave && bank < view.blinds.big) {
+      // Not broke enough for a buyback, but short of this table's big blind: somewhere cheaper.
+      note = `Your ${money(bank)} is less than this table's ${money(view.blinds.big)} big blind.`;
+      button = (
+        <button type="button" class="btn primary" onClick={onLeave}>
+          Find a cheaper table
+        </button>
+      );
+    } else {
+      note = "You're out of chips.";
+      button = (
+        <button type="button" class="btn primary" onClick={() => onSeat('top-up')}>
+          Top up to {money(Math.min(view.buyIn.max, bank))}
+        </button>
+      );
+    }
     return (
       <section class="dock pk-dock">
         <div class="dock-row">
-          <p class="dock-note">{broke ? "You're out of chips." : "You're sitting out: hands are dealt around you."}</p>
-          <button type="button" class="btn primary" onClick={() => onSeat(broke ? 'top-up' : 'sit-in')}>
-            {broke ? `Top up to ${money(view.buyIn.max)}` : 'Deal me back in'}
-          </button>
+          <p class="dock-note">{note}</p>
+          {button}
         </div>
       </section>
     );

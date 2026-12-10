@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../shared/themes.ts';
 import type { Profile } from '../../shared/types.ts';
@@ -118,8 +119,9 @@ function NameHeading({
           <NameIcon emoji={emoji} />
           {name || 'Your profile'}
         </Heading>
-        <button type="button" class="btn ghost small" onClick={start}>
-          {name ? 'Edit' : 'Set your name'}
+        {/* The same pencil as beside "Playing as" in the game rooms. */}
+        <button type="button" class="room-change profile-name-change" onClick={start} aria-label={name ? 'Change your name' : 'Set your name'} title={name ? 'Change your name' : 'Set your name'}>
+          <Pencil size={16} aria-hidden="true" />
         </button>
       </div>
     );

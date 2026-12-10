@@ -3036,8 +3036,15 @@ a.door:hover .art-holdem .card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 8px;
   margin: 0 0 6px;
+}
+
+/* The pencil beside your name, a little bigger to suit the heading. */
+.profile-name-change {
+  width: 30px;
+  height: 30px;
+  margin: 0;
 }
 
 .profile-name-row .profile-name {

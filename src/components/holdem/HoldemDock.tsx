@@ -36,6 +36,81 @@ function seenFrom(view: HoldemView, me: string): Seen | null {
 }
 
 /**
+ * The bet or raise amount, shared by the dock's slider and quick sizes and the raise button
+ * (in the dock, or beside your cards on a phone). It starts at the minimum each time it becomes
+ * your turn.
+ */
+export function useRaiseTo(view: HoldemView, me: string | null): [number, (to: number) => void] {
+  const turn = view.turn?.playerId === me ? view.turn : null;
+  const [to, setTo] = useState(turn?.minTo ?? 0);
+  useEffect(() => setTo(turn?.minTo ?? 0), [turn?.minTo, view.hand, view.street]);
+  return [to, setTo];
+}
+
+/** The hints' advice for your turn (the same toggle as blackjack's), or null. */
+export function usePokerAdvice(view: HoldemView, me: string): Advice | null {
+  const [hints] = useHints();
+  const turn = view.turn?.playerId === me ? view.turn : null;
+  return useMemo(() => {
+    if (!hints || !turn) return null;
+    const seen = seenFrom(view, me);
+    return seen ? advise(seen) : null;
+  }, [hints, view.hand, view.street, turn?.toCall, turn?.minTo, view.board.length]);
+}
+
+/**
+ * Your turn's two main moves: check or call (all in when a call takes everything), and bet or
+ * raise to `to` (all in at the most). `only` picks one, for the phone's seat, which puts them
+ * either side of your bet.
+ */
+export function TurnButtons({
+  view,
+  me,
+  to,
+  onAct,
+  advice,
+  only,
+}: {
+  view: HoldemView;
+  me: string;
+  to: number;
+  onAct: (c: PokerChoice) => void;
+  advice: Advice | null;
+  only?: 'call' | 'raise';
+}) {
+  const p = view.players.find((x) => x.id === me);
+  const turn = view.turn?.playerId === me ? view.turn : null;
+  if (!p || !turn) return null;
+  const max = turn.maxTo;
+  const canRaise = turn.minTo !== null && turn.minTo <= max;
+  const facingBet = turn.toCall > 0;
+  const callAll = turn.toCall >= p.stack;
+  const advised = (kinds: PokerAction['kind'][]) => (advice && kinds.includes(advice.move) ? ' advised' : '');
+  return (
+    <>
+      {only !== 'raise' && (
+        <button
+          type="button"
+          class={`btn primary pk-call${advised(facingBet ? ['call', 'allin'] : ['check'])}`}
+          onClick={() => onAct({ kind: facingBet ? (callAll ? 'allin' : 'call') : 'check' })}
+        >
+          {facingBet ? (callAll ? `All in ${money(p.stack)}` : `Call ${money(turn.toCall)}`) : 'Check'}
+        </button>
+      )}
+      {only !== 'call' && canRaise && (
+        <button
+          type="button"
+          class={`btn primary pk-raise${advised(['bet', 'raise'])}`}
+          onClick={() => onAct({ kind: to >= max ? 'allin' : facingBet ? 'raise' : 'bet', to })}
+        >
+          {to >= max ? `All in ${money(max)}` : facingBet ? `Raise to ${money(to)}` : `Bet ${money(to)}`}
+        </button>
+      )}
+    </>
+  );
+}
+
+/**
  * Your controls at a Hold'em table, in the dock under it: fold, check or call, and bet or raise
  * with a slider and quick sizes. Off your turn, a line on what's happening.
  */
@@ -48,6 +123,7 @@ export function HoldemDock({
   me,
   skew,
   onAct,
+  raise,
   onSeat,
   onBuyback,
   onLeave,
@@ -56,6 +132,8 @@ export function HoldemDock({
   me: string;
   skew: number;
   onAct: (c: PokerChoice) => void;
+  /** The bet or raise amount (useRaiseTo), shared with the raise button beside your cards on a phone. */
+  raise: [number, (to: number) => void];
   /** Top up or sit out and back (the preview leaves it out). */
   onSeat?: (d: 'top-up' | 'sit-out' | 'sit-in') => void;
   /** Play a buyback mini game, once everything you have is under $10. */
@@ -67,17 +145,11 @@ export function HoldemDock({
   const turn = view.turn?.playerId === me ? view.turn : null;
   const pot = potTotal(view);
 
-  // The raise amount: starts at the minimum each time it becomes your turn.
-  const [to, setTo] = useState(turn?.minTo ?? 0);
-  useEffect(() => setTo(turn?.minTo ?? 0), [turn?.minTo, view.hand, view.street]);
+  const [to, setTo] = raise;
 
   // Hints (the same toggle as blackjack's): worked out once per decision, from what you can see.
   const [hints, toggleHints] = useHints();
-  const advice: Advice | null = useMemo(() => {
-    if (!hints || !turn) return null;
-    const seen = seenFrom(view, me);
-    return seen ? advise(seen) : null;
-  }, [hints, view.hand, view.street, turn?.toCall, turn?.minTo, view.board.length]);
+  const advice = usePokerAdvice(view, me);
   const advised = (kinds: PokerAction['kind'][]) => (advice && kinds.includes(advice.move) ? ' advised' : '');
   const sizeLabel = { half: '½ pot', 'three-quarters': '¾ pot', pot: 'Pot' } as const;
 
@@ -184,7 +256,6 @@ export function HoldemDock({
         ['All in', max],
       ]
     : [];
-  const callAll = turn.toCall >= p.stack;
 
   return (
     <section class="dock pk-dock">
@@ -227,22 +298,8 @@ export function HoldemDock({
           <button type="button" class={`btn ghost${advised(['fold'])}`} onClick={() => onAct({ kind: 'fold' })}>
             Fold
           </button>
-          <button
-            type="button"
-            class={`btn primary${advised(facingBet ? ['call', 'allin'] : ['check'])}`}
-            onClick={() => onAct({ kind: facingBet ? (callAll ? 'allin' : 'call') : 'check' })}
-          >
-            {facingBet ? (callAll ? `All in ${money(p.stack)}` : `Call ${money(turn.toCall)}`) : 'Check'}
-          </button>
-          {canRaise && (
-            <button
-              type="button"
-              class={`btn primary${advised(['bet', 'raise'])}`}
-              onClick={() => onAct({ kind: to >= max ? 'allin' : facingBet ? 'raise' : 'bet', to })}
-            >
-              {to >= max ? `All in ${money(max)}` : facingBet ? `Raise to ${money(to)}` : `Bet ${money(to)}`}
-            </button>
-          )}
+          {/* On a phone these two sit beside your cards instead (HoldemTable's MySeat), and the dock hides them. */}
+          <TurnButtons view={view} me={me} to={to} onAct={onAct} advice={advice} />
         </div>
       </div>
       <Countdown deadline={view.deadline} skew={skew} bar />

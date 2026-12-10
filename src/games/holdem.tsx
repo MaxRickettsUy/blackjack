@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { DEAL_STEP, type HoldemPlayerView, type HoldemView, stakesLabel } from '../../shared/holdem.ts';
 import { NameIcon } from '../components/Emoji.tsx';
-import { HoldemDock } from '../components/holdem/HoldemDock.tsx';
+import { HoldemDock, type PokerChoice, useRaiseTo } from '../components/holdem/HoldemDock.tsx';
 import { HoldemTable, boardFlipAfter } from '../components/holdem/HoldemTable.tsx';
 import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
@@ -54,15 +54,27 @@ function useHoldemSounds(table: HoldemView, me: string | null) {
 export function HoldemPlay({ table, conn }: { table: HoldemView; conn: Connection }) {
   useHoldemSounds(table, conn.playerId);
   const me = table.players.find((p) => p.id === conn.playerId);
+  // The bet or raise amount: set in the dock, sent by the raise button in the dock or your seat.
+  const raise = useRaiseTo(table, conn.playerId);
+  const act = (action: PokerChoice) => conn.send({ t: 'poker', action });
   return (
     <>
-      <HoldemTable view={table} me={conn.playerId} skew={conn.skew} reactions={conn.reactions} onReact={(emoji) => conn.send({ t: 'react', emoji })} />
+      <HoldemTable
+        view={table}
+        me={conn.playerId}
+        skew={conn.skew}
+        reactions={conn.reactions}
+        onReact={(emoji) => conn.send({ t: 'react', emoji })}
+        onAct={act}
+        raise={raise}
+      />
       {me ? (
         <HoldemDock
           view={table}
           me={me.id}
           skew={conn.skew}
-          onAct={(action) => conn.send({ t: 'poker', action })}
+          onAct={act}
+          raise={raise}
           onSeat={(d: SeatMove) => conn.send({ t: 'holdem', do: d })}
           onBuyback={() => conn.send({ t: 'buyback' })}
           onLeave={() => conn.leave('/poker')}

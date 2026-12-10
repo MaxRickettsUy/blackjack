@@ -4309,6 +4309,30 @@ a.door:hover .art-holdem .card {
   font-size: 15px;
 }
 
+/* On the oval, your turn's check or call and bet or raise, side by side over your cards. */
+.ov-turn {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 12px;
+  animation: fade-in 0.2s ease both;
+}
+
+.ov-turn .btn {
+  min-width: 132px;
+  height: 42px;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.8);
+}
+
+/* With check or call and bet or raise in your seat (beside your bet on a phone, over your cards
+   on the oval), the dock keeps fold and the bet sizes. */
+.table-col:has(.pk-me-act) .dock .pk-call,
+.table-col:has(.pk-me-act) .dock .pk-raise {
+  display: none;
+}
+
 /* With hit and stand beside your wager, the dock shows only double, split and surrender. */
 .table-col:has(.c-me-act) .dock .act-hit,
 .table-col:has(.c-me-act) .dock .act-stand {
@@ -5106,11 +5130,30 @@ a.door:hover .art-holdem .card {
 
 .pk-me-cards {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  min-height: calc(76px * 1.405 + 36px);
+  justify-content: center;
+  align-items: flex-end;
+  /* As .c-hands at blackjack: the cards and a little room, plus room for the name below them. */
+  min-height: calc(76px * 1.405 + 10px);
+  padding-bottom: 12px;
+}
+
+.pk-me-hand {
+  position: relative;
+}
+
+/* Your hand's name overlaps the bottom edge of your cards, as blackjack's total does (on the oval
+   too), so the cards stay put as it shows and hides. */
+.pk-me-hand .pk-best,
+.ov-cards .pk-best {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  z-index: 10;
+  height: 24px;
+  padding: 0 9px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .pk-me-cards .c-hands-empty {
@@ -5283,10 +5326,6 @@ a.door:hover .art-holdem .card {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-}
-
-.ov-cards .pk-best {
-  order: -1;
 }
 
 /* The board is centred on its point, unlike the half-moon table's, which hangs from the top. */

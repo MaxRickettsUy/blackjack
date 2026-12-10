@@ -42,7 +42,7 @@ export function LeaderboardPage() {
   };
 
   useEffect(() => {
-    document.title = 'Leaderboard · BLKJK';
+    document.title = 'Leaderboard · buddies.casino';
     const load = async () => {
       try {
         // Your token goes in a header so the server can mark your row; it never appears in a URL.
@@ -67,7 +67,7 @@ export function LeaderboardPage() {
     <main class="lb-page">
       <header class="lb-head">
         <a class="wordmark small lb-home" href="/">
-          BLKJK
+          buddies.casino
         </a>
         <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
           {table ? `Back to table ${table}` : 'Play'}

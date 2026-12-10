@@ -1,6 +1,6 @@
 /**
  * Arriving from another address of the game (the old Railway one, or www), the server's hand-off
- * page sends this browser's saved BLKJK data along after a "#migrate=" (see server/index.ts). It
+ * page sends this browser's saved game data along after a "#migrate=" (see server/index.ts). It
  * never reaches the server: browsers keep the part after "#" to themselves.
  *
  * It's adopted only by a browser that has no player here yet, so a link can never replace

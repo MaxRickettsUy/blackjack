@@ -62,7 +62,7 @@ In Railway: the blackjack service → **Variables** → **New Variable**:
 
 Railway redeploys. The deploy logs then show `Other addresses hand off to https://buddies.casino`.
 
-From then on, opening the game on any other address (the old `…up.railway.app` one, or `www.buddies.casino`) shows "BLKJK has moved" for a moment and forwards to the same page on buddies.casino. It carries the player's saved data along: their player token, name, icon, last table and settings. They arrive with their bankroll, stats and card back collection intact.
+From then on, opening the game on any other address (the old `…up.railway.app` one, or `www.buddies.casino`) shows "Taking you to buddies.casino…" for a moment and forwards to the same page on buddies.casino. It carries the player's saved data along: their player token, name, icon, last table and settings. They arrive with their bankroll, stats and card back collection intact.
 
 - The data travels after a `#` in the address, which browsers never send to any server, and it's cleared from the address bar on arrival.
 - It's only adopted by a browser with no player on buddies.casino yet, so a link can never replace someone's existing player.

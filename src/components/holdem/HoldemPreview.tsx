@@ -47,7 +47,7 @@ export function HoldemPreview() {
     setScenario('waiting');
     setPlaying(true);
   };
-  document.title = "Hold'em preview · BLKJK";
+  document.title = "Hold'em preview · buddies.casino";
 
   const view = useMemo(() => sampleTable(scenario, count, theme || null), [scenario, count, theme]);
   useEffect(() => {

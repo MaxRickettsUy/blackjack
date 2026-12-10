@@ -294,14 +294,14 @@ function ProfileDetails({
 export function ProfilePage() {
   const [profile, setProfile] = useProfile(true);
   useEffect(() => {
-    document.title = 'Profile · BLKJK';
+    document.title = 'Profile · buddies.casino';
   }, []);
   const table = lastTable();
   return (
     <main class="lb-page profile-page">
       <header class="lb-head">
         <a class="wordmark small lb-home" href="/">
-          BLKJK
+          buddies.casino
         </a>
         <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
           {table ? `Back to table ${table}` : 'Play'}

@@ -200,7 +200,7 @@ function ProfileDetails({
             Player ID <span class="profile-id-code">{profile.id}</span>
           </p>
           <div class="profile-money">
-            <span class="profile-bank">{money(profile.bankroll)}</span>
+            <span class="profile-bank">{money(profile.total)}</span>
             <span class={`profile-profit ${profile.profit > 0 ? 'up' : profile.profit < 0 ? 'down' : ''}`}>
               {money(profile.profit, { sign: true })} all time
             </span>

@@ -129,6 +129,26 @@ describe('stakes, sitting out and topping up', () => {
   });
 });
 
+describe('your total', () => {
+  test("leaving mid-hand, your chips still count in your profile's total until they're cashed out", async () => {
+    const { room, sit, wallets } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    await untilFirstTurn(2);
+    assert.notEqual(room.view().street, 'waiting', 'a hand is under way');
+    room.leave('t-ana');
+    const mid = wallets.profile('t-ana')!;
+    assert.equal(mid.bankroll, 800, 'the bankroll alone is missing the $200 on the table');
+    assert.equal(mid.total, 1000, 'the total has it');
+    for (let guard = 0; guard < 50 && room.players.get('t-ana')?.seat !== null; guard++) {
+      actFor(room, 'fold');
+      await pass(1000);
+    }
+    const after = wallets.profile('t-ana')!;
+    assert.equal(after.total, after.bankroll, 'cashed out: everything is back in the bankroll');
+  });
+});
+
 describe('buybacks', () => {
   test('out of chips with under $10 to your name, you can play for a buyback; the winnings come back as chips', () => {
     const { room, sit } = setup();

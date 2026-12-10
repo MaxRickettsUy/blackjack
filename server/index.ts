@@ -362,7 +362,7 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     // Anyone at a table with this player sees the new bankroll straight away.
     for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
     scheduleSave();
-    return reply(200, wallets.profile(token));
+    return reply(200, wallets.profile(token, staked(token)));
   }
   if (path === '/api/daily' || path.startsWith('/api/daily/')) {
     if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
@@ -420,7 +420,7 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
       w.emoji = emoji;
       for (const r of rooms.values()) if (r.rename(token, name)) broadcast(r);
       scheduleSave();
-      reply(200, wallets.profile(token));
+      reply(200, wallets.profile(token, staked(token)));
     });
     return;
   }
@@ -437,7 +437,7 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     );
     return reply(200, listed.slice(0, DEV ? 100 : 20));
   }
-  if (path === '/api/profile') return reply(200, token ? wallets.profile(token) : null);
+  if (path === '/api/profile') return reply(200, token ? wallets.profile(token, staked(token)) : null);
   const game = url.searchParams.get('game');
   reply(200, wallets.leaderboard(token, 50, isLeaderGame(game) ? game : 'all'));
 }

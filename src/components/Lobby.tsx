@@ -358,7 +358,8 @@ function useBankroll(): number | null {
       try {
         const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
         const p = (await res.json()) as Profile | null;
-        setBankroll(p ? p.bankroll : null);
+        // Everything you have: chips left on a table you've just left count too.
+        setBankroll(p ? p.total : null);
       } catch {
         /* no bankroll shown */
       }

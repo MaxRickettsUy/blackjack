@@ -4,7 +4,7 @@ import { ICONS, QUICK_CHAT, REACTIONS, isQuickChat } from '../../shared/emoji.ts
 import type { Reaction } from '../net.ts';
 
 /** Closes a popover on a tap outside it or on Escape. */
-function useDismiss(open: boolean, close: () => void) {
+export function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;

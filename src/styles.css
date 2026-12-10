@@ -2110,12 +2110,149 @@ a.door:hover .art-holdem .card {
   animation: fade-in 0.25s ease both;
 }
 
+/* As a round ends: the button saying what you'll do next round, and the small card it opens
+   with the choices (half, same, double, or a new bet). The card is centred on the dock, not the
+   button, just above it, so it never runs off a phone's edge. */
+.rebet {
+  position: static;
+}
+
+.rebet-toggle {
+  gap: 6px;
+  min-width: 150px;
+}
+
+.rebet-chevron {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.rebet-chevron.open {
+  transform: rotate(180deg);
+}
+
+.rebet-pop {
+  position: absolute;
+  z-index: 50;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: min(260px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #241510;
+  border: 1px solid rgb(201 164 92 / 0.4);
+  box-shadow: 0 16px 36px -10px rgb(0 0 0 / 0.85);
+  animation: rebet-in 0.16s var(--ease-out) both;
+}
+
+@keyframes rebet-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+.rebet-title {
+  margin: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+}
+
+.rebet-opt {
+  display: grid;
+  grid-template-columns: 18px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rebet-opt:hover,
+.rebet-opt:focus-visible {
+  background: rgb(255 255 255 / 0.08);
+  outline: none;
+}
+
+.rebet-opt.on {
+  background: rgb(201 164 92 / 0.16);
+}
+
+.rebet-check {
+  display: grid;
+  place-items: center;
+  color: var(--brass-hi);
+}
+
+.rebet-label {
+  font-weight: 600;
+}
+
+.rebet-amount {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--brass-hi);
+}
+
+/* The keys only where there's a keyboard to use them (as on the dock's other buttons). */
+.rebet-key {
+  display: none;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--muted);
+}
+
+@media (min-width: 761px) {
+  .rebet-key {
+    display: inline;
+  }
+}
+
 .dock-note {
   margin: 0;
   color: var(--muted);
   font-size: 15.5px;
   text-align: center;
   max-width: 62ch;
+}
+
+/* As a round ends, more room between the result and the next-round button: beside it on a wide
+   screen, above it when they stack on a phone. */
+.dock-row.settling {
+  gap: 16px 48px;
+}
+
+/* As a round ends: the result, with the countdown on a smaller line under it. */
+.dock-note.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.dock-result {
+  color: var(--text);
+}
+
+.dock-sub {
+  font-size: 13px;
 }
 
 .dock-note strong.up {

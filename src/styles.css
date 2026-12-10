@@ -757,10 +757,11 @@ a.door:hover .art-holdem .card {
   font-size: 16.5px;
 }
 
-/* "Playing as 🦊 Max · Change": your saved name, in place of the name field. */
+/* "Playing as 🦊 Max ✎": your saved name, in place of the name field. */
 .room-playing-as {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
   margin: 0;
@@ -793,8 +794,21 @@ a.door:hover .art-holdem .card {
 }
 
 .room-you {
-  max-width: 420px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
   margin-bottom: 22px;
+}
+
+/* Your name, flush right; the field, when open, as wide as it needs up to 420px. */
+.room-name {
+  margin-left: auto;
+}
+
+.room-name.editing {
+  flex: 0 1 420px;
 }
 
 .field.nudge input {

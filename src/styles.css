@@ -757,6 +757,41 @@ a.door:hover .art-holdem .card {
   font-size: 16.5px;
 }
 
+/* "Playing as 🦊 Max · Change": your saved name, in place of the name field. */
+.room-playing-as {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.room-playing-as strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.room-change {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  /* The tap area overhangs the line, so the pencil sits level with the name, just after it. */
+  margin: -4px 0 -4px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--brass-hi);
+  cursor: pointer;
+}
+
+.room-change:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
 .room-you {
   max-width: 420px;
   margin-bottom: 22px;
@@ -765,6 +800,12 @@ a.door:hover .art-holdem .card {
 .field.nudge input {
   border-color: var(--brass-hi);
   box-shadow: 0 0 0 3px rgb(230 204 144 / 0.15);
+}
+
+/* Save and Cancel beside the name, when changing one you have; as tall as the name box. */
+.name-row .name-btn {
+  flex: none;
+  height: auto;
 }
 
 .field-hint {
@@ -2990,6 +3031,44 @@ a.door:hover .art-holdem .card {
 }
 
 /* /profile: a full page laid out like the leaderboard page. */
+/* Your name with its Edit button, and the form it turns into. */
+.profile-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 6px;
+}
+
+.profile-name-row .profile-name {
+  margin: 0;
+}
+
+/* Your public player ID, under your name. */
+.profile-id {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.profile-id-code {
+  margin-left: 4px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  user-select: all;
+}
+
+.profile-name-edit {
+  max-width: 520px;
+  margin: 0 0 12px;
+}
+
+.profile-name-edit .name-row .btn {
+  flex: none;
+  height: 44px;
+}
+
 .profile-name {
   margin: 0 0 6px;
   font-family: var(--serif);
@@ -3434,6 +3513,15 @@ a.door:hover .art-holdem .card {
   padding: 10px 12px;
   border-radius: 10px;
   background: rgb(0 0 0 / 0.18);
+}
+
+/* A player's public ID beside their name: quiet, and dropped first when the row is tight. */
+.lb-id {
+  margin-left: 8px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--faint);
 }
 
 .lb-row.mine {

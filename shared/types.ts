@@ -208,6 +208,8 @@ export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
 /** Your own profile panel: who you are, how you're doing, and the card backs you've collected. */
 export interface Profile {
+  /** Your public player ID, like K7Q2-M9XD (publicId in server/wallets.ts). */
+  id: string;
   name: string | null;
   emoji: string | null;
   bankroll: number;
@@ -223,6 +225,8 @@ export interface Profile {
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
 export interface LeaderRow {
   rank: number;
+  /** The player's public ID, which tells apart two players with the same name. */
+  id: string;
   name: string;
   emoji: string | null;
   profit: number;

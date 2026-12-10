@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { type ClientMessage, type ServerMessage, isGameKind, isLeaderGame } from '../shared/types.ts';
-import { isReaction } from '../shared/emoji.ts';
+import { isIcon, isReaction } from '../shared/emoji.ts';
 import { THEME_CODES, isThemeCode } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
@@ -259,12 +259,40 @@ function handOff(req: http.IncomingMessage, res: http.ServerResponse) {
   return true;
 }
 
+/** A name as the tables show it: spaces tidied, at most 18 characters. Empty if there's nothing left. */
+const cleanName = (raw: unknown) => String(raw ?? '').trim().replace(/\s+/g, ' ').slice(0, 18);
+
+/** Reads a small JSON request body; null if it's too big or isn't JSON. */
+function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
+  return new Promise((resolve) => {
+    let body = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk: string) => {
+      body += chunk;
+      if (body.length > limit) {
+        resolve(null);
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(body));
+      } catch {
+        resolve(null);
+      }
+    });
+    req.on('error', () => resolve(null));
+  });
+}
+
 /**
  * Three read-only HTTP endpoints:
  * - GET /api/leaderboard: the top 50 for the leaderboard page. The page sends your player token in
  *   a header (never the URL) so the server can mark where you stand.
  * - GET /api/tables: public tables with people at them, for the lobby, busiest first.
  * - GET /api/profile: your own profile and card back collection, by the token header.
+ * And POST /api/profile, { name, emoji }: your name and icon, from the profile page. They're saved
+ * to your wallet (for the leaderboard) and shown straight away at any table you're sitting at.
  * And in development only, POST /api/dev/reset?what=collection|everything|broke, to start your
  * collection (or bankroll and stats too) over, or go broke to try the buyback games, while
  * testing; production answers 404.
@@ -285,6 +313,26 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
     scheduleSave();
     return reply(200, wallets.profile(token));
+  }
+  if (req.method === 'POST' && path === '/api/profile') {
+    if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
+    if (!token) return reply(400, { error: 'Reload the page and try again.' });
+    void readJson(req).then((body) => {
+      const b = (body ?? {}) as { name?: unknown; emoji?: unknown };
+      const name = cleanName(b.name);
+      if (!name) return reply(400, { error: 'Enter a name.' });
+      const emoji = b.emoji === null || b.emoji === undefined || b.emoji === '' ? null : b.emoji;
+      if (emoji !== null && !isIcon(emoji)) return reply(400, { error: "That icon isn't one of the choices." });
+      // Never sat down: nothing to save on the server yet; the name is kept on the device until you do.
+      if (!wallets.has(token)) return reply(200, null);
+      const w = wallets.get(token);
+      w.name = name;
+      w.emoji = emoji;
+      for (const r of rooms.values()) if (r.rename(token, name)) broadcast(r);
+      scheduleSave();
+      reply(200, wallets.profile(token));
+    });
+    return;
   }
   if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile'].includes(path)) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
@@ -508,7 +556,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
     }
     try {
       if (msg.t === 'join') {
-        const name = String(msg.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 18);
+        const name = cleanName(msg.name);
         if (!name) return send({ t: 'error', message: 'Enter a name to sit down.' });
         if (typeof msg.token !== 'string' || msg.token.length < 16 || msg.token.length > 64)
           return send({ t: 'error', message: 'Reload the page and try again.', fatal: true });

@@ -1,4 +1,5 @@
 import { type HoldemStats, type LeaderGame, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
+import { createHash } from 'node:crypto';
 import { RULES } from './rules.ts';
 import { GameError } from './table.ts';
 
@@ -6,6 +7,23 @@ import { GameError } from './table.ts';
  * A player's money, kept per browser token rather than per table, so the same bankroll follows
  * them to any table they sit at. Bet history and stats travel with it.
  */
+/** Crockford's base32: no I, L, O or U, so an ID reads aloud and copies without mix-ups. */
+const BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/**
+ * A player's public ID, like K7Q2-M9XD: the same every visit, safe to show anyone. It's a one-way
+ * hash of the token (the first 40 bits of its SHA-256), so it can't be turned back into the token,
+ * which is the player's password. 40 bits keeps collisions out of reach for this many players.
+ */
+export function publicId(token: string): string {
+  const bytes = createHash('sha256').update(`buddies.casino player ${token}`).digest();
+  let bits = 0n;
+  for (let i = 0; i < 5; i++) bits = (bits << 8n) | BigInt(bytes[i]);
+  let id = '';
+  for (let i = 7; i >= 0; i--) id += BASE32[Number((bits >> BigInt(i * 5)) & 31n)];
+  return `${id.slice(0, 4)}-${id.slice(4)}`;
+}
+
 export interface Wallet {
   token: string;
   bankroll: number;
@@ -138,6 +156,7 @@ export class Wallets {
     const w = this.map.get(token);
     if (!w) return null;
     return {
+      id: publicId(token),
       name: w.name ?? null,
       emoji: w.emoji ?? null,
       bankroll: w.bankroll,
@@ -162,6 +181,7 @@ export class Wallets {
       .sort((a, b) => profit(b) - profit(a) || hands(b) - hands(a));
     const row = (w: Wallet, i: number): LeaderRow => ({
       rank: i + 1,
+      id: publicId(w.token),
       name: w.name!,
       emoji: w.emoji ?? null,
       profit: profit(w),

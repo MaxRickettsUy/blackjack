@@ -1,9 +1,10 @@
+import { Pencil } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, Profile, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
 import { THEME_CODES, type ThemeCode, themeBack } from '../../shared/themes.ts';
 import { money } from '../format.ts';
-import { playerToken } from '../net.ts';
+import { playerToken, saveNameAndIcon, savedName } from '../net.ts';
 import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
@@ -269,6 +270,7 @@ function NameField({
   inputRef,
   nudge,
   autoFocus,
+  edit,
 }: {
   name: string;
   onName: (n: string) => void;
@@ -277,6 +279,8 @@ function NameField({
   inputRef?: preact.RefObject<HTMLInputElement | null>;
   nudge?: boolean;
   autoFocus?: boolean;
+  /** Changing a name you already have: Save and Cancel buttons (Enter and Escape too). */
+  edit?: { onSave: () => void; onCancel: () => void; busy: boolean; error: string | null };
 }) {
   return (
     <div class={`field${nudge ? ' nudge' : ''}`}>
@@ -288,13 +292,29 @@ function NameField({
           ref={inputRef}
           value={name}
           onInput={(e) => onName(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (!edit) return;
+            if (e.key === 'Enter') edit.onSave();
+            if (e.key === 'Escape') edit.onCancel();
+          }}
           maxLength={18}
           autoComplete="nickname"
           placeholder="How the table sees you"
           autoFocus={autoFocus}
           required
         />
+        {edit && (
+          <>
+            <button type="button" class="btn primary small name-btn" onClick={edit.onSave} disabled={edit.busy}>
+              {edit.busy ? 'Saving…' : 'Save'}
+            </button>
+            <button type="button" class="btn ghost small name-btn" onClick={edit.onCancel} disabled={edit.busy}>
+              Cancel
+            </button>
+          </>
+        )}
       </div>
+      {edit?.error && <span class="field-hint">{edit.error}</span>}
       {nudge && <span class="field-hint">Pick a name first, then choose your table.</span>}
     </div>
   );
@@ -484,10 +504,51 @@ function GameRoom({
   };
   const stakesName = stakesLabel(STAKES.find((s) => s.id === stakes) ?? STAKES[0]);
 
+  // A name you've sat down with before shows as one line ("Playing as …"); the field opens only
+  // the first time, when you ask to change it, or when you try to play without one.
+  const [editingName, setEditingName] = useState(() => !savedName());
+  // While changing a saved name: what it was, for Cancel; and saving's progress.
+  const [before, setBefore] = useState<{ name: string; emoji: string | null } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const startEdit = () => {
+    setBefore({ name, emoji });
+    setSaveError(null);
+    setEditingName(true);
+  };
+  const cancelEdit = () => {
+    if (before) {
+      onName(before.name);
+      onEmoji(before.emoji);
+    }
+    setBefore(null);
+    setSaveError(null);
+    setEditingName(false);
+  };
+  const saveEdit = async () => {
+    const clean = trimmed.replace(/\s+/g, ' ');
+    if (!clean) return setSaveError('Enter a name.');
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await saveNameAndIcon(clean, emoji);
+      onName(clean);
+      setBefore(null);
+      setEditingName(false);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
   const needName = () => {
     setNudge(true);
-    nameInput.current?.focus();
-    nameInput.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setEditingName(true);
+    // The field may only just be opening: focus it once it's there.
+    requestAnimationFrame(() => {
+      nameInput.current?.focus();
+      nameInput.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
   };
   useEffect(() => {
     if (trimmed) setNudge(false);
@@ -525,7 +586,29 @@ function GameRoom({
       </header>
 
       <div class="room-you">
-        <NameField name={name} onName={onName} emoji={emoji} onEmoji={onEmoji} inputRef={nameInput} nudge={nudge} />
+        {editingName ? (
+          <NameField
+            name={name}
+            onName={onName}
+            emoji={emoji}
+            onEmoji={onEmoji}
+            inputRef={nameInput}
+            nudge={nudge}
+            autoFocus={!!before}
+            edit={before ? { onSave: () => void saveEdit(), onCancel: cancelEdit, busy: saving, error: saveError } : undefined}
+          />
+        ) : (
+          <p class="room-playing-as">
+            Playing as{' '}
+            <strong>
+              <NameIcon emoji={emoji} />
+              {trimmed}
+            </strong>
+            <button type="button" class="room-change" onClick={startEdit} aria-label="Change your name" title="Change your name">
+              <Pencil size={12} aria-hidden="true" />
+            </button>
+          </p>
+        )}
       </div>
 
       <div class="room-body">

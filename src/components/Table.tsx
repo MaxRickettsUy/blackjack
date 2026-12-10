@@ -494,7 +494,7 @@ const OUTCOME: Record<string, string> = {
   surrender: 'Surrendered',
 };
 
-/** A player's hand: cards fanned up and to the right, with the total and result below. */
+/** A player's hand: cards fanned up and to the right, with its total below, coloured by the result. */
 export function Hand({
   hand,
   active,
@@ -518,20 +518,17 @@ export function Hand({
   const n = hand.cards.length;
   const [showTotals] = useShowTotals();
   const switchProps = useTotalsToggle('total');
+  // One word or number per hand, never two: the result colours it rather than being added to it.
+  // With totals hidden (Settings), a finished hand shows its result in words instead.
   let label = '';
   if (n) {
-    // With totals hidden (Settings), only the outcome words show: Blackjack, Bust, the result.
     if (hand.status === 'blackjack') label = 'Blackjack';
     else if (hand.status === 'bust') label = showTotals ? `Bust ${hand.total}` : 'Bust';
+    else if (hand.status === 'surrendered' || hand.outcome === 'surrender') label = 'Surrendered';
     else if (showTotals) label = hand.soft && hand.total < 21 ? `Soft ${hand.total}` : `${hand.total}`;
+    else if (hand.outcome) label = OUTCOME[hand.outcome];
   }
-  const result = hand.outcome
-    ? OUTCOME[hand.outcome]
-    : hand.status === 'doubled'
-      ? 'Doubled'
-      : hand.status === 'surrendered'
-        ? 'Surrendered'
-        : null;
+  const tone = hand.outcome === 'win' || hand.outcome === 'blackjack' ? ' win' : hand.outcome === 'lose' ? ' lose' : '';
 
   return (
     <div class={`hand${active ? ' active' : ''}${dim ? ' dim' : ''}`}>
@@ -548,10 +545,9 @@ export function Hand({
           <PlayingCard key={c.id} card={c} style={{ left: `${i * dx}px`, bottom: `${i * dy}px`, zIndex: i }} />
         ))}
       </div>
-      {pill && (label || result) && (
-        <div class={`total-pill${hand.status === 'bust' ? ' bust' : ''}${hand.status === 'blackjack' ? ' bj' : ''}`}>
+      {pill && label && (
+        <div class={`total-pill${hand.status === 'bust' ? ' bust' : ''}${hand.status === 'blackjack' ? ' bj' : ''}${tone}`}>
           {label}
-          {result && <span class={`pill-result ${hand.outcome ?? ''}${label ? '' : ' alone'}`}>{result}</span>}
         </div>
       )}
     </div>

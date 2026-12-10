@@ -8,7 +8,7 @@ import { SCENARIOS, type Scenario, sampleTable } from './samples.ts';
 
 /** The stages of a hand in order, and how long Play hand stays on each before moving on. */
 const HAND_ORDER: Scenario[] = ['waiting', 'preflop', 'flop', 'turn', 'river', 'showdown'];
-const STEP_MS: Record<Scenario, number> = { waiting: 1500, preflop: 2500, flop: 3000, turn: 3000, river: 3500, showdown: 0 };
+const STEP_MS: Record<Scenario, number> = { waiting: 1500, preflop: 4000, flop: 3000, turn: 3000, river: 3500, showdown: 0 };
 
 /**
  * /holdem: the Texas Hold'em table design, drawn from sample hands, before the engine exists.

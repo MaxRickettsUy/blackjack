@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import { openTable, reconcileChips } from '../server/games.ts';
 import { HoldemRoom } from '../server/holdem/room.ts';
 import { Wallets, holdings } from '../server/wallets.ts';
-import type { HoldemView } from '../shared/holdem.ts';
+import { type HoldemView, dealTime } from '../shared/holdem.ts';
 
 /** A Hold'em table: buy-ins, dealing, clocks, leaving, hidden cards and saving (docs/casino-plan.md, 2a). */
 
@@ -13,6 +13,9 @@ async function pass(ms: number) {
     await new Promise((r) => setImmediate(r));
   }
 }
+
+/** From sitting down to the first turn: the 3 seconds before a deal, then the cards going round `players`. */
+const untilFirstTurn = (players: number) => pass(3100 + dealTime(players) + 300);
 
 function setup() {
   const wallets = new Wallets(() => true);
@@ -149,7 +152,7 @@ describe('a hand', () => {
     sit('t-ana', 'Ana');
     sit('t-bo', 'Bo');
     const before = money(wallets);
-    await pass(3100);
+    await untilFirstTurn(2);
     for (let guard = 0; guard < 100 && room.view().street !== 'showdown'; guard++) {
       actFor(room);
       await pass(1500);
@@ -164,11 +167,27 @@ describe('a hand', () => {
     assert.equal(room.view().hand, 2, 'the next hand is dealt');
   });
 
+  test('nobody acts while the cards are going round; the first turn comes once they have landed', async () => {
+    const { room, sit } = setup();
+    sit('t-ana', 'Ana');
+    sit('t-bo', 'Bo');
+    sit('t-cy', 'Cy');
+    await pass(3100);
+    const dealing = room.view();
+    assert.equal(dealing.street, 'preflop');
+    assert.ok(dealing.players.every((p) => p.cards.length === 2), 'the cards are out');
+    assert.equal(dealing.turn, null, 'but nobody is on turn yet');
+    assert.equal(dealing.deadline, null, 'and no clock is running');
+    for (const p of room.players.values()) assert.throws(() => room.act(p.token, { kind: 'fold' }), /still being dealt/);
+    await pass(dealTime(3) + 300);
+    assert.ok(room.view().turn, 'the first turn, once the last card has landed');
+  });
+
   test("the clock checks or folds for you; two in a row and you're sitting out", async () => {
     const { room, sit } = setup();
     sit('t-ana', 'Ana');
     sit('t-bo', 'Bo');
-    await pass(3100);
+    await untilFirstTurn(2);
     const first = room.view().turn!.playerId;
     const p = [...room.players.values()].find((q) => q.id === first)!;
     await pass(20_100);
@@ -188,7 +207,7 @@ describe('a hand', () => {
     sit('t-ana', 'Ana');
     sit('t-bo', 'Bo');
     sit('t-cy', 'Cy');
-    await pass(3100);
+    await untilFirstTurn(3);
     const leaver = [...room.players.values()].find((q) => q.id !== room.view().turn!.playerId)!;
     room.leave(leaver.token);
     assert.notEqual(leaver.seat, null, 'still seated while the hand plays');
@@ -209,7 +228,7 @@ describe('saving', () => {
     sit('t-ana', 'Ana');
     sit('t-bo', 'Bo');
     const before = money(wallets);
-    await pass(3100);
+    await untilFirstTurn(2);
     actFor(room, 'allin');
     const saved = JSON.parse(JSON.stringify(room.snapshot()));
     assert.deepEqual(

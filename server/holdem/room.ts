@@ -1,4 +1,4 @@
-import { type HoldemPlayerView, type HoldemView, type LastAction, type PokerAction, type Street, stakesLabel } from '../../shared/holdem.ts';
+import { type HoldemPlayerView, type HoldemView, type LastAction, type PokerAction, type Street, dealTime, stakesLabel } from '../../shared/holdem.ts';
 import { describeHand } from '../../shared/poker.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
 import { npcName } from '../npc.ts';
@@ -32,6 +32,7 @@ const TIMING = {
   nextHand: 3_000, // between one hand ending and the next being dealt
   street: 900, // before the flop, turn or river comes out
   showdown: 1_200, // before the cards are turned up
+  dealt: 250, // after the last hole card lands, before the first turn
   results: 5_000, // the results stay on the table this long
   turn: 20_000,
   turnAway: 6_000, // when the player whose turn it is has disconnected
@@ -78,6 +79,8 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   private resting = true;
   /** The finished hand's results are on the table; the next hand comes when they clear. */
   private showingResults = false;
+  /** The hole cards are still going round the table: nobody acts until they've all landed. */
+  private dealing = false;
   private stepTimer: NodeJS.Timeout | null = null;
 
   constructor(
@@ -145,7 +148,8 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   /** Leaving mid-hand: fold now if it's your turn, else when it comes; cash out when the hand ends. */
   protected leaveMidHand(p: HoldemPlayer) {
     p.leaving = true;
-    if (this.hand?.toAct?.id === p.id) this.act(p.token, { kind: 'fold' });
+    // While the cards are going out, the fold waits for the deal (drive() folds anyone leaving).
+    if (this.hand?.toAct?.id === p.id && !this.dealing) this.act(p.token, { kind: 'fold' });
   }
 
   protected onAway(p: HoldemPlayer) {
@@ -271,7 +275,16 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     );
     this.resting = false;
     this.addLog(`Hand ${this.handNumber}: blinds $${this.stakes.small}/$${this.stakes.big}`, 'info');
-    this.drive();
+    // The table deals a card at a time (shared/holdem.ts): the first turn waits for the last one.
+    this.dealing = true;
+    const hand = this.hand;
+    this.stepTimer = setTimeout(() => {
+      this.stepTimer = null;
+      this.dealing = false;
+      if (this.hand !== hand) return;
+      this.drive();
+      this.emit();
+    }, dealTime(players.length) + TIMING.dealt);
   }
 
   /** Moves the hand along: wait for the player to act, deal the next street, or show down. */
@@ -316,6 +329,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   act(token: string, action: PokerAction, forced = false) {
     const hand = this.hand;
     const p = forced ? this.byId(hand?.toAct?.id ?? '') : this.seated(token);
+    if (this.dealing) throw new GameError('Hold on, the cards are still being dealt.');
     if (!hand || !p || hand.step !== 'act' || hand.toAct?.id !== p.id) throw new GameError("It isn't your turn.");
     hand.act(p.id, action);
     if (!forced) p.timeouts = 0;
@@ -531,7 +545,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       button: hand ? this.button : null,
       smallBlind: hand ? order[hand.smallBlind].seat : null,
       bigBlind: hand ? order[hand.bigBlind].seat : null,
-      turn: hand && hand.step === 'act' ? hand.options(hand.toAct!.id) : null,
+      turn: hand && hand.step === 'act' && !this.dealing ? hand.options(hand.toAct!.id) : null,
       players,
       hand: this.handNumber,
     };

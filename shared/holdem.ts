@@ -129,3 +129,30 @@ export const STAKES = [
 export type StakesId = (typeof STAKES)[number]['id'];
 
 export const stakesLabel = (s: { small: number; big: number }) => `$${s.small}/$${s.big}`;
+
+/*
+ * The deal, as a poker dealer does it: one card at a time off the deck, starting with the player
+ * left of the button and going round the table twice. Before the flop, the turn and the river the
+ * dealer burns a card, then deals the street. The table draws it at this pace, and the server
+ * holds the first turn until the last hole card has landed.
+ */
+
+/** Between one card leaving the deck and the next. */
+export const DEAL_STEP = 170;
+/** A card's flight from the deck to its place (src/components/Card.tsx). */
+export const DEAL_FLIGHT = 460;
+
+/** From the first hole card leaving the deck to the last one landing, for `players` dealt in. */
+export const dealTime = (players: number) => (2 * players - 1) * DEAL_STEP + DEAL_FLIGHT;
+
+/**
+ * When each player's hole cards leave the deck, in ms from the start of the deal: the first card
+ * to the player left of the button, round the table, then the second cards the same way.
+ */
+export function holeCardDelays(view: Pick<HoldemView, 'players' | 'button' | 'seats'>): Map<string, [number, number]> {
+  const dealt = view.players.filter((p) => p.cards.length > 0);
+  const button = view.button ?? 0;
+  // Seats after the button come first; the button itself is dealt last.
+  const order = dealt.sort((a, b) => ((a.seat - button - 1 + view.seats) % view.seats) - ((b.seat - button - 1 + view.seats) % view.seats));
+  return new Map(order.map((p, i) => [p.id, [i * DEAL_STEP, (order.length + i) * DEAL_STEP]]));
+}

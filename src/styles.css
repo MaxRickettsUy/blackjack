@@ -4776,3 +4776,32 @@ a.door:hover .art-holdem .card {
   margin: 0 0 18px;
   max-width: 420px;
 }
+
+/* Burned cards, squared up under the deck on the oval: one before each street. */
+.ov-burn {
+  --cw: 52px;
+  position: absolute;
+  width: 52px;
+  height: 73px;
+  transform: translate(-50%, -50%);
+}
+
+/* The deck on a phone, tucked beside the board. */
+.pk-c-top {
+  position: relative;
+}
+
+.pk-c-deck {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 26px;
+  height: 37px;
+  border-radius: 3px;
+  background: var(--back-img, url('/backs/default.jpg')) center / cover;
+  box-shadow:
+    1px 1px 0 #e9e3d6,
+    2px 2px 0 #b8b0a0,
+    0 6px 10px -4px rgb(0 0 0 / 0.7);
+  transform: translateY(-50%) rotate(-8deg);
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { type HoldemPlayerView, type HoldemView, actionLabel, holdemPrint, potTotal } from '../../../shared/holdem.ts';
+import { DEAL_FLIGHT, DEAL_STEP, type HoldemPlayerView, type HoldemView, actionLabel, holdemPrint, holeCardDelays, potTotal } from '../../../shared/holdem.ts';
 import type { Card, PublicCard } from '../../../shared/types.ts';
 import { feltPrint } from '../../../shared/themes.ts';
 import { money } from '../../format.ts';
@@ -75,10 +75,21 @@ function winningCards(view: HoldemView): Set<string> | null {
   return winner?.best ? new Set(winner.best.cards) : null;
 }
 
-/** How long a new board card lies face down after it's dealt, before it's turned over. */
-const FLIP_AFTER = 650;
+/** How long new board cards lie face down after the last one lands, before they're turned over. */
+const FLIP_PAUSE = 200;
 /** The river waits a beat longer: it's the card everyone's waiting on. */
-const RIVER_FLIP_AFTER = 1150;
+const RIVER_FLIP_PAUSE = 700;
+
+/**
+ * When a street's new cards turn over, in ms after it arrives: the dealer burns a card, deals the
+ * street's cards one at a time, and turns them over once the last has landed.
+ */
+export function boardFlipAfter(board: number, fresh: number) {
+  return fresh * DEAL_STEP + DEAL_FLIGHT + (board === 5 && fresh === 1 ? RIVER_FLIP_PAUSE : FLIP_PAUSE);
+}
+
+/** Cards burned so far this hand: one before each of the flop, the turn and the river. */
+const burnsFor = (board: number) => Math.max(0, board - 2);
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -94,7 +105,7 @@ function useTurnedOver(board: Card[]) {
   useEffect(() => {
     const fresh = board.filter((c) => !up.has(c.id)).map((c) => c.id);
     if (!fresh.length) return;
-    const wait = reducedMotion() ? 0 : board.length === 5 && fresh.length === 1 ? RIVER_FLIP_AFTER : FLIP_AFTER;
+    const wait = reducedMotion() ? 0 : boardFlipAfter(board.length, fresh.length);
     const t = setTimeout(() => setUp((prev) => new Set([...prev, ...fresh])), wait);
     return () => clearTimeout(t);
   }, [ids]);
@@ -104,6 +115,8 @@ function useTurnedOver(board: Card[]) {
 function Board({ view, cw, gap }: { view: HoldemView; cw: number; gap: number }) {
   const lit = winningCards(view);
   const up = useTurnedOver(view.board);
+  // A street's new cards leave the deck one at a time, after the burn card.
+  const fresh = view.board.filter((c) => !up.has(c.id)).map((c) => c.id);
   return (
     <div class="pk-board" style={{ '--cw': `${cw}px`, gap: `${gap}px` }}>
       {Array.from({ length: 5 }, (_, i) => {
@@ -112,7 +125,7 @@ function Board({ view, cw, gap }: { view: HoldemView; cw: number; gap: number })
         return (
           <div key={i} class={`pk-slot${faceUp && lit ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ width: `${cw}px`, height: `${cw * 1.405}px` }}>
             {/* Same id face down and face up, so the card turns over in place rather than being replaced. */}
-            {c && <PlayingCard key={c.id} card={faceUp ? c : { id: c.id, hidden: true }} style={{ left: 0, top: 0 }} />}
+            {c && <PlayingCard key={c.id} card={faceUp ? c : { id: c.id, hidden: true }} style={{ left: 0, top: 0 }} delay={(fresh.indexOf(c.id) + 1) * DEAL_STEP} />}
           </div>
         );
       })}
@@ -120,14 +133,30 @@ function Board({ view, cw, gap }: { view: HoldemView; cw: number; gap: number })
   );
 }
 
-/** Two hole cards, slightly fanned; face down for everyone but you until showdown. */
-function HoleCards({ cards, cw, dx, lit }: { cards: PublicCard[]; cw: number; dx: number; lit: Set<string> | null }) {
+/** The burned cards, face down and squared up under the deck, slid out one per street. */
+function BurnPile({ view }: { view: HoldemView }) {
+  const burns = burnsFor(view.board.length);
+  if (!burns) return null;
+  return (
+    <div class="ov-burn" style={at([BOARD[0] - 236, BOARD[1] + 46])} aria-label={`${burns} burned ${burns === 1 ? 'card' : 'cards'}`}>
+      {Array.from({ length: burns }, (_, k) => (
+        <PlayingCard key={`burn-${view.hand}-${k}`} card={{ id: `burn-${view.hand}-${k}`, hidden: true }} style={{ left: `${k * 3}px`, top: `${k * 2}px`, transform: `rotate(${4 + k * 3}deg)` }} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Two hole cards, slightly fanned; face down for everyone but you until showdown. `delays` are
+ * when each leaves the deck, so the deal goes round the table a card at a time.
+ */
+function HoleCards({ cards, cw, dx, lit, delays }: { cards: PublicCard[]; cw: number; dx: number; lit: Set<string> | null; delays?: [number, number] }) {
   if (!cards.length) return null;
   return (
     <div class="pk-hole-cards" style={{ '--cw': `${cw}px`, width: `${cw + dx}px`, height: `${cw * 1.405}px` }}>
       {cards.map((c, i) => (
         <div key={c.id} class={`pk-hole-card${lit && !('hidden' in c) ? (lit.has(c.id) ? ' lit' : ' unlit') : ''}`} style={{ left: `${i * dx}px`, transform: `rotate(${i ? 4 : -4}deg)` }}>
-          <PlayingCard card={c} style={{ left: 0, top: 0 }} />
+          <PlayingCard card={c} style={{ left: 0, top: 0 }} delay={delays?.[i] ?? 0} />
         </div>
       ))}
     </div>
@@ -229,13 +258,15 @@ function OvalFelt({ print, hidePrint }: { print: { lines: readonly [string, stri
 
 function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number }) {
   const lit = winningCards(view);
+  const delays = holeCardDelays(view);
   const message = feltMessage(view, skew);
   const taken = new Set(view.players.map((p) => placeOf(p, view, me)));
   return (
     <div class="stage pk-stage ov-stage" style={{ width: `${W}px`, height: `${H}px`, transform: `translate(-50%, -50%) scale(${scale})`, '--s': scale }}>
       <OvalFelt print={printFor(view)} hidePrint={!!message} />
 
-      {/* The deck sits beside the board; new cards fly in from it. */}
+      {/* The deck sits beside the board; new cards fly in from it, and burned cards go under it. */}
+      <BurnPile view={view} />
       {/* Below the upper-left player's cards and above the lower-left's. */}
       <div class="ov-deck" style={at([BOARD[0] - 252, BOARD[1] + 30])} aria-hidden="true">
         <span id="shoe-mouth" class="ov-deck-top" />
@@ -255,7 +286,7 @@ function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number 
       )}
 
       {view.players.map((p) => (
-        <OvalSeat key={p.id} p={p} place={placeOf(p, view, me)} view={view} mine={p.id === me} skew={skew} lit={lit} />
+        <OvalSeat key={p.id} p={p} place={placeOf(p, view, me)} view={view} mine={p.id === me} skew={skew} lit={lit} delays={delays.get(p.id)} />
       ))}
       {PLACES.map((pl, i) =>
         taken.has(i) || i >= view.seats ? null : (
@@ -268,7 +299,23 @@ function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number 
   );
 }
 
-function OvalSeat({ p, place, view, mine, skew, lit }: { p: HoldemPlayerView; place: number; view: HoldemView; mine: boolean; skew: number; lit: Set<string> | null }) {
+function OvalSeat({
+  p,
+  place,
+  view,
+  mine,
+  skew,
+  lit,
+  delays,
+}: {
+  p: HoldemPlayerView;
+  place: number;
+  view: HoldemView;
+  mine: boolean;
+  skew: number;
+  lit: Set<string> | null;
+  delays?: [number, number];
+}) {
   const turn = view.turn?.playerId === p.id;
   const pl = PLACES[place];
   const state = stateLine(p, view, mine);
@@ -276,7 +323,7 @@ function OvalSeat({ p, place, view, mine, skew, lit }: { p: HoldemPlayerView; pl
   return (
     <div class={`ov-seat${mine ? ' mine' : ''}${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}`}>
       <div class="ov-cards" style={at(pl.cards)}>
-        <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} />
+        <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} delays={delays} />
         {mine && p.best && view.street !== 'showdown' && <span class="total-pill pk-best">{p.best.name}</span>}
       </div>
       {/* Their chips at the table, as stacks beside their cards. */}
@@ -323,10 +370,15 @@ function CompactHoldem({ view, me, skew }: HoldemTableProps) {
   const message = feltMessage(view, skew);
   const total = potTotal(view);
   const print = printFor(view);
+  const delays = holeCardDelays(view);
   return (
     <div class="compact pk-compact">
       <div class="pk-c-top">
         <Board view={view} cw={52} gap={5} />
+        {/* The deck, tucked beside the board: every card is dealt from it. */}
+        <span class="pk-c-deck" aria-hidden="true">
+          <span id="shoe-mouth" class="ov-deck-top" />
+        </span>
       </div>
       <div class="c-message">
         {message ? (
@@ -346,22 +398,22 @@ function CompactHoldem({ view, me, skew }: HoldemTableProps) {
 
       <ul class="c-others" aria-label="Other players">
         {others.map((p) => (
-          <MiniSeat key={p.id} p={p} view={view} skew={skew} />
+          <MiniSeat key={p.id} p={p} view={view} skew={skew} delays={delays.get(p.id)} />
         ))}
       </ul>
 
-      {mine && <MySeat p={mine} view={view} skew={skew} />}
+      {mine && <MySeat p={mine} view={view} skew={skew} delays={delays.get(mine.id)} />}
     </div>
   );
 }
 
-function MiniSeat({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew: number }) {
+function MiniSeat({ p, view, skew, delays }: { p: HoldemPlayerView; view: HoldemView; skew: number; delays?: [number, number] }) {
   const turn = view.turn?.playerId === p.id;
   const state = stateLine(p, view);
   return (
     <li class={`mini-seat pk-mini${turn ? ' active' : ''}${p.folded ? ' folded' : ''}${p.won ? ' won' : ''}${p.connected ? '' : ' away'}`}>
       <div class="pk-mini-cards">
-        {p.cards.length ? <HoleCards cards={p.cards} cw={p.cards.some((c) => !('hidden' in c)) ? 30 : 24} dx={p.cards.some((c) => !('hidden' in c)) ? 16 : 9} lit={null} /> : <span class="mini-empty pk-mini-empty" />}
+        {p.cards.length ? <HoleCards cards={p.cards} cw={p.cards.some((c) => !('hidden' in c)) ? 30 : 24} dx={p.cards.some((c) => !('hidden' in c)) ? 16 : 9} lit={null} delays={delays} /> : <span class="mini-empty pk-mini-empty" />}
       </div>
       <div class="mini-text">
         <span class="mini-name">
@@ -380,7 +432,7 @@ function MiniSeat({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; sk
   );
 }
 
-function MySeat({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew: number }) {
+function MySeat({ p, view, skew, delays }: { p: HoldemPlayerView; view: HoldemView; skew: number; delays?: [number, number] }) {
   const turn = view.turn?.playerId === p.id;
   const lit = winningCards(view);
   const state = stateLine(p, view, true);
@@ -392,7 +444,7 @@ function MySeat({ p, view, skew }: { p: HoldemPlayerView; view: HoldemView; skew
       </div>
       <div class="pk-me-cards">
         {p.cards.length ? (
-          <HoleCards cards={p.cards} cw={76} dx={50} lit={lit} />
+          <HoleCards cards={p.cards} cw={76} dx={50} lit={lit} delays={delays} />
         ) : (
           <span class="c-hands-empty">{view.street === 'waiting' ? 'Your cards land here' : 'Folded'}</span>
         )}

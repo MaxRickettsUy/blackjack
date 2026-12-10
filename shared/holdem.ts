@@ -137,7 +137,7 @@ export const stakesLabel = (s: { small: number; big: number }) => `$${s.small}/$
  * holds the first turn until the last hole card has landed.
  */
 
-/** Between one card leaving the deck and the next. */
+/** Between one card leaving the deck and the next. Blackjack deals at the same pace (server/room.ts). */
 export const DEAL_STEP = 170;
 /** A card's flight from the deck to its place (src/components/Card.tsx). */
 export const DEAL_FLIGHT = 460;

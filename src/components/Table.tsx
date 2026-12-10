@@ -9,7 +9,7 @@ import { playChipRiffle } from '../sound.ts';
 import { CompactTable } from './CompactTable.tsx';
 import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
-import { NameIcon, ReactButton, Reactions } from './Emoji.tsx';
+import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 
 export type Pt = [number, number];
@@ -76,10 +76,14 @@ export function Table(props: TableProps) {
       ) : (
         <WideTable {...props} scale={Math.max(0.2, Math.min(width / W, height / H))} />
       )}
-      {/* Anyone seated can react; it floats up from their seat on every screen. On a phone the
-          button lives in your own seat instead (CompactTable). */}
+      {/* Anyone seated can react or quick-chat; it floats up from their seat on every screen. The
+          reactions sit bottom right, quick chat bottom left. On a phone both buttons live in your
+          own seat instead (CompactTable). */}
       {width > 0 && !compact && props.table.players.some((p) => p.id === props.me) && (
-        <ReactButton onReact={(emoji) => props.send({ t: 'react', emoji })} />
+        <>
+          <ChatButton onSay={(line) => props.send({ t: 'react', emoji: line })} />
+          <ReactButton onReact={(emoji) => props.send({ t: 'react', emoji })} />
+        </>
       )}
     </div>
   );

@@ -56,7 +56,7 @@ export function HoldemPlay({ table, conn }: { table: HoldemView; conn: Connectio
   const me = table.players.find((p) => p.id === conn.playerId);
   return (
     <>
-      <HoldemTable view={table} me={conn.playerId} skew={conn.skew} />
+      <HoldemTable view={table} me={conn.playerId} skew={conn.skew} reactions={conn.reactions} onReact={(emoji) => conn.send({ t: 'react', emoji })} />
       {me ? (
         <HoldemDock
           view={table}

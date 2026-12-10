@@ -155,9 +155,14 @@ function ProfileDetails({
                   </a>
                 ) : (
                   <>
-                    {/* A locked back keeps its table secret: no name, no code, no link. */}
+                    {/* A locked back keeps its table secret: no name, no link, and only its code's first and last letters, as a hint. */}
                     <BackTile src={themeBack(code)} locked size={tile} />
                     <span class="collection-name">Secret table</span>
+                    <span class="collection-code hint" aria-label={`Its code starts with ${code[0]} and ends with ${code[code.length - 1]}`}>
+                      {code[0]}
+                      {'*'.repeat(code.length - 2)}
+                      {code[code.length - 1]}
+                    </span>
                   </>
                 )}
               </li>

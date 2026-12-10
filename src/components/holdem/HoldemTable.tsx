@@ -6,7 +6,8 @@ import { money } from '../../format.ts';
 import { PlayingCard } from '../Card.tsx';
 import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
-import { NameIcon } from '../Emoji.tsx';
+import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
+import type { Reaction } from '../../net.ts';
 import { COMPACT_BELOW, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
 
 /**
@@ -57,6 +58,10 @@ export interface HoldemTableProps {
   view: HoldemView;
   me: string | null;
   skew: number;
+  /** Reactions and quick chat in flight, to float up from people's seats. */
+  reactions: Reaction[];
+  /** Send an emoji reaction or a quick-chat line to the table. */
+  onReact: (emoji: string) => void;
 }
 
 export function HoldemTable(props: HoldemTableProps) {
@@ -66,6 +71,14 @@ export function HoldemTable(props: HoldemTableProps) {
   return (
     <div class={`stage-box ${compact ? 'is-compact' : 'is-wide'}`} ref={box}>
       {width === 0 ? null : compact ? <CompactHoldem {...props} /> : <WideOval {...props} scale={Math.max(0.2, Math.min(width / W, height / H))} />}
+      {/* Reactions bottom right and quick chat bottom left, as at blackjack, once you're seated.
+          On a phone both live in your own seat instead (MySeat). */}
+      {width > 0 && !compact && props.view.players.some((p) => p.id === props.me) && (
+        <>
+          <ChatButton onSay={props.onReact} />
+          <ReactButton onReact={props.onReact} />
+        </>
+      )}
     </div>
   );
 }
@@ -317,7 +330,7 @@ function OvalFelt({ print, hidePrint }: { print: { lines: readonly [string, stri
   );
 }
 
-function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number }) {
+function WideOval({ view, me, skew, reactions, scale }: HoldemTableProps & { scale: number }) {
   const lit = winningCards(view);
   const delays = holeCardDelays(view);
   const message = feltMessage(view, skew);
@@ -360,7 +373,7 @@ function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number 
       )}
 
       {view.players.map((p) => (
-        <OvalSeat key={p.id} p={p} place={placeOf(p, view, me)} view={view} mine={p.id === me} skew={skew} lit={lit} delays={delays.get(p.id)} gathering={!!gathering} />
+        <OvalSeat key={p.id} p={p} place={placeOf(p, view, me)} view={view} mine={p.id === me} skew={skew} lit={lit} delays={delays.get(p.id)} gathering={!!gathering} reactions={reactions} />
       ))}
       {PLACES.map((pl, i) =>
         taken.has(i) || i >= view.seats ? null : (
@@ -408,6 +421,7 @@ function OvalSeat({
   lit,
   delays,
   gathering,
+  reactions,
 }: {
   p: HoldemPlayerView;
   place: number;
@@ -418,6 +432,7 @@ function OvalSeat({
   delays?: [number, number];
   /** Bets are on their way into the pot: a pot won waits for them before it's pushed. */
   gathering: boolean;
+  reactions: Reaction[];
 }) {
   const turn = view.turn?.playerId === p.id;
   const pl = PLACES[place];
@@ -428,6 +443,10 @@ function OvalSeat({
       <div class="ov-cards" style={at(pl.cards)}>
         <HoleCards cards={p.cards} cw={cw} dx={mine ? 44 : 30} lit={lit} delays={delays} />
         {mine && p.best && view.street !== 'showdown' && <span class="total-pill pk-best">{p.best.name}</span>}
+      </div>
+      {/* Their reactions and quick chat rise over their cards, inside the rail at every seat. */}
+      <div class="ov-react" style={at(pl.cards)}>
+        <Reactions list={reactions} playerId={p.id} />
       </div>
       {/* Their chips at the table, as stacks beside their cards. */}
       <div class="ov-chips" style={at(pl.chips)}>
@@ -468,7 +487,7 @@ function OvalSeat({
    The oval doesn't fit a phone held upright, so there the table is blackjack's zoomed-in view:
    the board and pot at the top, everyone else two to a row, and your seat at the bottom. */
 
-function CompactHoldem({ view, me, skew }: HoldemTableProps) {
+function CompactHoldem({ view, me, skew, reactions, onReact }: HoldemTableProps) {
   const mine = view.players.find((p) => p.id === me) ?? null;
   // Everyone else in order clockwise from you, as they sit around the oval on a wider screen.
   const others = view.players.filter((p) => p.id !== me).sort((a, b) => placeOf(a, view, me) - placeOf(b, view, me));
@@ -511,7 +530,14 @@ function CompactHoldem({ view, me, skew }: HoldemTableProps) {
         ))}
       </ul>
 
-      {mine && <MySeat p={mine} view={view} skew={skew} delays={delays.get(mine.id)} />}
+      {/* Everyone else's reactions rise over the middle of the table, labelled with who sent them, as at blackjack. */}
+      <div class="c-reaction-layer">
+        {others.map((p) => (
+          <Reactions key={p.id} list={reactions} playerId={p.id} label={p.name} />
+        ))}
+      </div>
+
+      {mine && <MySeat p={mine} view={view} skew={skew} delays={delays.get(mine.id)} reactions={reactions} onReact={onReact} />}
     </div>
   );
 }
@@ -550,7 +576,21 @@ function MiniSeat({ p, view, skew, delays }: { p: HoldemPlayerView; view: Holdem
   );
 }
 
-function MySeat({ p, view, skew, delays }: { p: HoldemPlayerView; view: HoldemView; skew: number; delays?: [number, number] }) {
+function MySeat({
+  p,
+  view,
+  skew,
+  delays,
+  reactions,
+  onReact,
+}: {
+  p: HoldemPlayerView;
+  view: HoldemView;
+  skew: number;
+  delays?: [number, number];
+  reactions: Reaction[];
+  onReact: (emoji: string) => void;
+}) {
   const turn = view.turn?.playerId === p.id;
   const lit = winningCards(view);
   // Out of this hand (folded, sitting out, or just sat down): the empty spot where your cards would
@@ -565,6 +605,9 @@ function MySeat({ p, view, skew, delays }: { p: HoldemPlayerView; view: HoldemVi
           <PrizeStacks amount={p.won} size={24} label={`You win ${money(p.won)}`} />
         </div>
       )}
+      {/* Reactions from the top-right corner of your seat and quick chat from the top-left, as at blackjack. */}
+      <ReactButton onReact={onReact} />
+      <ChatButton onSay={onReact} />
       {view.button === p.seat && <span class="pk-dealer-btn pk-me-btn">D</span>}
       <div class="c-bank">
         <BankStacks amount={p.stack} size={20} max={8} kinds={3} label={`Your chips: ${money(p.stack)}`} />
@@ -592,6 +635,7 @@ function MySeat({ p, view, skew, delays }: { p: HoldemPlayerView; view: HoldemVi
         )}
       </div>
       {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
+      <Reactions list={reactions} playerId={p.id} />
     </section>
   );
 }

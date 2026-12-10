@@ -1,6 +1,6 @@
-import { SmilePlus } from 'lucide-preact';
+import { MessageCircle, SmilePlus } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ICONS, REACTIONS } from '../../shared/emoji.ts';
+import { ICONS, QUICK_CHAT, REACTIONS, isQuickChat } from '../../shared/emoji.ts';
 import type { Reaction } from '../net.ts';
 
 /** Closes a popover on a tap outside it or on Escape. */
@@ -89,6 +89,31 @@ export function ReactButton({ onReact }: { onReact: (e: string) => void }) {
   );
 }
 
+/**
+ * The quick-chat button, opposite the reaction button: a few words to send the table, which rise
+ * from your seat like a reaction. Stays open for a quick few taps, as the reactions do.
+ */
+export function ChatButton({ onSay }: { onSay: (line: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  return (
+    <div class="react-fab chat-fab" ref={ref}>
+      <button type="button" class={`react-toggle${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Quick chat">
+        <MessageCircle size={21} aria-hidden="true" />
+      </button>
+      {open && (
+        <div class="react-pop chat-pop" role="toolbar" aria-label="Say something">
+          {QUICK_CHAT.map((line) => (
+            <button key={line} type="button" class="chat-opt" onClick={() => onSay(line)}>
+              {line}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Reactions rising from one seat. Each drifts a little sideways, by its id, so a burst fans out. */
 export function Reactions({ list, playerId, label }: { list: Reaction[]; playerId: string; label?: string }) {
   const mine = list.filter((r) => r.playerId === playerId);
@@ -97,7 +122,8 @@ export function Reactions({ list, playerId, label }: { list: Reaction[]; playerI
     <div class="reactions" aria-hidden="true">
       {mine.map((r) => (
         <span key={r.id} class="reaction" style={{ '--dx': `${((r.id * 37) % 41) - 20}px` }}>
-          {r.emoji}
+          {/* Quick chat rises as words in a bubble; a reaction as the emoji itself. */}
+          {isQuickChat(r.emoji) ? <span class="reaction-chat">{r.emoji}</span> : r.emoji}
           {label && <span class="reaction-name">{label}</span>}
         </span>
       ))}

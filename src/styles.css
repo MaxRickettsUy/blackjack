@@ -1395,31 +1395,16 @@ a.door:hover .art-holdem .card {
   border-color: transparent;
 }
 
-.pill-result {
-  font-weight: 500;
-  font-size: 12.5px;
-  padding-left: 8px;
-  border-left: 1px solid rgb(255 255 255 / 0.25);
-  color: var(--muted);
-}
-
-.pill-result.alone {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.pill-result.win,
-.pill-result.blackjack {
+/* A finished hand's badge takes the result's colour: green for a win, red for a loss. Blackjack
+   keeps its gold, and a push stays plain. */
+.total-pill.win:not(.bj) {
   color: var(--up);
+  border-color: rgb(143 240 164 / 0.5);
 }
 
-.pill-result.lose {
+.total-pill.lose {
   color: var(--down);
-}
-
-.total-pill.bj .pill-result {
-  color: #2b1a0e;
-  border-color: rgb(43 26 14 / 0.3);
+  border-color: rgb(240 153 138 / 0.45);
 }
 
 /* ─── Seats ────────────────────────────────────────────────────────────── */
@@ -4373,10 +4358,6 @@ a.door:hover .art-holdem .card {
 
 .c-hands.n3 {
   gap: 6px;
-}
-
-.c-hands.n3 .pill-result {
-  display: none;
 }
 
 .c-hands-empty {

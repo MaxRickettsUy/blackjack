@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
-import { OPEN_GAMES, reconcileChips, restoreTable, type TableSnapshot } from '../server/games.ts';
+import { OPEN_GAMES, openTable, reconcileChips, restoreTable, saveTable, type TableSnapshot } from '../server/games.ts';
 import { Room } from '../server/room.ts';
 import { Wallets, profitOf } from '../server/wallets.ts';
 
@@ -81,5 +81,33 @@ describe('chips on tables', () => {
     assert.throws(() => room.buybackFloor('tok-poker-player-02'), /below \$10/, 'chips on a poker table block a buyback');
     p.wallet.onTables = 0;
     assert.equal(room.buybackFloor('tok-poker-player-02'), 10);
+  });
+});
+
+describe("a table's idle time", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  test('carries on across a restart, so an empty table is still forgotten six hours after its last use', () => {
+    for (const game of ['blackjack', 'holdem'] as const) {
+      const wallets = new Wallets(() => false);
+      const table = openTable(game, 'IDLE', () => {}, wallets);
+      table.lastActive = Date.now() - 5 * HOUR;
+      const saved = JSON.parse(JSON.stringify(saveTable(table))) as TableSnapshot;
+      const back = restoreTable(saved, () => {}, new Wallets(() => false))!;
+      assert.equal(back.lastActive, table.lastActive, `${game}: five hours idle, not none`);
+      table.destroy();
+      back.destroy();
+    }
+  });
+
+  test('a save from before it was kept counts from the restart, and a time in the future is ignored', () => {
+    const wallets = new Wallets(() => false);
+    const table = openTable('blackjack', 'IDLE', () => {}, wallets);
+    const { lastActive: _, ...old } = saveTable(table);
+    const fromOld = restoreTable(old as TableSnapshot, () => {}, wallets)!;
+    assert.ok(Date.now() - fromOld.lastActive < 1000);
+    const ahead = restoreTable({ ...saveTable(table), lastActive: Date.now() + HOUR }, () => {}, wallets)!;
+    assert.ok(ahead.lastActive <= Date.now());
+    for (const t of [table, fromOld, ahead]) t.destroy();
   });
 });

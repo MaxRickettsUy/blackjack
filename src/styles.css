@@ -4505,15 +4505,19 @@ a.door:hover .art-holdem .card {
   transition: opacity 0.4s;
 }
 
-.pk-pot-spot {
+/* The pot on the oval: its chips centred on their point, the pills running right from theirs. */
+.pk-pot-chips {
   position: absolute;
   transform: translate(-50%, -50%);
 }
 
-.pk-pots {
+.pk-pot-pills {
+  position: absolute;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   gap: 10px;
+  white-space: nowrap;
 }
 
 .pk-pot-pill {

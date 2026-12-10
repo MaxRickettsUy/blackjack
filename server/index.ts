@@ -9,6 +9,7 @@ import { isIcon, isReaction } from '../shared/emoji.ts';
 import { THEME_CODES, isThemeCode } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
+import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable } from './games.ts';
 import type { HoldemRoom } from './holdem/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
@@ -321,6 +322,7 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
       const b = (body ?? {}) as { name?: unknown; emoji?: unknown };
       const name = cleanName(b.name);
       if (!name) return reply(400, { error: 'Enter a name.' });
+      if (isOffensiveName(name)) return reply(400, { error: OFFENSIVE_NAME });
       const emoji = b.emoji === null || b.emoji === undefined || b.emoji === '' ? null : b.emoji;
       if (emoji !== null && !isIcon(emoji)) return reply(400, { error: "That icon isn't one of the choices." });
       // Never sat down: nothing to save on the server yet; the name is kept on the device until you do.
@@ -558,6 +560,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
       if (msg.t === 'join') {
         const name = cleanName(msg.name);
         if (!name) return send({ t: 'error', message: 'Enter a name to sit down.' });
+        if (isOffensiveName(name)) return send({ t: 'error', message: OFFENSIVE_NAME });
         if (typeof msg.token !== 'string' || msg.token.length < 16 || msg.token.length > 64)
           return send({ t: 'error', message: 'Reload the page and try again.', fatal: true });
         if (!joinsHere.take('join') || !joinsPerMinute.take(ip))

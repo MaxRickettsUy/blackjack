@@ -320,7 +320,7 @@ function NameField({
   );
 }
 
-/** The links at the foot of the page; the entrance has the profile as a button at the top instead. */
+/** The links at the foot of the page; the entrance and the game rooms have the profile as a button at the top instead. */
 function LobbyLinks({ profile = true }: { profile?: boolean }) {
   return (
     <footer class="lobby-foot">
@@ -562,19 +562,16 @@ function GameRoom({
 
   return (
     <main class={`room-page room-${info.game}`}>
-      {/* The way back on the left, and your bankroll on the right (once you've sat down somewhere). */}
+      {/* The way back on the left, and your profile on the right. */}
       <div class="room-top">
         <nav class="crumb">
           <a href="/" onClick={navClick('/', go)}>
             ← buddies.casino
           </a>
         </nav>
-        {bankroll !== null && (
-          <p class="floor-bank room-bank">
-            <span class="floor-bank-label">Your bankroll</span>
-            <span class="floor-bank-amount">{money(bankroll)}</span>
-          </p>
-        )}
+        <a class="btn ghost small" href="/profile">
+          Profile
+        </a>
       </div>
 
       <header class="room-head">
@@ -585,30 +582,39 @@ function GameRoom({
         </div>
       </header>
 
+      {/* Over the tables: your bankroll on the left (once you've sat down somewhere), your name on the right. */}
       <div class="room-you">
-        {editingName ? (
-          <NameField
-            name={name}
-            onName={onName}
-            emoji={emoji}
-            onEmoji={onEmoji}
-            inputRef={nameInput}
-            nudge={nudge}
-            autoFocus={!!before}
-            edit={before ? { onSave: () => void saveEdit(), onCancel: cancelEdit, busy: saving, error: saveError } : undefined}
-          />
-        ) : (
-          <p class="room-playing-as">
-            Playing as{' '}
-            <strong>
-              <NameIcon emoji={emoji} />
-              {trimmed}
-            </strong>
-            <button type="button" class="room-change" onClick={startEdit} aria-label="Change your name" title="Change your name">
-              <Pencil size={12} aria-hidden="true" />
-            </button>
+        {bankroll !== null && (
+          <p class="floor-bank room-bank">
+            <span class="floor-bank-label">Your bankroll</span>
+            <span class="floor-bank-amount">{money(bankroll)}</span>
           </p>
         )}
+        <div class={`room-name${editingName ? ' editing' : ''}`}>
+          {editingName ? (
+            <NameField
+              name={name}
+              onName={onName}
+              emoji={emoji}
+              onEmoji={onEmoji}
+              inputRef={nameInput}
+              nudge={nudge}
+              autoFocus={!!before}
+              edit={before ? { onSave: () => void saveEdit(), onCancel: cancelEdit, busy: saving, error: saveError } : undefined}
+            />
+          ) : (
+            <p class="room-playing-as">
+              Playing as{' '}
+              <strong>
+                <NameIcon emoji={emoji} />
+                {trimmed}
+              </strong>
+              <button type="button" class="room-change" onClick={startEdit} aria-label="Change your name" title="Change your name">
+                <Pencil size={12} aria-hidden="true" />
+              </button>
+            </p>
+          )}
+        </div>
       </div>
 
       <div class="room-body">
@@ -634,7 +640,7 @@ function GameRoom({
         </form>
       </div>
 
-      <LobbyLinks />
+      <LobbyLinks profile={false} />
     </main>
   );
 }

@@ -95,6 +95,8 @@ The server caps itself so a script can't run it out of memory: at most 500 table
 
 To serve the game from your own domain, see [docs/custom-domain.md](docs/custom-domain.md): with `CANONICAL_HOST` set (for example `CANONICAL_HOST=buddies.casino`), every other address hands players off to it with their bankroll and settings.
 
+Railway deploys the `production` branch, and only a release moves it: publishing a GitHub release runs `.github/workflows/deploy-on-release.yml`, which points `production` at the release's commit. Pushes to `main` don't deploy, and pre-releases don't either. To roll back, run that workflow by hand (Actions → Deploy on release → Run workflow) with an older release's tag.
+
 To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works. A code can name its game after a colon (`HOME:blackjack`); left out, it's blackjack. Texas Hold'em tables (`POKR:holdem`) will work once Hold'em opens; until then they're skipped with a warning in the log, as are malformed entries.
 
 ## The code, by game

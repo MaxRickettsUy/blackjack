@@ -1,0 +1,43 @@
+# Deploys happen on release, not on every push to main.
+#
+# Railway deploys whatever is on the `production` branch. Publishing a GitHub release moves
+# `production` to that release's commit, and Railway deploys it. To roll back, run this workflow
+# by hand (Actions → Deploy on release → Run workflow) with an older release's tag.
+#
+# Pre-releases don't deploy. Pushes to main never deploy.
+
+name: Deploy on release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy, e.g. v0.8.0 (for a rollback)
+        required: true
+
+permissions:
+  contents: write
+
+# One deploy at a time, in the order they were asked for.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Move production to the release
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          sha=$(git rev-parse --verify "refs/tags/${TAG}^{commit}")
+          echo "Deploying ${TAG} (${sha})"
+          git push --force origin "${sha}:refs/heads/production"

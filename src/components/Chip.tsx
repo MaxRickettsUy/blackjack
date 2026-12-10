@@ -62,13 +62,14 @@ export function ChipStack({
 /**
  * How a dealer would hand over an amount: not all big chips, but a few of each, so $1,000 is a
  * $500, four $100s, three $25s and five $5s. Each size keeps back enough to break the rest into
- * smaller ones. Odd dollars (from 3:2 payouts) round down to the nearest $5.
+ * smaller ones. Odd dollars (from 3:2 payouts) round down to the nearest $5, or come in $1 chips
+ * when poker's are given.
  */
-export function toCasinoChips(amount: number): Map<Denomination, number> {
+export function toCasinoChips(amount: number, denominations: readonly Denomination[] = DENOMINATIONS): Map<Denomination, number> {
   const keepBack: Record<Denomination, number> = { 1000: 600, 500: 300, 100: 75, 25: 20, 5: 0, 1: 0 };
   const out = new Map<Denomination, number>();
   let left = Math.floor(amount);
-  for (const d of [...DENOMINATIONS].reverse()) {
+  for (const d of [...denominations].reverse()) {
     const n = Math.max(0, Math.floor((left - keepBack[d]) / d));
     if (n) out.set(d, n);
     left -= n * d;
@@ -87,6 +88,7 @@ export function BankStacks({
   kinds = 5,
   label,
   onClick,
+  denominations,
 }: {
   amount: number;
   size?: number;
@@ -95,8 +97,10 @@ export function BankStacks({
   kinds?: number;
   label: string;
   onClick?: () => void;
+  /** The chips to make it from; blackjack's by default. */
+  denominations?: readonly Denomination[];
 }) {
-  const counts = toCasinoChips(amount);
+  const counts = toCasinoChips(amount, denominations);
   if (counts.size === 0) return null;
   const step = Math.max(2, Math.round(size / 7));
   const stacks = [...counts].slice(0, kinds).map(([d, count]) => {

@@ -73,7 +73,7 @@ export interface HoldemTableProps {
   /** Send an emoji reaction or a quick-chat line to the table. */
   onReact: (emoji: string) => void;
   /**
-   * Your moves and the bet or raise amount (shared with the dock's slider): on a phone, check or
+   * Your moves and the bet or raise amount (set by the dock's quick sizes): on a phone, check or
    * call and bet or raise sit either side of your bet, in your seat. Left out, they stay in the dock.
    */
   onAct?: (c: PokerChoice) => void;

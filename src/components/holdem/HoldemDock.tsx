@@ -36,8 +36,8 @@ function seenFrom(view: HoldemView, me: string): Seen | null {
 }
 
 /**
- * The bet or raise amount, shared by the dock's slider and quick sizes and the raise button
- * (in the dock, or beside your cards on a phone). It starts at the minimum each time it becomes
+ * The bet or raise amount, set by the dock's quick sizes and sent by the raise button
+ * (in your seat). It starts at the minimum each time it becomes
  * your turn.
  */
 export function useRaiseTo(view: HoldemView, me: string | null): [number, (to: number) => void] {
@@ -112,7 +112,7 @@ export function TurnButtons({
 
 /**
  * Your controls at a Hold'em table, in the dock under it: fold, check or call, and bet or raise
- * with a slider and quick sizes. Off your turn, a line on what's happening.
+ * with quick sizes. Off your turn, a line on what's happening.
  */
 
 /** What the dock asks for: a move, as sent to the server. */
@@ -243,7 +243,6 @@ export function HoldemDock({
 
   const max = turn.maxTo;
   const canRaise = turn.minTo !== null && turn.minTo <= max;
-  const facingBet = turn.toCall > 0;
   // Quick sizes, as a raise "to" amount: a fraction of the pot after calling, on top of the call.
   const after = pot + turn.toCall;
   const sized = (f: number) => Math.min(max, Math.max(turn.minTo ?? 0, Math.round(p.bet + turn.toCall + after * f)));
@@ -279,18 +278,6 @@ export function HoldemDock({
                   {label}
                 </button>
               ))}
-            </div>
-            <div class="pk-slider">
-              <input
-                type="range"
-                min={turn.minTo!}
-                max={max}
-                step={view.blinds.small}
-                value={to}
-                onInput={(e) => setTo(Number((e.target as HTMLInputElement).value))}
-                aria-label={facingBet ? 'Raise to' : 'Bet'}
-              />
-              <span class="pk-to">{money(to)}</span>
             </div>
           </div>
         )}

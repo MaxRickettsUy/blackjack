@@ -11,7 +11,7 @@ import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
 import { creditDaily, dailyAvailable } from './daily.ts';
 import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
-import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable } from './games.ts';
+import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable, saveTable } from './games.ts';
 import type { HoldemRoom } from './holdem/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
@@ -146,7 +146,7 @@ let saveFailed = false;
 function save() {
   saveTimer = null;
   try {
-    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map((r) => r.snapshot()), reset: resetDone };
+    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map(saveTable), reset: resetDone };
     mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     writeFileSync(DATA_FILE, JSON.stringify(data));
     if (saveFailed) console.log(`Saving tables to ${DATA_FILE} works again`);

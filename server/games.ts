@@ -13,8 +13,17 @@ import type { Wallets } from './wallets.ts';
 /** A table of any game. */
 export type AnyTable = Room | HoldemRoom;
 
-/** A saved table of any game. One without a game is from before the casino: blackjack. */
-export type TableSnapshot = RoomSnapshot | HoldemSnapshot;
+/**
+ * A saved table of any game. One without a game is from before the casino: blackjack. `lastActive`
+ * is when someone last sat down there, so an empty table's six idle hours carry on across a restart
+ * rather than starting again; saves from before it was kept count from the restart.
+ */
+export type TableSnapshot = (RoomSnapshot | HoldemSnapshot) & { lastActive?: number };
+
+/** A table as saved: its game's own snapshot, and when it was last in use. */
+export function saveTable(table: AnyTable): TableSnapshot {
+  return { ...table.snapshot(), lastActive: table.lastActive };
+}
 
 /** The games a new table can be opened for. A game not listed here is refused, and its saved tables left out. */
 export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem'];
@@ -74,7 +83,10 @@ export function parsePermanent(spec: string): { tables: Map<string, GameKind>; w
  */
 export function restoreTable(s: TableSnapshot, onChange: (table: AnyTable) => void, wallets: Wallets): AnyTable | null {
   if (!OPEN_GAMES.includes(s.game ?? 'blackjack')) return null;
-  return s.game === 'holdem' ? HoldemRoom.restore(s, onChange, wallets) : Room.restore(s, onChange, wallets);
+  const table = s.game === 'holdem' ? HoldemRoom.restore(s, onChange, wallets) : Room.restore(s, onChange, wallets);
+  // Picks up its idle time where it left off (never in the future, whatever the clock did).
+  if (typeof s.lastActive === 'number' && s.lastActive <= Date.now()) table.lastActive = s.lastActive;
+  return table;
 }
 
 /**

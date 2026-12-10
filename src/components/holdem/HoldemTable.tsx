@@ -22,6 +22,13 @@ const OVAL = { x: 130, y: 96, w: 940, h: 520 };
 const CENTER: Pt = [600, 340];
 const BOARD: Pt = [600, 300];
 const POT: Pt = [600, 390];
+/**
+ * The deck, on the left between the two left-hand players' cards: clear of the board, and of the
+ * upper-left player's bet, which sits between their cards and the board. The burn pile is tucked
+ * under its lower right.
+ */
+const DECK: Pt = [300, 352];
+const BURN: Pt = [DECK[0] + 16, DECK[1] + 16];
 /** The pot's chips: left of centre, beside the "Pot" pill. Bets are gathered here and the pot pushed from here. */
 const POT_CHIPS: Pt = [POT[0] - 50, POT[1]];
 
@@ -140,7 +147,7 @@ function BurnPile({ view }: { view: HoldemView }) {
   const burns = burnsFor(view.board.length);
   if (!burns) return null;
   return (
-    <div class="ov-burn" style={at([BOARD[0] - 236, BOARD[1] + 46])} aria-label={`${burns} burned ${burns === 1 ? 'card' : 'cards'}`}>
+    <div class="ov-burn" style={at(BURN)} aria-label={`${burns} burned ${burns === 1 ? 'card' : 'cards'}`}>
       {Array.from({ length: burns }, (_, k) => (
         <PlayingCard key={`burn-${view.hand}-${k}`} card={{ id: `burn-${view.hand}-${k}`, hidden: true }} style={{ left: `${k * 3}px`, top: `${k * 2}px`, transform: `rotate(${4 + k * 3}deg)` }} />
       ))}
@@ -322,8 +329,7 @@ function WideOval({ view, me, skew, scale }: HoldemTableProps & { scale: number 
 
       {/* The deck sits beside the board; new cards fly in from it, and burned cards go under it. */}
       <BurnPile view={view} />
-      {/* Below the upper-left player's cards and above the lower-left's. */}
-      <div class="ov-deck" style={at([BOARD[0] - 252, BOARD[1] + 30])} aria-hidden="true">
+      <div class="ov-deck" style={at(DECK)} aria-hidden="true">
         <span id="shoe-mouth" class="ov-deck-top" />
       </div>
       <div class="pk-center ov-board" style={at(BOARD)}>

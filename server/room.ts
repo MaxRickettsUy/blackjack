@@ -17,6 +17,7 @@ import type {
 import { rebetAmount } from '../shared/types.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, newNpc, npcBet, npcPlay, npcTakesInsurance, npcThinkMs } from './npc.ts';
+import { DEAL_STEP } from '../shared/holdem.ts';
 import { themeMinBet } from '../shared/themes.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate, newId } from './table.ts';
 import type { Wallets } from './wallets.ts';
@@ -28,7 +29,7 @@ import { RULES } from './rules.ts';
 export { RULES };
 
 const TIMING = {
-  deal: 380, // between cards on the deal
+  deal: DEAL_STEP, // between cards on the deal (and hits): the same pace as Hold'em's
   dealer: 750, // between dealer draws
   betCountdown: 20_000, // after the first player is ready
   turn: 30_000,

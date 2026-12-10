@@ -3014,6 +3014,101 @@ a.door:hover .art-holdem .card {
   flex: 1;
 }
 
+/* The welcome: "$1,000" appears, bursts at --burst, and comes down as chips that land in stacks;
+   each stack's value, then the words and the way in, show once they've settled (--settled). */
+.welcome-art {
+  position: relative;
+  margin: 6px 0 4px;
+}
+
+.welcome-amount {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 58px;
+  font-variation-settings: 'opsz' 72;
+  line-height: 1;
+  color: var(--brass-hi);
+  text-shadow: 0 0 24px rgb(230 204 144 / 0.45);
+  white-space: nowrap;
+  animation:
+    welcome-amount-in 0.6s 0.2s var(--ease-out) both,
+    welcome-amount-burst 0.35s var(--burst) ease-in forwards;
+}
+
+@keyframes welcome-amount-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+}
+
+@keyframes welcome-amount-burst {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+    filter: blur(3px);
+  }
+}
+
+.welcome-stacks {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: flex-end;
+}
+
+.welcome-stack {
+  position: relative;
+}
+
+/* Each chip flies from the amount (--fx, --fy from its place), spinning, and lands on its stack. */
+.chip.in-stack.welcome-chip {
+  animation: welcome-chip 0.52s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes welcome-chip {
+  from {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) scale(0.5) rotate(-160deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.welcome-stack-value {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: -20px;
+  right: -20px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  animation: welcome-up 0.4s var(--settled) both;
+}
+
+.welcome-words {
+  animation: welcome-up 0.45s calc(var(--settled) + 150ms) both;
+}
+
+@keyframes welcome-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 @keyframes unlock-in {
   from {
     opacity: 0;

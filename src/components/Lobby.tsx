@@ -9,6 +9,7 @@ import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
+import { Welcome } from './Welcome.tsx';
 
 /*
  * The front of the casino, in three rooms:
@@ -743,27 +744,23 @@ export function Lobby({
     document.title = info ? `${info.name} · buddies.casino` : 'buddies.casino';
   }, [info]);
 
-  if (code) {
-    return <Invite code={code} name={name} onName={setName} emoji={emoji} onEmoji={onEmoji} busy={busy} error={error} go={go} onJoin={onJoin} />;
-  }
-  if (info) {
-    return (
-      <GameRoom
-        key={info.game}
-        info={info}
-        tables={tables}
-        name={name}
-        onName={setName}
-        emoji={emoji}
-        onEmoji={onEmoji}
-        busy={busy}
-        error={error}
-        go={go}
-        onJoin={onJoin}
-      />
-    );
-  }
-  return (
+  const page = code ? (
+    <Invite code={code} name={name} onName={setName} emoji={emoji} onEmoji={onEmoji} busy={busy} error={error} go={go} onJoin={onJoin} />
+  ) : info ? (
+    <GameRoom
+      key={info.game}
+      info={info}
+      tables={tables}
+      name={name}
+      onName={setName}
+      emoji={emoji}
+      onEmoji={onEmoji}
+      busy={busy}
+      error={error}
+      go={go}
+      onJoin={onJoin}
+    />
+  ) : (
     <Entrance
       tables={tables}
       busy={busy}
@@ -772,5 +769,12 @@ export function Lobby({
       // A code with a name joins straight away; without one, the invite page asks for it.
       onCode={(c) => (name.trim() ? onJoin(name.trim(), c) : go(`/t/${c}`))}
     />
+  );
+  return (
+    <>
+      {page}
+      {/* Someone's first time here: their $1,000 turns into chips. Once, on whichever page they arrive. */}
+      <Welcome />
+    </>
   );
 }

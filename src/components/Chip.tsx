@@ -6,6 +6,9 @@ export type Denomination = (typeof POKER_DENOMINATIONS)[number];
 
 const LABEL: Record<Denomination, string> = { 1: '1', 5: '5', 25: '25', 100: '100', 500: '500', 1000: '1k' };
 
+/** What a chip of this value says on its face ("1k" for $1,000). */
+export const chipLabel = (value: Denomination) => LABEL[value];
+
 /** Break an amount into chips, largest first. Odd dollars (from 3:2 payouts) round down to the nearest chip. */
 export function toChips(amount: number, denominations: readonly Denomination[] = DENOMINATIONS): Denomination[] {
   const out: Denomination[] = [];

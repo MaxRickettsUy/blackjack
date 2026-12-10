@@ -10,6 +10,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
+import { Daily } from './components/Daily.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
@@ -96,17 +97,21 @@ function App() {
 
   if (!joined) {
     return (
-      <Lobby
-        path={path}
-        code={code}
-        initialName={savedName()}
-        busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
-        error={conn.error?.message ?? null}
-        go={go}
-        onJoin={(name, c, game, stakes, look) => conn.join(name, c, game, stakes, look)}
-        emoji={emoji}
-        onEmoji={setEmoji}
-      />
+      <>
+        <Lobby
+          path={path}
+          code={code}
+          initialName={savedName()}
+          busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
+          error={conn.error?.message ?? null}
+          go={go}
+          onJoin={(name, c, game, stakes, look) => conn.join(name, c, game, stakes, look)}
+          emoji={emoji}
+          onEmoji={setEmoji}
+        />
+        {/* The day's free game, offered as you come in, whether to the lobby or straight to your table. */}
+        <Daily />
+      </>
     );
   }
 
@@ -197,7 +202,10 @@ function App() {
           {toast}
         </div>
       )}
-      {conn.buyback && <BuybackModal view={conn.buyback} send={conn.send} />}
+      <Daily />
+      {conn.buyback && (
+        <BuybackModal view={conn.buyback} onMove={(move) => conn.send({ t: 'buyback-move', move })} onCollect={() => conn.send({ t: 'buyback-collect' })} />
+      )}
       {conn.unlocked && (
         <UnlockPopup
           theme={conn.unlocked}

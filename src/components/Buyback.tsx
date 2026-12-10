@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BUYBACK_NAMES, type BuybackMove, type BuybackView } from '../../shared/buyback.ts';
-import type { ClientMessage } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { playChipRiffle } from '../sound.ts';
 import { PlayingCard } from './Card.tsx';
@@ -167,7 +166,18 @@ function HighLow({ view, move }: { view: Extract<BuybackView, { game: 'highlow' 
   );
 }
 
-export function BuybackModal({ view, send }: { view: BuybackView; send: (m: ClientMessage) => void }) {
+export function BuybackModal({
+  view,
+  onMove,
+  onCollect,
+  kicker = 'Buyback',
+}: {
+  view: BuybackView;
+  onMove: (m: BuybackMove) => void;
+  onCollect: () => void;
+  /** The line above the game's name: "Buyback" at a table, "Daily bonus" for the daily game. */
+  kicker?: string;
+}) {
   // The wheel and chip drop arrive decided: the result shows once the animation lands.
   const animated = view.game === 'wheel' || view.game === 'plinko';
   const [landed, setLanded] = useState(!animated);
@@ -176,10 +186,10 @@ export function BuybackModal({ view, send }: { view: BuybackView; send: (m: Clie
   useEffect(() => {
     if (finished) playChipRiffle();
   }, [finished]);
-  const move = (m: BuybackMove) => send({ t: 'buyback-move', move: m });
+  const move = onMove;
   const collect = () => {
     setCollecting(true);
-    send({ t: 'buyback-collect' });
+    onCollect();
   };
   const hint =
     view.game === 'scratch'
@@ -193,7 +203,7 @@ export function BuybackModal({ view, send }: { view: BuybackView; send: (m: Clie
   return (
     <div class="overlay buyback" role="dialog" aria-modal="true" aria-labelledby="buyback-title">
       <div class="unlock-card buyback-card">
-        <p class="unlock-kicker">Buyback</p>
+        <p class="unlock-kicker">{kicker}</p>
         <h2 id="buyback-title" class="unlock-title">
           {BUYBACK_NAMES[view.game]}
         </h2>

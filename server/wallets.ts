@@ -46,6 +46,12 @@ export interface Wallet {
   onTables?: number;
   /** Each game's record beside blackjack's `stats`. Missing until a player plays that game. */
   games?: { holdem?: HoldemStats };
+  /**
+   * When their daily game's clock last started (server/daily.ts): when they last played it, or
+   * when the wallet opened, so a new player's first daily game comes the next day (the welcome's
+   * $1,000 is that day's). Missing in wallets from before the daily game: theirs is ready.
+   */
+  dailyAt?: number;
 }
 
 /** Everything a wallet holds: its bankroll and its chips on tables. */
@@ -79,6 +85,7 @@ export class Wallets {
         history: [RULES.startingBankroll],
         stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 },
         lastSeen: Date.now(),
+        dailyAt: Date.now(),
       };
       this.map.set(token, w);
     }

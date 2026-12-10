@@ -9,6 +9,8 @@ import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
+import { Welcome } from './Welcome.tsx';
+import { BANKROLL_CHANGED } from './Daily.tsx';
 
 /*
  * The front of the casino, in three rooms:
@@ -352,7 +354,7 @@ function LobbyError({ error }: { error: string | null }) {
 function useBankroll(): number | null {
   const [bankroll, setBankroll] = useState<number | null>(null);
   useEffect(() => {
-    void (async () => {
+    const load = async () => {
       try {
         const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
         const p = (await res.json()) as Profile | null;
@@ -360,7 +362,11 @@ function useBankroll(): number | null {
       } catch {
         /* no bankroll shown */
       }
-    })();
+    };
+    void load();
+    // Fetched again when the daily game's winnings land in it.
+    window.addEventListener(BANKROLL_CHANGED, load);
+    return () => window.removeEventListener(BANKROLL_CHANGED, load);
   }, []);
   return bankroll;
 }
@@ -743,27 +749,23 @@ export function Lobby({
     document.title = info ? `${info.name} · buddies.casino` : 'buddies.casino';
   }, [info]);
 
-  if (code) {
-    return <Invite code={code} name={name} onName={setName} emoji={emoji} onEmoji={onEmoji} busy={busy} error={error} go={go} onJoin={onJoin} />;
-  }
-  if (info) {
-    return (
-      <GameRoom
-        key={info.game}
-        info={info}
-        tables={tables}
-        name={name}
-        onName={setName}
-        emoji={emoji}
-        onEmoji={onEmoji}
-        busy={busy}
-        error={error}
-        go={go}
-        onJoin={onJoin}
-      />
-    );
-  }
-  return (
+  const page = code ? (
+    <Invite code={code} name={name} onName={setName} emoji={emoji} onEmoji={onEmoji} busy={busy} error={error} go={go} onJoin={onJoin} />
+  ) : info ? (
+    <GameRoom
+      key={info.game}
+      info={info}
+      tables={tables}
+      name={name}
+      onName={setName}
+      emoji={emoji}
+      onEmoji={onEmoji}
+      busy={busy}
+      error={error}
+      go={go}
+      onJoin={onJoin}
+    />
+  ) : (
     <Entrance
       tables={tables}
       busy={busy}
@@ -772,5 +774,12 @@ export function Lobby({
       // A code with a name joins straight away; without one, the invite page asks for it.
       onCode={(c) => (name.trim() ? onJoin(name.trim(), c) : go(`/t/${c}`))}
     />
+  );
+  return (
+    <>
+      {page}
+      {/* Someone's first time here: their $1,000 turns into chips. Once, on whichever page they arrive. */}
+      <Welcome />
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
@@ -24,6 +24,13 @@ const DEV = process.env.NODE_ENV !== 'production';
 // sets RAILWAY_VOLUME_MOUNT_PATH), else in data/ next to the code.
 const DATA_DIR = process.env.DATA_DIR ?? process.env.RAILWAY_VOLUME_MOUNT_PATH ?? path.join(root, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
+/**
+ * A one-time fresh start: with RESET_SAVE set to a label (e.g. "pre-1.0"), the first start that
+ * finds a save made before that reset moves it aside as a dated backup on the same volume and
+ * starts with nobody's wallet and no tables. The label goes into every save after, so restarting
+ * with it still set changes nothing; a new label resets again.
+ */
+const RESET_SAVE = process.env.RESET_SAVE?.trim() || null;
 const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
 const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 
@@ -93,7 +100,12 @@ interface SaveFile {
   version: 2 | 3;
   wallets: Wallet[];
   rooms: TableSnapshot[];
+  /** The RESET_SAVE this save was made after, if any. */
+  reset?: string;
 }
+
+/** The reset this server's saves are made after: RESET_SAVE once it has been done, else the save's own. */
+let resetDone: string | undefined;
 
 /** Whose connection each socket is, so each gets the table as their player sees it. */
 const socketToken = new WeakMap<WebSocket, string>();
@@ -131,7 +143,7 @@ let saveFailed = false;
 function save() {
   saveTimer = null;
   try {
-    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map((r) => r.snapshot()) };
+    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map((r) => r.snapshot()), reset: resetDone };
     mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     writeFileSync(DATA_FILE, JSON.stringify(data));
     if (saveFailed) console.log(`Saving tables to ${DATA_FILE} works again`);
@@ -150,10 +162,34 @@ function load() {
   }
   if (!existsSync(DATA_FILE)) {
     console.log('No saved tables yet, starting fresh');
+    // A brand new save counts as made after any reset asked for.
+    resetDone = RESET_SAVE ?? undefined;
     return;
   }
   try {
     const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as SaveFile | TableSnapshot[];
+    const madeAfter = Array.isArray(data) ? undefined : data.reset;
+    if (RESET_SAVE && madeAfter !== RESET_SAVE) {
+      // Moved aside rather than deleted: to undo, stop the server and rename it back to rooms.json.
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const backup = path.join(DATA_DIR, `rooms.before-${RESET_SAVE.replace(/[^\w.-]/g, '_')}-${stamp}.json`);
+      let backedUp = false;
+      try {
+        renameSync(DATA_FILE, backup);
+        backedUp = true;
+      } catch (e) {
+        // No backup, no reset: carry on with the save as it is rather than lose it.
+        console.error(`Could not move the save aside for RESET_SAVE=${RESET_SAVE}, so it isn't reset:`, e);
+      }
+      if (backedUp) {
+        resetDone = RESET_SAVE;
+        const people = Array.isArray(data) ? 0 : data.wallets.length;
+        console.log(`Reset the save (RESET_SAVE=${RESET_SAVE}): ${people} wallet(s) and their tables moved to ${backup}; starting fresh`);
+        save();
+        return;
+      }
+    }
+    resetDone = madeAfter;
     // Older saves are a bare list of tables, each holding its own bankrolls; Room.restore turns
     // those into wallets.
     const saved = Array.isArray(data) ? { wallets: [], rooms: data } : data;

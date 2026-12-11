@@ -744,6 +744,9 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'deal':
           blackjack(room).dealNow(token);
           break;
+        case 'side':
+          blackjack(room).setSide(token, msg.bet, Number(msg.amount));
+          break;
         case 'rebet':
           blackjack(room).setRebet(token, Boolean(msg.on), msg.size === 'half' || msg.size === 'double' ? msg.size : 'same');
           break;

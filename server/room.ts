@@ -15,8 +15,9 @@ import type {
   Rules,
 } from '../shared/types.ts';
 import { rebetAmount } from '../shared/types.ts';
+import { type SideBets, type SideResult, SIDE_INFO, judgeBust, judgeLadies, judgePairs, sideProblem, sideTotal } from '../shared/sidebets.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
-import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcTakesInsurance, npcThinkMs } from './npc.ts';
+import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcSides, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { DEAL_STEP } from '../shared/holdem.ts';
 import { themeMinBet } from '../shared/themes.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate, newId } from './table.ts';
@@ -75,6 +76,13 @@ export interface Player extends Seat {
    */
   stackLimit: number | null;
   stack: number;
+  /** Side bets for the coming round, left down between rounds like the main bet. */
+  sides: SideBets;
+  /** This round's side bets still waiting to be settled (refunded if the server restarts). */
+  riding: SideBets;
+  /** The side bets of the last round dealt, for Same bet. */
+  lastSides: SideBets;
+  sideResults: SideResult[];
 }
 
 /** What survives a server restart: who sat where. Their money is saved in their wallet. */
@@ -93,6 +101,8 @@ export interface RoomSnapshot {
     name: string;
     seat: number | null;
     bet: number;
+    /** Side bets down for the next round. Missing in saves from before side bets. */
+    sides?: SideBets;
     /** Their chosen buy-in at this table and the chips left from it (stakes in play refunded). */
     stackLimit?: number | null;
     stack?: number;
@@ -154,6 +164,10 @@ export class Room extends Table<Player, Npc> {
       timedOut: false,
       stackLimit: null,
       stack: 0,
+      sides: {},
+      riding: {},
+      lastSides: {},
+      sideResults: [],
     };
   }
 
@@ -165,6 +179,7 @@ export class Room extends Table<Player, Npc> {
     p.ready = false;
     if (why === 'bumped') return; // their bet stays in the circle for when they're back
     p.bet = 0;
+    p.sides = {};
     if (why === 'away') p.rebet = false;
   }
 
@@ -247,7 +262,8 @@ export class Room extends Table<Player, Npc> {
     if (this.phase !== 'betting') throw new GameError('Bets are closed until this round ends.');
     if (!Number.isFinite(amount) || amount < 0 || amount % 1 !== 0) throw new GameError('Bets are whole dollars.');
     if (amount > this.rules.maxBet) throw new GameError(`The table maximum is $${this.rules.maxBet.toLocaleString()}.`);
-    if (amount > this.funds(p)) throw new GameError(p.stackLimit === null ? "You don't have that much in your bankroll." : "That's more than your table stack.");
+    if (amount + sideTotal(p.sides) > this.funds(p))
+      throw new GameError(p.stackLimit === null ? "You don't have that much in your bankroll." : "That's more than your table stack.");
     p.bet = amount;
     if (amount < this.rules.minBet) p.ready = false;
     this.maybeStart();
@@ -258,9 +274,28 @@ export class Room extends Table<Player, Npc> {
     const p = this.seated(token);
     if (this.phase !== 'betting') throw new GameError('This round has already been dealt.');
     if (ready && p.bet < this.rules.minBet) throw new GameError(`Place at least $${this.rules.minBet} to be dealt in.`);
-    if (ready && p.bet > this.funds(p)) throw new GameError(p.stackLimit === null ? "You don't have that much in your bankroll." : "That's more than your table stack.");
+    if (ready && p.bet + sideTotal(p.sides) > this.funds(p))
+      throw new GameError(p.stackLimit === null ? "You don't have that much in your bankroll." : "That's more than your table stack.");
     p.ready = ready;
     this.maybeStart();
+    this.emit();
+  }
+
+  /**
+   * A side bet's stake for the coming round (shared/sidebets.ts), 0 to take it off. It plays only
+   * with a main bet, and the two together have to fit in your bankroll or table stack.
+   */
+  setSide(token: string, kind: unknown, amount: unknown) {
+    const p = this.seated(token);
+    if (this.phase !== 'betting') throw new GameError('Bets are closed until this round ends.');
+    const problem = sideProblem(kind, amount);
+    if (problem) throw new GameError(problem);
+    const k = kind as keyof SideBets;
+    const next = { ...p.sides, [k]: amount as number };
+    if (!next[k]) delete next[k];
+    if (p.bet + sideTotal(next) > this.funds(p))
+      throw new GameError(p.stackLimit === null ? "You don't have that much in your bankroll." : "That's more than your table stack.");
+    p.sides = next;
     this.emit();
   }
 
@@ -298,7 +333,7 @@ export class Room extends Table<Player, Npc> {
   private canRebet(p: Player, size: RebetSize = 'same') {
     if (p.lastBet === null) return false;
     const bet = rebetAmount(p.lastBet, size);
-    return bet >= this.rules.minBet && bet <= Math.min(this.rules.maxBet, this.funds(p));
+    return bet >= this.rules.minBet && bet <= this.rules.maxBet && bet + sideTotal(p.lastSides) <= this.funds(p);
   }
 
   /** A buyback's winnings refill a table stack too. */
@@ -327,7 +362,7 @@ export class Room extends Table<Player, Npc> {
 
   private async startRound() {
     if (this.phase !== 'betting' || this.busy) return;
-    const players = this.seatedPlayers().filter((p) => p.ready && p.bet >= this.rules.minBet && p.bet <= this.funds(p));
+    const players = this.seatedPlayers().filter((p) => p.ready && p.bet >= this.rules.minBet && p.bet + sideTotal(p.sides) <= this.funds(p));
     if (players.length === 0) return;
     this.clearTimer();
     this.busy = true;
@@ -351,9 +386,14 @@ export class Room extends Table<Player, Npc> {
       p.insurance = null;
       p.insuranceDecided = false;
       p.inRound = false;
+      p.riding = {};
+      p.sideResults = [];
     }
     for (const p of players) {
-      this.pay(p, -p.bet);
+      // The side bets go down with the main bet, and are settled on their own.
+      this.pay(p, -(p.bet + sideTotal(p.sides)));
+      p.riding = { ...p.sides };
+      p.lastSides = { ...p.sides };
       p.lastBet = p.bet;
       p.hands = [this.newHand(p.bet)];
       p.inRound = true;
@@ -396,6 +436,7 @@ export class Room extends Table<Player, Npc> {
         this.holeRevealed = true;
         this.phase = 'dealer';
         this.addLog('Dealer has blackjack', 'lose');
+        this.settleDealtSides();
         this.emit();
         await sleep(TIMING.dealer * 1.4);
         this.settle();
@@ -404,9 +445,38 @@ export class Room extends Table<Player, Npc> {
       if (up.rank === 'A') this.addLog('Dealer checked: no blackjack', 'info');
     }
 
+    // Whether the dealer has blackjack is known now, which Lucky Ladies' top prize needs.
+    this.settleDealtSides();
     this.phase = 'playing';
     this.busy = false;
     await this.nextTurn(null);
+  }
+
+  /** Settles one side bet: pays what it won, and records how it went. */
+  private settleSide(p: Player, kind: keyof SideBets, pays: number, label: string) {
+    const bet = p.riding[kind];
+    if (!bet) return;
+    delete p.riding[kind];
+    const back = pays > 0 ? bet * (pays + 1) : 0;
+    this.pay(p, back);
+    p.sideResults.push({ kind, bet, net: back - bet, label });
+    if (back > 0) this.addLog(`${p.name}'s ${SIDE_INFO[kind].name}: ${label.toLowerCase()}, won $${fmt(back - bet)}`, 'win');
+  }
+
+  /** Perfect Pairs and Lucky Ladies, on everyone's first two cards, once the dealer has checked. */
+  private settleDealtSides() {
+    const dealerBJ = isNatural(this.dealer);
+    for (const p of this.roundPlayers()) {
+      const [a, b] = p.hands[0].cards;
+      if (p.riding.pairs) {
+        const o = judgePairs(a, b);
+        this.settleSide(p, 'pairs', o.pays, o.label);
+      }
+      if (p.riding.ladies) {
+        const o = judgeLadies(a, b, dealerBJ);
+        this.settleSide(p, 'ladies', o.pays, o.label);
+      }
+    }
   }
 
   private checkInsurance() {
@@ -613,7 +683,8 @@ export class Room extends Table<Player, Npc> {
     this.holeRevealed = true;
     this.emit();
     await sleep(TIMING.dealer);
-    const live = this.roundPlayers().some((p) => p.hands.some((h) => h.status === 'stood' || h.status === 'doubled'));
+    // The dealer plays out the hand if anyone's hand is still live, or anyone has Bust It riding on it.
+    const live = this.roundPlayers().some((p) => p.hands.some((h) => h.status === 'stood' || h.status === 'doubled') || !!p.riding.bust);
     if (live) {
       // Dealer stands on all 17s, soft ones included.
       while (handValue(this.dealer).total < 17) {
@@ -636,7 +707,12 @@ export class Room extends Table<Player, Npc> {
     else if (!dealerBJ) this.addLog(`Dealer stands on ${dealer.total}`, 'info');
 
     for (const p of this.roundPlayers()) {
-      let net = 0;
+      if (p.riding.bust) {
+        const o = judgeBust(this.dealer);
+        this.settleSide(p, 'bust', o.pays, o.label);
+      }
+      // The side bets' results count in the round's result, alongside the hands and insurance.
+      let net = p.sideResults.reduce((s, r) => s + r.net, 0);
       if (p.insurance && p.insurance > 0) {
         if (dealerBJ) {
           this.pay(p, p.insurance * 3);
@@ -696,16 +772,21 @@ export class Room extends Table<Player, Npc> {
       p.ready = false;
       p.insurance = null;
       p.insuranceDecided = false;
+      p.riding = {};
       if (p.leaving) {
         p.seat = null;
         p.leaving = false;
         p.bet = 0;
+        p.sides = {};
       }
-      // The last bet stays in the circle, like at a real table, if it's still affordable.
+      // The last bet stays in the circle, like at a real table, if it's still affordable; the side
+      // bets too, if they fit beside it.
       if (p.bet > this.funds(p)) p.bet = 0;
+      if (p.bet + sideTotal(p.sides) > this.funds(p)) p.sides = {};
       if (p.rebet && p.seat !== null && p.sockets > 0 && this.canRebet(p)) {
-        // Resized as they chose if that still works; otherwise the same bet.
+        // Resized as they chose if that still works; otherwise the same bet. Same side bets either way.
         p.bet = rebetAmount(p.lastBet!, this.canRebet(p, p.rebetSize) ? p.rebetSize : 'same');
+        p.sides = { ...p.lastSides };
         p.ready = true;
       }
       p.rebet = false;
@@ -738,6 +819,8 @@ export class Room extends Table<Player, Npc> {
         this.addLog(`${p.name} bought more chips`, 'info');
       }
       p.bet = npcBet(p.npc, p.wallet.bankroll, p.lastNet, this.rules.minBet, this.rules.maxBet);
+      p.sides = npcSides(p.npc);
+      if (p.bet + sideTotal(p.sides) > p.wallet.bankroll) p.sides = {};
       p.ready = p.bet >= this.rules.minBet;
     }
   }
@@ -848,6 +931,8 @@ export class Room extends Table<Player, Npc> {
       rebetSize: p.rebetSize,
       history: p.wallet.history,
       stats: p.wallet.stats,
+      sides: this.phase === 'betting' ? { ...p.sides } : p.inRound ? { ...p.lastSides } : {},
+      sideResults: p.sideResults,
     };
   }
 
@@ -855,7 +940,7 @@ export class Room extends Table<Player, Npc> {
   stakedFor(token: string) {
     const p = this.players.get(token);
     if (!p || !p.inRound || this.phase === 'settling') return 0;
-    return p.hands.reduce((sum, h) => sum + h.bet, 0) + (p.insurance ?? 0);
+    return p.hands.reduce((sum, h) => sum + h.bet, 0) + (p.insurance ?? 0) + sideTotal(p.riding);
   }
 
   snapshot(): RoomSnapshot & { game: 'blackjack' } {
@@ -874,6 +959,7 @@ export class Room extends Table<Player, Npc> {
           name: p.name,
           seat: p.seat,
           bet: p.bet,
+          sides: p.sides,
           stackLimit: p.stackLimit,
           stack: p.stackLimit === null ? 0 : p.stack + this.stakedFor(p.token),
         })),
@@ -923,6 +1009,10 @@ export class Room extends Table<Player, Npc> {
         awaySince: Date.now(),
         stackLimit: q.stackLimit ?? null,
         stack: q.stackLimit ? Math.min(q.stack ?? q.stackLimit, wallet.bankroll) : 0,
+        sides: q.sides ?? {},
+        riding: {},
+        lastSides: {},
+        sideResults: [],
       });
     }
     return room;

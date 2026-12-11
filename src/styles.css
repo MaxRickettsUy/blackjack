@@ -6256,3 +6256,112 @@ a.door:hover .art-holdem .card {
     transform: translate(calc(-50% + var(--to-x)), calc(-60% + var(--to-y))) scale(0.7);
   }
 }
+
+/* ─── Blackjack side bets ─────────────────────────────────────────────────
+   Three small circles beside your wager, one per side bet. While betting, tapping one (or your
+   main circle) sends the dock's chips to it, and the chosen circle glows; the line above the chips
+   says what a side bet pays. During the round they hold their chips, then glow or fade. */
+
+.side-circles {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.side-circle {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button.side-circle {
+  cursor: pointer;
+}
+
+.side-ring {
+  position: relative;
+  display: block;
+  width: calc(var(--chip) + 8px);
+  height: calc(var(--chip) + 8px);
+  border-radius: 50%;
+  border: 1.5px dashed rgb(201 164 92 / 0.55);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+/* The bottom chip centred in the ring, the rest stacking up from it (as in the main circle). */
+.side-ring .stack {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+}
+
+.side-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* The circle the chips go to, while betting: your main one or a side bet's. */
+.side-circle.on .side-ring,
+.c-ring.on {
+  border-style: solid;
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 3px rgb(230 204 144 / 0.25), 0 0 14px rgb(230 204 144 / 0.35);
+}
+
+.side-circle.on .side-label {
+  color: var(--brass-hi);
+}
+
+button.c-ring {
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.side-circle.won .side-ring {
+  border-style: solid;
+  border-color: var(--up);
+  box-shadow: 0 0 12px rgb(143 240 164 / 0.45);
+}
+
+.side-circle.won .side-label {
+  color: var(--up);
+  animation: rl-pop 0.4s var(--ease-out) both;
+}
+
+.side-circle.lost {
+  opacity: 0.4;
+}
+
+/* Above the chips while betting: how to bet on the side, or what the chosen side bet pays. */
+.side-hint {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--faint);
+}
+
+.side-hint.on {
+  color: var(--brass-hi);
+}
+
+.side-hint strong {
+  color: var(--text);
+}
+
+/* On a phone, the side bet circles add a row under your wager: your chips move up by as much, so
+   they stay clear of hit and stand. */
+.c-me:has(> .side-circles) .c-bank {
+  bottom: 124px;
+}

@@ -78,6 +78,8 @@ All of them:
 - **Buy $1,000 more** when they can't cover their usual bet or the table minimum.
 - **Take their time:** they think for about a second (gamblers faster, cautious players slower) before each move.
 
+**Side bets:** before each round an NPC may put $5, $10 or $25 on each side bet (Perfect Pairs, Lucky Ladies, Bust It), each with its own chance: gamblers 50%, streaky players 20%, dealer mimics 10%, book players 5% and cautious players 2% (`npcSides` in `server/npc.ts`). Bets they can't cover beside their main bet are dropped.
+
 ## Hold'em NPCs
 
 ### What they see

@@ -8,13 +8,13 @@ import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
-import { DealerHand, Hand, Message, NetBadge, NpcTag, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
+import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SideCircles, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
  * thing on it, just above the controls; the dealer is at the top and everyone else shares one row.
  */
-export function CompactTable({ table, me, skew, send, reactions }: TableProps) {
+export function CompactTable({ table, me, skew, send, reactions, betTarget, onBetTarget }: TableProps) {
   const mine = table.players.find((p) => p.id === me) ?? null;
   const others = table.players.filter((p) => p.id !== me);
   const open = table.rules.seats - table.players.length;
@@ -56,7 +56,7 @@ export function CompactTable({ table, me, skew, send, reactions }: TableProps) {
         ))}
       </div>
 
-      {mine && <MySeat p={mine} table={table} skew={skew} send={send} reactions={reactions} />}
+      {mine && <MySeat p={mine} table={table} skew={skew} send={send} reactions={reactions} target={betTarget} onTarget={onBetTarget} />}
     </div>
   );
 }
@@ -122,15 +122,21 @@ function MySeat({
   skew,
   send,
   reactions,
+  target,
+  onTarget,
 }: {
   p: PlayerView;
   table: BlackjackView;
   skew: number;
   send: TableProps['send'];
   reactions: Reaction[];
+  target?: BetTarget;
+  onTarget?: (t: BetTarget) => void;
 }) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = circleStake(p, table);
+  // While you bet, your circles choose where the dock's chips go: this one, or a side bet's.
+  const picking = !!onTarget && table.phase === 'betting' && !p.ready;
   const n = p.hands.length;
   // Shrink cards as hands multiply so four split hands still fit across a phone.
   const cw = n > 2 ? 46 : n === 2 ? 62 : 76;
@@ -166,10 +172,22 @@ function MySeat({
           </div>
         )}
         {/* The chips alone show the wager; the amount is in the dock and read out here. */}
-        <div class="c-ring" role="img" aria-label={stake ? `Your wager: ${money(stake)}` : 'No bet'}>
-          {/* 28px chips two pixels apart: four fit the 34px circle exactly. */}
-          <ChipStack amount={stake} size={28} max={4} />
-        </div>
+        {picking ? (
+          <button
+            type="button"
+            class={`c-ring${target === 'main' ? ' on' : ''}`}
+            aria-pressed={target === 'main'}
+            aria-label={`Your bet${stake ? `: ${money(stake)}` : ''}. Chips go here`}
+            onClick={() => onTarget!('main')}
+          >
+            <ChipStack amount={stake} size={28} max={4} />
+          </button>
+        ) : (
+          <div class="c-ring" role="img" aria-label={stake ? `Your wager: ${money(stake)}` : 'No bet'}>
+            {/* 28px chips two pixels apart: four fit the 34px circle exactly. */}
+            <ChipStack amount={stake} size={28} max={4} />
+          </div>
+        )}
         {state && (
           <span class="c-me-state">
             {state}
@@ -184,6 +202,7 @@ function MySeat({
           </div>
         )}
       </div>
+      <SideCircles p={p} table={table} target={target} onTarget={onTarget} />
       {turn && table.deadline && <Countdown deadline={table.deadline} skew={skew} bar />}
       <Reactions list={reactions} playerId={p.id} />
     </section>

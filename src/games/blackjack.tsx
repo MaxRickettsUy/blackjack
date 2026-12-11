@@ -2,7 +2,8 @@ import type { BlackjackView, ClientMessage, PlayerView } from '../../shared/type
 import { moneyIn } from '../../shared/types.ts';
 import { Dock } from '../components/Dock.tsx';
 import { NameIcon } from '../components/Emoji.tsx';
-import { NpcTag, Table } from '../components/Table.tsx';
+import { type BetTarget, NpcTag, Table } from '../components/Table.tsx';
+import { useEffect, useState } from 'preact/hooks';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
 import { useTableSounds } from '../sound.ts';
@@ -16,11 +17,26 @@ import { useTableSounds } from '../sound.ts';
 export function BlackjackPlay({ table, conn, onLeave }: { table: BlackjackView; conn: Connection; onLeave: () => void }) {
   useTableSounds(table, conn.playerId);
   const me = table.players.find((p) => p.id === conn.playerId);
+  // Where the dock's chips go: your main bet, or the side bet circle you tapped. Back to the main
+  // bet whenever betting closes or you're dealt in.
+  const [target, setTarget] = useState<BetTarget>('main');
+  const picking = table.phase === 'betting' && !!me && !me.ready;
+  useEffect(() => {
+    if (!picking) setTarget('main');
+  }, [picking]);
   return (
     <>
-      <Table table={table} me={conn.playerId} skew={conn.skew} send={conn.send} reactions={conn.reactions} />
+      <Table
+        table={table}
+        me={conn.playerId}
+        skew={conn.skew}
+        send={conn.send}
+        reactions={conn.reactions}
+        betTarget={target}
+        onBetTarget={setTarget}
+      />
       {me ? (
-        <Dock table={table} me={me} send={conn.send} skew={conn.skew} onLeave={onLeave} />
+        <Dock table={table} me={me} send={conn.send} skew={conn.skew} onLeave={onLeave} target={picking ? target : 'main'} />
       ) : (
         <section class="dock">
           <p class="dock-note">

@@ -1,6 +1,7 @@
 import type { BuybackGame, BuybackMove, BuybackView } from './buyback.ts';
 import type { HoldemView, PokerAction } from './holdem.ts';
 import type { RouletteMove, RouletteView } from './roulette.ts';
+import type { SideBet, SideBets, SideResult } from './sidebets.ts';
 
 // Wire protocol shared by the server and the browser. The server is the only
 // source of truth: it sends the whole public table state after every change.
@@ -112,6 +113,10 @@ export interface PlayerView {
   /** Bankroll after each settled round, oldest first. */
   history: number[];
   stats: PlayerStats;
+  /** Side bets (shared/sidebets.ts): being placed while betting, this round's stakes after. */
+  sides: SideBets;
+  /** This round's side bets as they're settled: Perfect Pairs and Lucky Ladies on the deal, Bust It at the end. */
+  sideResults: SideResult[];
 }
 
 export type Phase = 'betting' | 'dealing' | 'insurance' | 'playing' | 'dealer' | 'settling';
@@ -306,6 +311,8 @@ export type ClientMessage =
   | { t: 'reload' }
   | { t: 'react'; emoji: string }
   | { t: 'bet'; amount: number }
+  /** A side bet's stake for the coming round (0 takes it off). */
+  | { t: 'side'; bet: SideBet; amount: number }
   | { t: 'ready'; ready: boolean }
   | { t: 'action'; action: Action }
   | { t: 'insurance'; take: boolean }

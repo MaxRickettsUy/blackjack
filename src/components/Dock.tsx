@@ -1,4 +1,6 @@
 import { Check, ChevronUp } from 'lucide-preact';
+import { SIDE_INFO, SIDE_LIMITS, sideTotal } from '../../shared/sidebets.ts';
+import type { BetTarget } from './Table.tsx';
 import { BUYBACK_BELOW } from '../../shared/buyback.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { type Action, type ClientMessage, type PlayerView, type RebetSize, type BlackjackView, rebetAmount } from '../../shared/types.ts';
@@ -168,6 +170,7 @@ export function Dock({
   send,
   skew,
   onLeave,
+  target = 'main',
 }: {
   table: BlackjackView;
   me: PlayerView;
@@ -175,6 +178,8 @@ export function Dock({
   skew: number;
   /** Leave for the lobby, when this table's minimum is more than you have. */
   onLeave: () => void;
+  /** The circle in your seat the chips go to: the main bet or a side bet (TableProps.betTarget). */
+  target?: BetTarget;
 }) {
   const [hints, toggleHints] = useHints();
   const [showTotals] = useShowTotals();
@@ -209,10 +214,21 @@ export function Dock({
     send({ t: 'bet', amount: sameBet });
   };
 
+  // A side bet's stake, and the most it can go to: its limit, or what's left beside the rest.
+  const sideNow = target === 'main' ? 0 : (me.sides[target] ?? 0);
+  const sideRoom = target === 'main' ? 0 : Math.min(SIDE_LIMITS.max, me.bankroll - me.bet - (sideTotal(me.sides) - sideNow));
+  const setSide = (amount: number) => target !== 'main' && send({ t: 'side', bet: target, amount });
+  // Chips go to the circle you've chosen in your seat: the main bet unless it's a side bet's.
   const addChip = (v: number) => {
     if (!betting || me.ready) return;
-    send({ t: 'bet', amount: Math.min(me.bet + v, maxAffordable) });
+    if (target === 'main') send({ t: 'bet', amount: Math.min(me.bet + v, maxAffordable - sideTotal(me.sides)) });
+    else {
+      // Up to the side bet's limit, or what your bankroll leaves; never under its $5 minimum.
+      const next = Math.min(sideNow + v, sideRoom);
+      if (next >= SIDE_LIMITS.min && next > sideNow) setSide(next);
+    }
   };
+  const clearTarget = () => (target === 'main' ? send({ t: 'bet', amount: 0 }) : setSide(0));
 
   // Keyboard: H S D P R to play, 1-5 for chips, Enter to deal, Backspace to clear,
   // Space: while a round ends, go again at the same bet; while betting, put last round's bet back
@@ -234,7 +250,7 @@ export function Dock({
       if (betting && !me.ready) {
         const i = Number(k) - 1;
         if (i >= 0 && i < DENOMINATIONS.length) addChip(DENOMINATIONS[i]);
-        else if (k === 'backspace') send({ t: 'bet', amount: 0 });
+        else if (k === 'backspace') clearTarget();
         else if (k === 'enter' && me.bet >= rules.minBet && !target.closest('button')) send({ t: 'ready', ready: true });
         else if (k === ' ' && sameBet !== null && !target.closest('button')) {
           e.preventDefault();
@@ -292,12 +308,22 @@ export function Dock({
   } else if (betting && !me.ready) {
     body = (
       <div class="dock-row betting">
-        <div class="chip-rail" role="group" aria-label="Add chips to your bet">
+        {/* What the chips go on: a side bet you've tapped in your seat names itself and what it pays. */}
+        <p class={`side-hint${target === 'main' ? '' : ' on'}`}>
+          {target === 'main' ? (
+            'Tap a side bet circle in your seat to bet on it'
+          ) : (
+            <>
+              <strong>{SIDE_INFO[target].name}</strong> · {SIDE_INFO[target].summary}
+            </>
+          )}
+        </p>
+        <div class="chip-rail" role="group" aria-label={target === 'main' ? 'Add chips to your bet' : `Add chips to ${SIDE_INFO[target].name}`}>
           {DENOMINATIONS.map((v, i) => (
             <button
               key={v}
               class="chip-btn"
-              disabled={me.bet + v > maxAffordable && me.bet >= maxAffordable}
+              disabled={target === 'main' ? me.bet + v > maxAffordable && me.bet >= maxAffordable : sideNow >= sideRoom || sideRoom < SIDE_LIMITS.min}
               onClick={() => addChip(v)}
               aria-label={`Add ${money(v)}`}
               title={`Add ${money(v)} (${i + 1})`}
@@ -307,19 +333,19 @@ export function Dock({
           ))}
         </div>
         <div class="bet-readout">
-          <span class="bet-label">Your bet</span>
-          <span class="bet-value">{money(me.bet)}</span>
+          <span class="bet-label">{target === 'main' ? 'Your bet' : SIDE_INFO[target].name}</span>
+          <span class="bet-value">{money(target === 'main' ? me.bet : sideNow)}</span>
         </div>
         {/* Phones get the short labels so all four fit on one row. */}
         <div class="dock-buttons bet-buttons">
-          <button class="btn ghost" disabled={!me.bet} onClick={() => send({ t: 'bet', amount: 0 })}>
+          <button class="btn ghost" disabled={target === 'main' ? !me.bet : !sideNow} onClick={clearTarget}>
             Clear
           </button>
           <button
             class="btn ghost"
-            disabled={!me.bet || me.bet * 2 > maxAffordable}
-            onClick={() => send({ t: 'bet', amount: me.bet * 2 })}
-            aria-label="Double bet"
+            disabled={target === 'main' ? !me.bet || me.bet * 2 + sideTotal(me.sides) > maxAffordable : !sideNow || sideNow * 2 > sideRoom}
+            onClick={() => (target === 'main' ? send({ t: 'bet', amount: me.bet * 2 }) : setSide(sideNow * 2))}
+            aria-label={target === 'main' ? 'Double bet' : `Double ${SIDE_INFO[target].name}`}
           >
             <Label long="Double bet" short="×2" />
           </button>

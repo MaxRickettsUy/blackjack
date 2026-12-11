@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Action, ClientMessage, HandView, PlayerView, BlackjackView } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { SIDE_BETS, SIDE_INFO, type SideBet } from '../../shared/sidebets.ts';
 import { PlayingCard } from './Card.tsx';
 import { BankStacks, ChipStack } from './Chip.tsx';
 import { feltPrint } from '../../shared/themes.ts';
@@ -56,6 +57,9 @@ export function useBox(box: { current: HTMLElement | null }) {
 
 export const at = ([x, y]: Pt) => ({ left: `${x}px`, top: `${y}px` });
 
+/** Where the dock's chips go while betting: the main bet, or one of the side bets. */
+export type BetTarget = 'main' | SideBet;
+
 export interface TableProps {
   table: BlackjackView;
   me: string | null;
@@ -63,6 +67,9 @@ export interface TableProps {
   send: (m: ClientMessage) => void;
   /** Reactions in flight, to float up from people's seats. */
   reactions: Reaction[];
+  /** The circle in your seat the dock's chips go to, and choosing another (while betting). */
+  betTarget?: BetTarget;
+  onBetTarget?: (t: BetTarget) => void;
 }
 
 export function Table(props: TableProps) {
@@ -89,7 +96,7 @@ export function Table(props: TableProps) {
   );
 }
 
-function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { scale: number }) {
+function WideTable({ table, me, skew, send, reactions, scale, betTarget, onBetTarget }: TableProps & { scale: number }) {
   const bySeat = new Map(table.players.map((p) => [p.seat!, p]));
   const print = feltPrint(table.theme);
 
@@ -111,7 +118,18 @@ function WideTable({ table, me, skew, send, reactions, scale }: TableProps & { s
       {SEATS.map((pos, seat) => {
         const p = bySeat.get(seat);
         return p ? (
-          <Seat key={p.id} p={p} pos={pos} table={table} mine={p.id === me} skew={skew} send={send} reactions={reactions} />
+          <Seat
+            key={p.id}
+            p={p}
+            pos={pos}
+            table={table}
+            mine={p.id === me}
+            skew={skew}
+            send={send}
+            reactions={reactions}
+            betTarget={betTarget}
+            onBetTarget={onBetTarget}
+          />
         ) : (
           <div key={`open-${seat}`} class="seat-open" style={at(pos)}>
             Open seat
@@ -300,6 +318,68 @@ export function staked(p: PlayerView) {
  * (it's shown leaving as the badge heading to the dealer); a push or a win stays until the felt
  * clears. A partial loss (a surrender, or one losing hand of a split) leaves the rest.
  */
+/**
+ * A player's side bets as small circles beside their wager, one each for Perfect Pairs, Lucky
+ * Ladies and Bust It. While you're betting, all three show in your seat, and tapping one sends the
+ * dock's chips to it (`onTarget`); the chosen circle is highlighted. During the round each holds
+ * its chips, then shows how it went: a win glows with what it won, a loss empties and fades.
+ */
+export function SideCircles({
+  p,
+  table,
+  target,
+  onTarget,
+  size = 22,
+}: {
+  p: PlayerView;
+  table: BlackjackView;
+  target?: BetTarget;
+  onTarget?: (t: BetTarget) => void;
+  size?: number;
+}) {
+  const settled = new Map(p.sideResults.map((r) => [r.kind, r]));
+  const picking = !!onTarget && table.phase === 'betting' && !p.ready;
+  // Your own seat shows every circle while you bet; otherwise only the bets that are down.
+  const kinds = picking ? SIDE_BETS : SIDE_BETS.filter((k) => p.sides[k] || settled.has(k));
+  if (kinds.length === 0) return null;
+  return (
+    <div class="side-circles" role={picking ? 'radiogroup' : undefined} aria-label="Side bets">
+      {kinds.map((k) => {
+        const r = settled.get(k);
+        const stake = r ? (r.net > 0 ? r.bet : 0) : (p.sides[k] ?? 0);
+        // Its name, with what's on it once there's a stake; once settled, how it went.
+        const label = r ? money(r.net, { sign: true }) : stake ? `${SIDE_INFO[k].short} ${money(stake)}` : SIDE_INFO[k].short;
+        const cls = `side-circle${r ? (r.net > 0 ? ' won' : ' lost') : ''}${picking && target === k ? ' on' : ''}`;
+        const ring = (
+          <>
+            <span class="side-ring" style={{ '--chip': `${size}px` }}>
+              <ChipStack amount={stake} size={size} max={3} />
+            </span>
+            <span class="side-label">{label}</span>
+          </>
+        );
+        return picking ? (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={target === k}
+            class={cls}
+            onClick={() => onTarget!(target === k ? 'main' : k)}
+            title={`${SIDE_INFO[k].name}: ${SIDE_INFO[k].summary}`}
+          >
+            {ring}
+          </button>
+        ) : (
+          <div key={k} class={cls} title={r ? `${SIDE_INFO[k].name}: ${r.label}` : SIDE_INFO[k].name}>
+            {ring}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function circleStake(p: PlayerView, table: BlackjackView) {
   const stake = staked(p);
   return showNet(p, table) && p.lastNet! < 0 ? Math.max(0, stake + p.lastNet!) : stake;
@@ -318,6 +398,8 @@ function Seat({
   skew,
   send,
   reactions,
+  betTarget,
+  onBetTarget,
 }: {
   p: PlayerView;
   pos: Pt;
@@ -326,6 +408,8 @@ function Seat({
   skew: number;
   send: TableProps['send'];
   reactions: Reaction[];
+  betTarget?: BetTarget;
+  onBetTarget?: (t: BetTarget) => void;
 }) {
   const turn = table.turn?.playerId === p.id ? table.turn : null;
   const stake = circleStake(p, table);
@@ -351,6 +435,7 @@ function Seat({
         <ChipStack amount={stake} />
         {stake > 0 && <span class="stake-amount">{money(stake)}</span>}
         {p.insurance ? <span class="ins-tag">Insured {money(p.insurance)}</span> : null}
+        <SideCircles p={p} table={table} target={mine ? betTarget : undefined} onTarget={mine ? onBetTarget : undefined} />
       </div>
 
       <div class={`hands${many ? ' many' : ''}`}>

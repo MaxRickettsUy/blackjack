@@ -31,6 +31,18 @@ To play with friends on other networks, deploy it to any host that runs a long-l
 
 A round deals once every connected player has pressed **Deal me in**, or 20 seconds after the first one does. Anyone who hasn't bet by then sits that round out. You get 30 seconds per decision before you automatically stand.
 
+### Side bets
+
+Three optional side bets sit beside the main bet, each $5 to $100, as small circles in your seat under your wager. Tap one and the chips in the dock go onto it (the line above the chips says what it pays); tap your main circle to go back to the main bet. **Clear**, **×2** and the number keys work on whichever circle is chosen. Each is paid by its own table, whatever happens to the hand, and only plays alongside a main bet. **Same bet** puts them back down too.
+
+| Side bet | Wins when | Pays | House edge |
+|---|---|---|---|
+| **Perfect Pairs** | Your first two cards are a pair | Mixed pair 6:1, coloured pair 12:1, perfect pair 25:1 | 6.1% |
+| **Lucky Ladies** | Your first two cards total 20 (an ace and a nine count) | Any 20 4:1, suited 10:1, matched 25:1, two queens of hearts 200:1, or 1000:1 with a dealer blackjack | 17.6% |
+| **Bust It** | The dealer busts | 3 cards 1:1, 4 cards 2:1, 5 cards 9:1, 6 cards 50:1, 7 cards 100:1, 8 or more 250:1 | 5.9% |
+
+Perfect Pairs and Lucky Ladies are settled as soon as the dealer has checked for blackjack; Bust It when the dealer finishes. With Bust It down, the dealer plays out the hand even if every player is done. The edges are worked out exactly for this game's shoe and rules (`shared/sidebets.ts`).
+
 Keyboard shortcuts: `1`–`5` add chips, `Backspace` clears your bet, `Enter` deals, and `H` `S` `D` `P` `R` hit, stand, double, split and surrender. Turn on **Strategy hints** to see the basic-strategy play for each hand.
 
 ## Open tables

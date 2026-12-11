@@ -1,6 +1,7 @@
 import { advise } from '../shared/strategy.ts';
 import type { Action, ActionOptions, Card } from '../shared/types.ts';
 import { cardValue, handValue } from './cards.ts';
+import { SIDE_BETS, type SideBets } from '../shared/sidebets.ts';
 
 /**
  * Non-player characters: house regulars who drift in and out of tables between rounds, more of
@@ -80,6 +81,17 @@ export function npcBet(npc: Npc, bankroll: number, lastNet: number | null, min: 
   if (npc.kind === 'book' && lastNet !== null && lastNet > 0 && Math.random() < 0.3) bet = npc.unit * 2;
   bet = roundTo(bet, 5);
   return Math.max(min, Math.min(bet, max, Math.floor(bankroll / 5) * 5));
+}
+
+/**
+ * The side bets an NPC puts down for the coming round: gamblers often, streaky players now and
+ * then, everyone else rarely, and always a small stake.
+ */
+export function npcSides(npc: Npc): SideBets {
+  const chance = { gambler: 0.5, streaky: 0.2, mimic: 0.1, book: 0.05, cautious: 0.02 }[npc.kind];
+  const sides: SideBets = {};
+  for (const kind of SIDE_BETS) if (Math.random() < chance) sides[kind] = pick([5, 5, 10, 25]);
+  return sides;
 }
 
 export function npcTakesInsurance(npc: Npc) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PlayerView, BlackjackView } from '../shared/types.ts';
 import { type Bets, type RouletteView, betTotal } from '../shared/roulette.ts';
+import { sideTotal } from '../shared/sidebets.ts';
 
 /**
  * Table sounds. Recorded clips in public/sounds play when they've loaded (all from Pixabay: by
@@ -213,11 +214,12 @@ export function playChipsClear() {
   }
 }
 
-/** Chip sounds whenever your bet changes while bets are open, however it was changed. */
+/** Chip sounds whenever your bet or side bets change while bets are open, however they changed. */
 export function useBetSounds(table: BlackjackView, me: PlayerView) {
   const prev = useRef<{ bet: number; betting: boolean } | null>(null);
+  const sides = sideTotal(me.sides);
   useEffect(() => {
-    const now = { bet: me.bet, betting: table.phase === 'betting' };
+    const now = { bet: me.bet + sides, betting: table.phase === 'betting' };
     const was = prev.current;
     prev.current = now;
     // Only changes made during betting: not the first state you see, nor the server's own resets.
@@ -230,7 +232,7 @@ export function useBetSounds(table: BlackjackView, me: PlayerView) {
         playChip(0.07);
       }
     } else playChip();
-  }, [me.bet, table.phase]);
+  }, [me.bet, sides, table.phase]);
 }
 
 export function useMuted(): [boolean, () => void] {
@@ -257,12 +259,14 @@ export function useMuted(): [boolean, () => void] {
   return [m, toggle];
 }
 
-function countCards(table: BlackjackView) {
+function countCards(table: BlackjackView, me: string | null = null) {
+  const mine = table.players.find((p) => p.id === me);
+  const sideWins = mine ? mine.sideResults.filter((r) => r.net > 0).length : 0;
   let dealt = table.dealer.cards.length;
   let hidden = 0;
   for (const c of table.dealer.cards) if ('hidden' in c) hidden++;
   for (const p of table.players) for (const h of p.hands) dealt += h.cards.length;
-  return { round: table.round, phase: table.phase, dealt, hidden };
+  return { round: table.round, phase: table.phase, dealt, hidden, sideWins };
 }
 
 /**
@@ -287,7 +291,7 @@ export function useTableSounds(table: BlackjackView | null, me: string | null) {
       prev.current = null;
       return;
     }
-    const now = countCards(table);
+    const now = countCards(table, me);
     const was = prev.current;
     prev.current = now;
     // Nothing on the first state you see: those cards were already on the table.
@@ -297,6 +301,10 @@ export function useTableSounds(table: BlackjackView | null, me: string | null) {
     // A big jump is a reconnect catching up, not a deal.
     if (added > 0 && added <= 3) for (let i = 0; i < added; i++) playDeal(i * 0.09);
     if (now.round === was.round && now.hidden < was.hidden) playFlip();
+    // A side bet of yours won as the cards were dealt (Perfect Pairs, Lucky Ladies).
+    const mine = table.players.find((p) => p.id === me);
+    const sideWins = mine ? mine.sideResults.filter((r) => r.net > 0).length : 0;
+    if (now.round === was.round && sideWins > was.sideWins && now.phase !== 'settling') playPayout(false, 0.1);
     // The round has just settled and you came out ahead.
     if (now.phase === 'settling' && was.phase !== 'settling' && now.round === was.round) {
       const mine = table.players.find((p) => p.id === me);

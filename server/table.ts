@@ -317,20 +317,23 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   }
 
   /**
-   * How the lobby shows this table, or null if it shouldn't be listed. With `everything`
-   * (development only), private and empty tables are listed too.
+   * How the lobby shows this table, or null if it shouldn't be listed. A public table is listed
+   * from the moment it's opened until it's forgotten (half an hour unused), empty or not, so people
+   * find the tables already open rather than opening more; a full one isn't, as nobody could
+   * join it. With `everything` (development only), private and full tables are listed too.
    */
   listing(everything = false): TableListing | null {
     if (!this.isPublic && !everything) return null;
     const seated = this.seatedPlayers();
     const people = seated.filter((p) => !p.npc && p.sockets > 0);
-    if (people.length === 0 && !everything) return null;
+    const open = this.table.seats - seated.filter((p) => !p.npc).length;
+    if (open === 0 && !everything) return null;
     return {
       game: this.game,
       code: this.code,
       people: people.map((p) => ({ name: p.name, emoji: p.wallet.emoji ?? null })),
       npcs: seated.filter((p) => p.npc).length,
-      open: this.table.seats - seated.filter((p) => !p.npc).length,
+      open,
       playing: !this.betweenHands,
       private: !this.isPublic,
       theme: this.theme,

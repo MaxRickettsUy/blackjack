@@ -235,12 +235,24 @@ describe('table stacks', () => {
 });
 
 describe('the lobby', () => {
-  test('a public table with someone connected is listed; private ones only in development', () => {
+  test('a public table is listed, empty or not, while a seat is free; private ones only in development', () => {
     const { room, sit } = setup();
-    assert.equal(room.listing(), null, 'empty tables are not listed');
+    assert.deepEqual(room.listing()?.people, [], 'an empty public table is listed, for the next person to find');
+    assert.equal(room.listing()?.open, RULES.seats);
     sit('t-ana', 'Ana');
     assert.deepEqual(room.listing()?.people, [{ name: 'Ana', emoji: null }]);
     assert.equal(room.listing()?.game, 'blackjack', 'the lobby knows which game it plays');
+    room.disconnect('t-ana');
+    assert.deepEqual(room.listing()?.people, [], 'still listed once everyone has gone');
+
+    // Full of people: nobody could join, so it isn't listed (development lists it anyway).
+    room.connect('t-ana');
+    for (let i = 1; i < RULES.seats; i++) sit(`t-p${i}`, `P${i}`);
+    assert.equal(room.listing(), null);
+    assert.equal(room.listing(true)?.open, 0);
+    room.leave('t-p1');
+    assert.equal(room.listing()?.open, 1, 'listed again once a seat frees');
+
     room.setPublic('t-ana', false);
     assert.equal(room.listing(), null);
     assert.equal(room.listing(true)?.private, true);

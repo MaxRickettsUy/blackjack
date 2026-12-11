@@ -16,7 +16,7 @@ export type AnyTable = Room | HoldemRoom | RouletteRoom;
 
 /**
  * A saved table of any game. One without a game is from before the casino: blackjack. `lastActive`
- * is when someone last sat down there, so an empty table's six idle hours carry on across a restart
+ * is when someone last sat down there, so an empty table's idle half hour carries on across a restart
  * rather than starting again; saves from before it was kept count from the restart.
  */
 export type TableSnapshot = (RoomSnapshot | HoldemSnapshot | RouletteSnapshot) & { lastActive?: number };

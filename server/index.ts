@@ -33,7 +33,7 @@ const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
  * with it still set changes nothing; a new label resets again.
  */
 const RESET_SAVE = process.env.RESET_SAVE?.trim() || null;
-const IDLE_ROOM_MS = 6 * 60 * 60 * 1000; // forget empty tables after six hours
+const IDLE_ROOM_MS = 30 * 60 * 1000; // forget a table nobody has been at for half an hour
 const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 
 // ─── Rooms and persistence ───────────────────────────────────────────────
@@ -248,7 +248,8 @@ setInterval(() => {
   }
   wallets.prune();
   for (const l of limits) l.sweep();
-}, 10 * 60 * 1000).unref();
+  // Every minute, so a table goes close to its half hour rather than up to ten minutes after.
+}, 60 * 1000).unref();
 
 // ─── HTTP ────────────────────────────────────────────────────────────────
 
@@ -342,7 +343,8 @@ function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
  * Three read-only HTTP endpoints:
  * - GET /api/leaderboard: the top 50 for the leaderboard page. The page sends your player token in
  *   a header (never the URL) so the server can mark where you stand.
- * - GET /api/tables: public tables with people at them, for the lobby, busiest first.
+ * - GET /api/tables: public tables with a seat free, empty ones too, for the lobby: busiest
+ *   first, at most 20 of each game.
  * - GET /api/profile: your own profile and card back collection, by the token header.
  * And the daily game (server/daily.ts), by the token header, the time zone in x-time-zone:
  * - GET /api/daily: { available, view? }, view being a game you've started and not collected.
@@ -434,15 +436,22 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
   if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile'].includes(path)) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
   if (path === '/api/tables') {
-    // Development lists every table, private and empty ones too (themed tables first), so they
-    // can be opened from the lobby while working on them. Production lists public tables with
-    // people at them.
+    // Development lists every table, private and full ones too (themed tables first), so they
+    // can be opened from the lobby while working on them. Production lists public tables with a
+    // seat free, empty or not, until they're forgotten.
     const listed = [...rooms.values()].map((r) => r.listing(DEV)).filter((l) => l !== null);
     listed.sort(
       (a, b) =>
         Number(!!b.theme) - Number(!!a.theme) || b.people.length - a.people.length || b.open - a.open || a.code.localeCompare(b.code),
     );
-    return reply(200, listed.slice(0, DEV ? 100 : 20));
+    // A cap for each game, so one game's empty tables can't crowd another's out of the list.
+    const shown = new Map<string, number>();
+    const capped = listed.filter((l) => {
+      const n = (shown.get(l.game) ?? 0) + 1;
+      shown.set(l.game, n);
+      return n <= (DEV ? 100 : 20);
+    });
+    return reply(200, capped);
   }
   if (path === '/api/profile') return reply(200, token ? wallets.profile(token, staked(token)) : null);
   const game = url.searchParams.get('game');

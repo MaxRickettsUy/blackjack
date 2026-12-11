@@ -87,14 +87,14 @@ describe('chips on tables', () => {
 describe("a table's idle time", () => {
   const HOUR = 60 * 60 * 1000;
 
-  test('carries on across a restart, so an empty table is still forgotten six hours after its last use', () => {
-    for (const game of ['blackjack', 'holdem'] as const) {
+  test('carries on across a restart, so an empty table is still forgotten on time after its last use', () => {
+    for (const game of ['blackjack', 'holdem', 'roulette'] as const) {
       const wallets = new Wallets(() => false);
       const table = openTable(game, 'IDLE', () => {}, wallets);
-      table.lastActive = Date.now() - 5 * HOUR;
+      table.lastActive = Date.now() - 20 * 60 * 1000;
       const saved = JSON.parse(JSON.stringify(saveTable(table))) as TableSnapshot;
       const back = restoreTable(saved, () => {}, new Wallets(() => false))!;
-      assert.equal(back.lastActive, table.lastActive, `${game}: five hours idle, not none`);
+      assert.equal(back.lastActive, table.lastActive, `${game}: twenty minutes idle, not none`);
       table.destroy();
       back.destroy();
     }

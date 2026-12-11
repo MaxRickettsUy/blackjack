@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { type Bets, SPOTS, type Spot, colourOf } from '../../../shared/roulette.ts';
 
 /**
@@ -120,6 +120,25 @@ export function Layout({
 }) {
   const board = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<{ spot: string; x: number; y: number } | null>(null);
+  // The finger placing a chip. A second finger landing (a pinch, a fumble) calls the press off:
+  // nothing goes down until every finger has lifted and a fresh one presses.
+  const finger = useRef<number | null>(null);
+  const fingers = useRef(new Set<number>());
+  const called = useRef(false);
+
+  // Chips go down on pointerup, so a touch's own default on the layout, a click or iPhone Safari's
+  // double-tap zoom (which ignores touch-action here), is never wanted: it's cancelled as the touch
+  // ends. The buttons in the corners keep theirs, as they need their click.
+  useEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const end = (e: TouchEvent) => {
+      if (e.target instanceof Element && e.target.closest('.rl-corner-slot')) return;
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchend', end, { passive: false });
+    return () => el.removeEventListener('touchend', end);
+  }, []);
 
   const spotAt = (e: PointerEvent) => {
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-spot]');
@@ -158,21 +177,36 @@ export function Layout({
         if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
         // The buttons in the corners are their own: pressing them places nothing.
         if ((e.target as HTMLElement).closest('.rl-corner-slot')) return;
+        fingers.current.add(e.pointerId);
+        if (fingers.current.size > 1) {
+          called.current = true;
+          setPressed(null);
+          return;
+        }
+        finger.current = e.pointerId;
+        called.current = false;
         board.current!.setPointerCapture(e.pointerId);
         track(e);
       }}
       onPointerMove={(e) => {
-        if (!disabled && board.current!.hasPointerCapture(e.pointerId)) track(e);
-        else if (!disabled && e.pointerType === 'mouse') track(e);
+        if (disabled || called.current) return;
+        if (e.pointerId === finger.current && board.current!.hasPointerCapture(e.pointerId)) track(e);
+        else if (e.pointerType === 'mouse') track(e);
       }}
       onPointerUp={(e) => {
-        if (disabled || !board.current!.hasPointerCapture(e.pointerId)) return;
-        const spot = spotAt(e);
-        board.current!.releasePointerCapture(e.pointerId);
+        fingers.current.delete(e.pointerId);
+        if (e.pointerId !== finger.current) return;
+        finger.current = null;
+        if (board.current!.hasPointerCapture(e.pointerId)) board.current!.releasePointerCapture(e.pointerId);
+        const spot = disabled || called.current ? null : spotAt(e);
         if (spot) onPlace(spot);
         if (e.pointerType !== 'mouse') setPressed(null);
       }}
-      onPointerCancel={() => setPressed(null)}
+      onPointerCancel={(e) => {
+        fingers.current.delete(e.pointerId);
+        if (e.pointerId === finger.current) finger.current = null;
+        setPressed(null);
+      }}
       onPointerLeave={(e) => {
         if (e.pointerType === 'mouse') setPressed(null);
       }}

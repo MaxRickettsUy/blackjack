@@ -458,8 +458,8 @@ export function useRouletteSounds(table: RouletteView, me: string | null) {
     }
     if (now.phase === 'landed' && was.phase === 'spinning') {
       const mine = table.players.find((p) => p.id === me);
-      // Paid once the ball has settled.
-      if (mine?.lastNet && mine.lastNet > 0 && betTotal(mine.bets) > 0) playPayout(false, 2);
+      // Paid once the ball has settled, as the winnings fly to the players (PAY_AFTER in RouletteTable).
+      if (mine?.lastNet && mine.lastNet > 0 && betTotal(mine.bets) > 0) playPayout(false, 2.4);
     }
     if (now.phase === 'betting') {
       // A spin cut short (a restart) stops its sound; one that ran its course has finished.

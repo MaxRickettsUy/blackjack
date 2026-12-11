@@ -1,5 +1,7 @@
 // First, before anything reads storage: adopt a player carried over from another address.
 import './migrate.ts';
+// No pinch or double-tap zoom, on any page.
+import './zoom.ts';
 import '@fontsource-variable/bodoni-moda/opsz.css';
 import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/hanken-grotesk';

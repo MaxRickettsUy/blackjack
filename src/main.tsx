@@ -13,6 +13,7 @@ import { BuybackModal } from './components/Buyback.tsx';
 import { Daily } from './components/Daily.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
+import { RoulettePreview } from './components/roulette/RoulettePreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby, gamePath } from './components/Lobby.tsx';
 import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
@@ -225,7 +226,7 @@ function App() {
 
 const path = location.pathname.replace(/\/$/, '');
 render(
-  // The card gallery and the Hold'em preview are development tools: production builds leave them out.
+  // The card gallery and the Hold'em and roulette previews are development tools: production builds leave them out.
   path === '/leaderboard' ? (
     <LeaderboardPage />
   ) : path === '/profile' ? (
@@ -234,6 +235,8 @@ render(
     <CardGallery />
   ) : import.meta.env.DEV && path === '/holdem' ? (
     <HoldemPreview />
+  ) : import.meta.env.DEV && path === '/roulette-preview' ? (
+    <RoulettePreview />
   ) : (
     <App />
   ),

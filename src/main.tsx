@@ -82,8 +82,8 @@ function App() {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    // Your chips at this table: blackjack's bankroll (or stack), or your Hold'em stack.
-    const chips = me ? ('bankroll' in me ? me.bankroll : me.stack) : null;
+    // Your chips at this table: blackjack's bankroll (or stack), your Hold'em stack, or your bankroll at roulette.
+    const chips = me ? ('bankroll' in me ? me.bankroll : 'stack' in me ? me.stack : me.bank) : null;
     // Away from a table, the lobby names its own page.
     if (conn.table) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
   }, [conn.table, conn.playerId]);
@@ -138,7 +138,7 @@ function App() {
       menuTop = <BlackjackStackSetting table={table} me={me} send={conn.send} />;
     }
     menuBottom = <BlackjackBankrolls table={table} me={conn.playerId} />;
-  } else {
+  } else if (table.game === 'holdem') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <HoldemPlay table={table} conn={conn} />;
     if (me) {
@@ -146,6 +146,9 @@ function App() {
       menuTop = <HoldemSeatSettings table={table} me={me} send={conn.send} />;
     }
     menuBottom = <HoldemPlayers table={table} me={conn.playerId} />;
+  } else {
+    // Roulette's table comes in phase 4c (docs/casino-plan.md); until then no table can be opened.
+    play = <p class="notice">Roulette is coming soon.</p>;
   }
 
   return (

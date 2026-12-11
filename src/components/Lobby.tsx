@@ -171,7 +171,7 @@ function whoIsPlaying(tables: TableListing[] | null, game: GameKind): string | n
 }
 
 /** A small scene of each game's table: the felt and a few cards, drawn for its door and its room. */
-const ART: Record<GameKind, Card[]> = {
+const ART: Record<Exclude<GameKind, 'roulette'>, Card[]> = {
   blackjack: [
     { id: 'art-a', rank: 'A', suit: 'S' },
     { id: 'art-k', rank: 'K', suit: 'H' },
@@ -183,7 +183,7 @@ const ART: Record<GameKind, Card[]> = {
   ],
 };
 
-function GameArt({ game }: { game: GameKind | 'roulette' }) {
+function GameArt({ game }: { game: GameKind }) {
   if (game === 'roulette') {
     return (
       <div class="art art-roulette" aria-hidden="true">

@@ -46,5 +46,7 @@ describe('opening tables', () => {
     assert.equal(t.code, 'ABCD');
     if (OPEN_GAMES.includes('holdem')) assert.equal(openTable('holdem', 'POKR', () => {}, wallets).game, 'holdem');
     else assert.throws(() => openTable('holdem', 'POKR', () => {}, wallets), /isn't open yet/);
+    if (OPEN_GAMES.includes('roulette')) assert.equal(openTable('roulette', 'ROUL', () => {}, wallets).game, 'roulette');
+    else assert.throws(() => openTable('roulette', 'ROUL', () => {}, wallets), /Roulette isn't open yet/);
   });
 });

@@ -1,5 +1,6 @@
 import type { BuybackGame, BuybackMove, BuybackView } from './buyback.ts';
 import type { HoldemView, PokerAction } from './holdem.ts';
+import type { RouletteMove, RouletteView } from './roulette.ts';
 
 // Wire protocol shared by the server and the browser. The server is the only
 // source of truth: it sends the whole public table state after every change.
@@ -59,6 +60,17 @@ export interface HoldemStats {
   showdowns: number;
   biggestPot: number;
   /** Chips won less chips lost, over every hand. */
+  net: number;
+}
+
+/** A player's roulette record, beside the other games'. */
+export interface RouletteStats {
+  spins: number;
+  /** Spins they came out ahead on. */
+  won: number;
+  /** The most they've come out ahead on one spin. */
+  biggestWin: number;
+  /** Winnings less losses, over every spin. */
   net: number;
 }
 
@@ -128,8 +140,8 @@ export interface Rules {
 }
 
 /** The games the casino plays. A table plays one, for its whole life. */
-export type GameKind = 'blackjack' | 'holdem';
-export const GAME_KINDS: readonly GameKind[] = ['blackjack', 'holdem'];
+export type GameKind = 'blackjack' | 'holdem' | 'roulette';
+export const GAME_KINDS: readonly GameKind[] = ['blackjack', 'holdem', 'roulette'];
 export const isGameKind = (g: unknown): g is GameKind => GAME_KINDS.includes(g as GameKind);
 
 /** What every table's view has, whatever its game (docs/casino-plan.md, 1.2). */
@@ -154,8 +166,8 @@ export interface TableCommon {
   secret: boolean;
 }
 
-/** A table as its players see it: blackjack or Hold'em (shared/holdem.ts). */
-export type TableView = BlackjackView | HoldemView;
+/** A table as its players see it: blackjack, Hold'em (shared/holdem.ts) or roulette (shared/roulette.ts). */
+export type TableView = BlackjackView | HoldemView | RouletteView;
 
 export interface BlackjackView extends TableCommon {
   game: 'blackjack';
@@ -226,6 +238,8 @@ export interface Profile {
   backs: string[];
   /** Your Hold'em record, once you've played a hand. */
   holdem: HoldemStats | null;
+  /** Your roulette record, once you've played a spin. */
+  roulette: RouletteStats | null;
 }
 
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
@@ -278,6 +292,8 @@ export type ClientMessage =
   | { t: 'poker'; action: PokerAction }
   /** At a Hold'em table between hands: top your chips back up, or sit out of hands and come back. */
   | { t: 'holdem'; do: 'top-up' | 'sit-out' | 'sit-in' }
+  /** A move at a roulette table: chips on the layout, Spin, Spin now, or Same bets. */
+  | { t: 'roulette'; move: RouletteMove }
   /** Start (or resume) a buyback mini game, play a move in it, or collect its winnings. */
   /** `game` (development only) picks which game, and skips the "below the minimum" rule. */
   | { t: 'buyback'; game?: BuybackGame }

@@ -6199,3 +6199,8 @@ a.door:hover .art-holdem .card {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+
+/* House NPCs' chips, faded so the people at the table stand out on the layout. */
+.rl-chip.npc {
+  opacity: 0.5;
+}

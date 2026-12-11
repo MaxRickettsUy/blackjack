@@ -89,7 +89,7 @@ export function RouletteTable({
     return () => clearTimeout(t);
   }, [view.phase, view.spin]);
 
-  const seats: SeatBets[] = view.players.map((p) => ({ seat: p.seat, mine: p.id === me, bets: p.id === me && mine ? mine : p.bets }));
+  const seats: SeatBets[] = view.players.map((p) => ({ seat: p.seat, mine: p.id === me, npc: p.npc, bets: p.id === me && mine ? mine : p.bets }));
   const result = view.phase === 'landed' ? view.result : null;
   const wonSpots = useMemo(() => {
     if (result === null) return new Set<string>();

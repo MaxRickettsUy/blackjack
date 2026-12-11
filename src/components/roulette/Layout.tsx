@@ -25,10 +25,12 @@ function area(wide: boolean, c0: number, c1: number, r0: number, r1: number) {
  * change your mind.
  */
 
-/** Whose chips are where: each seat's bets, and whether they're yours. */
+/** Whose chips are where: each seat's bets, and whether they're yours or a house NPC's. */
 export interface SeatBets {
   seat: number;
   mine: boolean;
+  /** A house NPC: their chips are drawn faded, so people's stand out. */
+  npc?: boolean;
   bets: Bets;
 }
 
@@ -85,7 +87,7 @@ function Chips({ id, seats }: { id: string; seats: SeatBets[] }) {
   return (
     <span class="rl-chips">
       {on.map((s, i) => (
-        <span key={s.seat} class={`rl-chip${s.mine ? ' mine' : ''}`} data-seat={s.seat} style={{ '--i': i }}>
+        <span key={s.seat} class={`rl-chip${s.mine ? ' mine' : ''}${s.npc ? ' npc' : ''}`} data-seat={s.seat} style={{ '--i': i }}>
           {short(s.bets[id])}
         </span>
       ))}

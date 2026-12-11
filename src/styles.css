@@ -5506,7 +5506,8 @@ a.door:hover .art-holdem .card {
   min-height: 0;
   display: flex;
   justify-content: center;
-  padding: 6px 12px 10px;
+  /* The board's felt rim is drawn 6px outside it, so this leaves 16px of room around the rim. */
+  padding: 16px 22px 18px;
 }
 
 .rl-board {
@@ -5514,7 +5515,8 @@ a.door:hover .art-holdem .card {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr) 0.6fr 0.6fr;
-  grid-template-rows: repeat(14, minmax(28px, 1fr));
+  /* Rows share whatever height there is, so the board always fits its space, however short. */
+  grid-template-rows: repeat(14, minmax(0, 1fr));
   gap: 1.5px;
   width: 100%;
   max-width: 440px;
@@ -5534,9 +5536,14 @@ a.door:hover .art-holdem .card {
   position: relative;
   display: grid;
   place-items: center;
-  background: var(--felt-texture) 0 0 / 110px, var(--felt);
-  background-blend-mode: soft-light, normal;
-  transition: background-color 0.12s;
+  /* The felt's weave, softened under a wash of the cell's own colour: the layout's small cells
+     read busier than a whole table's felt does. */
+  --cell: var(--felt);
+  background:
+    linear-gradient(color-mix(in srgb, var(--cell) 45%, transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    var(--cell);
+  background-blend-mode: normal, soft-light, normal;
 }
 
 .rl-cell {
@@ -5547,8 +5554,27 @@ a.door:hover .art-holdem .card {
   cursor: default;
 }
 
+/* The four cells in the board's corners follow the curve of its border (6px, less the 1.5px
+   line), so their felt never pokes out past it. Upright: zero top left, zero's blank corner top
+   right, the first 2:1 box bottom left, the far blank corner bottom right. */
+.rl-board {
+  --inner: 4.5px;
+}
+
 .rl-zero {
-  border-radius: 4px 4px 0 0;
+  border-top-left-radius: var(--inner);
+}
+
+.rl-board:not(.wide) .rl-corner-zero {
+  border-top-right-radius: var(--inner);
+}
+
+.rl-board:not(.wide) [data-spot='col1'] {
+  border-bottom-left-radius: var(--inner);
+}
+
+.rl-corner-end {
+  border-bottom-right-radius: var(--inner);
 }
 
 .rl-cell-label {
@@ -5565,6 +5591,7 @@ a.door:hover .art-holdem .card {
   place-items: center;
   min-width: 30px;
   height: 22px;
+  max-height: calc(100% - 2px);
   padding: 0 6px;
   border-radius: 999px;
   color: var(--ivory);
@@ -5610,7 +5637,7 @@ a.door:hover .art-holdem .card {
 
 /* Pressing a spot: the numbers it covers light up. */
 .rl-cell.lit {
-  background-color: color-mix(in oklab, var(--felt-hi), var(--ivory) 22%);
+  --cell: color-mix(in oklab, var(--felt-hi), var(--ivory) 22%);
 }
 
 /* The number that came in: a marker on it until the next spin. */
@@ -5643,21 +5670,23 @@ a.door:hover .art-holdem .card {
   cursor: pointer;
 }
 
+/* Across a line between two rows the target is 16px deep, or 40% of a row on a short screen,
+   so a number's middle always keeps most of its row for straight bets. */
 .rl-zone.v {
   width: 26px;
-  height: calc(100% / 13 - 16px);
+  height: calc(100% / 13 - clamp(9px, 100% / 13 * 0.4, 16px));
   z-index: 1;
 }
 
 .rl-zone.h {
   width: calc(100% / 3 - 26px);
-  height: 16px;
+  height: clamp(9px, 100% / 13 * 0.4, 16px);
   z-index: 1;
 }
 
 .rl-zone.x {
   width: 26px;
-  height: 16px;
+  height: clamp(9px, 100% / 13 * 0.4, 16px);
   z-index: 2;
 }
 
@@ -5970,8 +5999,13 @@ a.door:hover .art-holdem .card {
   grid-row: 1 / 4;
 }
 
-.rl-board.wide .rl-zero {
-  border-radius: 4px 0 0 4px;
+/* Wide: zero top left, zero's blank corner bottom left, the top 2:1 box top right. */
+.rl-board.wide .rl-corner-zero {
+  border-bottom-left-radius: var(--inner);
+}
+
+.rl-board.wide [data-spot='col3'] {
+  border-top-right-radius: var(--inner);
 }
 
 .rl-board.wide .rl-zone.v {
@@ -6096,4 +6130,53 @@ a.door:hover .art-holdem .card {
 
 .rl-reaction-layer .reaction {
   font-size: 34px;
+}
+
+/* A short screen (a phone with its browser's bars showing): a tighter header and dock, so the
+   layout keeps as much height as it can. */
+@media (max-height: 760px) {
+  .rl-head {
+    padding: 4px 12px 2px;
+  }
+
+  .rl-mini {
+    display: none;
+  }
+
+  .rl-dot {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+
+  .rl-players {
+    padding-bottom: 2px;
+  }
+
+  .rl-player {
+    font-size: 11px;
+  }
+
+  .rl-board-wrap:not(.wide) {
+    padding: 12px 22px 14px;
+  }
+
+  .rl-dock {
+    gap: 6px;
+    padding-top: 6px;
+    min-height: calc(118px + env(safe-area-inset-bottom));
+  }
+
+  .rl-dock .chip-btn .chip {
+    --chip: 38px !important;
+  }
+
+  .rl-eraser {
+    width: 38px;
+    height: 38px;
+  }
+
+  .rl-dock .btn {
+    height: 40px;
+  }
 }

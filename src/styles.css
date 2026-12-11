@@ -589,7 +589,8 @@ a.door:active {
 }
 
 .art-wheel {
-  height: 84%;
+  /* Felt all round it, as the other doors' cards have. */
+  height: 62%;
   aspect-ratio: 1;
   border-radius: 50%;
   background:

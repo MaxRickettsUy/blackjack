@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PlayerView, BlackjackView } from '../shared/types.ts';
+import { type Bets, type RouletteView, betTotal } from '../shared/roulette.ts';
 
 /**
  * Table sounds. Recorded clips in public/sounds play when they've loaded (both from Pixabay, by
@@ -253,10 +254,12 @@ function countCards(table: BlackjackView) {
   return { round: table.round, phase: table.phase, dealt, hidden };
 }
 
-/** Your winnings being pushed across: the full run of chips, twice for a blackjack. */
-export function playPayout(blackjack: boolean) {
+/**
+ * Your winnings being pushed across: the full run of chips, twice for a blackjack. By default just
+ * after the dealer's last card settles; roulette waits for the ball.
+ */
+export function playPayout(blackjack: boolean, delay = 0.3) {
   if (!canPlay()) return;
-  const delay = 0.3; // just after the dealer's last card settles
   if (!clip('chips', { delay })) {
     playChip(delay);
     playChip(delay + 0.08);
@@ -289,4 +292,116 @@ export function useTableSounds(table: BlackjackView | null, me: string | null) {
       if (mine?.lastNet && mine.lastNet > 0) playPayout(mine.hands.some((h) => h.outcome === 'blackjack'));
     }
   }, [table]);
+}
+
+// ─── Roulette ────────────────────────────────────────────────────────────
+
+/**
+ * The ball running round the wheel's wooden track: a low, breathy rumble that pulses as it goes.
+ * Returns a function that lets it die away; it stops by itself after `maxSeconds` in any case.
+ */
+export function playBallRoll(maxSeconds = 8): () => void {
+  if (!canPlay() || !noise) return () => {};
+  const c = ctx!;
+  const at = c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  const filter = c.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 700;
+  filter.Q.value = 0.9;
+  const env = c.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(0.09 * VOLUME, at + 0.4);
+  // A wobble in loudness, the ball's run round the track: a third either way, after the fade.
+  const lfo = c.createOscillator();
+  lfo.frequency.value = 6.5;
+  const depth = c.createGain();
+  depth.gain.value = 0.35;
+  const wobble = c.createGain();
+  wobble.gain.value = 1;
+  lfo.connect(depth).connect(wobble.gain);
+  src.connect(filter).connect(env).connect(wobble).connect(c.destination);
+  src.start(at);
+  lfo.start(at);
+  let stopped = false;
+  const stop = (fade = 0.35) => {
+    if (stopped) return;
+    stopped = true;
+    const t = c.currentTime;
+    env.gain.cancelScheduledValues(t);
+    env.gain.setValueAtTime(Math.max(0.0001, env.gain.value), t);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+    src.stop(t + fade + 0.05);
+    lfo.stop(t + fade + 0.05);
+  };
+  const guard = setTimeout(() => stop(0.6), maxSeconds * 1000);
+  return () => {
+    clearTimeout(guard);
+    stop();
+  };
+}
+
+/** The ball dropping into its pocket: a run of small clicks over the frets, quickening and dying away. */
+export function playBallDrop(delay = 0) {
+  if (!canPlay()) return;
+  let t = ctx!.currentTime + delay;
+  let gap = 0.13;
+  for (let i = 0; i < 7; i++) {
+    swish(t, { from: 2600 + Math.random() * 1600, q: 3, gain: 0.2 * (1 - i * 0.11), attack: 0.002, decay: 0.022 });
+    t += gap * (0.85 + Math.random() * 0.3);
+    gap *= 0.72;
+  }
+}
+
+/**
+ * Chips as your own bets change: one chip for one placed, the sweep for chips taken off or
+ * cleared, and the run of chips for a whole set going down at once (Repeat, ×2, Same bets).
+ */
+export function playBetChange(was: Bets, now: Bets) {
+  const before = betTotal(was);
+  const after = betTotal(now);
+  if (after === before) return;
+  if (after < before) return playChipsClear();
+  const grew = Object.keys(now).filter((k) => (now[k] ?? 0) > (was[k] ?? 0));
+  if (grew.length === 1) playChip();
+  else playChipRiffle();
+}
+
+/**
+ * Roulette's table sounds: the ball rolling while the wheel spins, falling into its pocket as the
+ * number comes in (in step with the wheel's drop: it leaves the track 0.8s after), and your
+ * winnings once it's settled.
+ */
+export function useRouletteSounds(table: RouletteView, me: string | null) {
+  const prev = useRef<{ phase: string; spin: number } | null>(null);
+  const stopRoll = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopRoll.current?.(), []);
+  useEffect(() => {
+    const now = { phase: table.phase, spin: table.spin };
+    const was = prev.current;
+    prev.current = now;
+    if (!was) return;
+    if (now.phase === 'spinning' && (was.phase !== 'spinning' || was.spin !== now.spin)) {
+      stopRoll.current?.();
+      stopRoll.current = playBallRoll();
+    }
+    if (now.phase === 'landed' && was.phase === 'spinning') {
+      const stop = stopRoll.current;
+      stopRoll.current = null;
+      setTimeout(() => stop?.(), 800);
+      playBallDrop(0.8);
+      const mine = table.players.find((p) => p.id === me);
+      // Paid once the ball has settled.
+      if (mine?.lastNet && mine.lastNet > 0 && betTotal(mine.bets) > 0) playPayout(false, 2);
+    }
+    if (now.phase === 'betting') {
+      stopRoll.current?.();
+      stopRoll.current = null;
+      // Same bets: your chips go straight back down as betting opens.
+      const mine = table.players.find((p) => p.id === me);
+      if (was.phase === 'landed' && mine && betTotal(mine.bets) > 0) playChipRiffle();
+    }
+  }, [table.phase, table.spin]);
 }

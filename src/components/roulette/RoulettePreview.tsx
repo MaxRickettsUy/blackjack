@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { type Bets, LIMITS, type RouletteMove, type RoulettePhase, type RoulettePlayerView, type RouletteView, betTotal, betsProblem, payout } from '../../../shared/roulette.ts';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
 import { money } from '../../format.ts';
+import { playBetChange, playChip, useRouletteSounds } from '../../sound.ts';
 import { type Placing, RouletteDock } from './RouletteDock.tsx';
 import { RouletteTable } from './RouletteTable.tsx';
 
@@ -56,6 +57,7 @@ export function RoulettePreview() {
   const change = (next: Bets) => {
     const problem = betsProblem(next, bank);
     if (problem) return setToast(problem);
+    playBetChange(mine, next);
     setUndo((u) => [...u.slice(-50), mine]);
     setMine(next);
   };
@@ -137,6 +139,7 @@ export function RoulettePreview() {
     secret: false,
   };
   const me = view.players.find((p) => p.id === 'me')!;
+  useRouletteSounds(view, 'me');
   const themed = theme && isThemeCode(theme) ? theme : null;
 
   return (
@@ -178,9 +181,12 @@ export function RoulettePreview() {
           skew={0}
           bets={phase === 'betting' ? mine : me.bets}
           placing={placing}
-          onPlacing={setPlacing}
+          onPlacing={(p) => {
+            if (p !== placing) playChip();
+            setPlacing(p);
+          }}
           onBets={change}
-          onUndo={undo.length ? () => (setMine(undo[undo.length - 1]), setUndo(undo.slice(0, -1))) : null}
+          onUndo={undo.length ? () => (playBetChange(mine, undo[undo.length - 1]), setMine(undo[undo.length - 1]), setUndo(undo.slice(0, -1))) : null}
           onMove={move}
           onBuyback={() => setToast('A buyback would start here (preview only)')}
         />

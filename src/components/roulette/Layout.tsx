@@ -100,6 +100,7 @@ export function Layout({
   result,
   wonSpots,
   wide = false,
+  corners,
 }: {
   seats: SeatBets[];
   /** A chip goes down on this spot (or comes off it, with the eraser). */
@@ -112,6 +113,8 @@ export function Layout({
   wonSpots: Set<string>;
   /** Lying across a wide screen rather than standing up. */
   wide?: boolean;
+  /** What sits in the two blank corners: beside (or under) zero, and past the 2:1 boxes. */
+  corners?: [preact.ComponentChildren, preact.ComponentChildren];
 }) {
   const board = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<{ spot: string; x: number; y: number } | null>(null);
@@ -151,6 +154,8 @@ export function Layout({
       class={`rl-board${wide ? ' wide' : ''}${disabled ? ' closed' : ''}${pressed ? ' pressing' : ''}${result !== null ? ' settled' : ''}`}
       onPointerDown={(e) => {
         if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        // The buttons in the corners are their own: pressing them places nothing.
+        if ((e.target as HTMLElement).closest('.rl-corner-slot')) return;
         board.current!.setPointerCapture(e.pointerId);
         track(e);
       }}
@@ -187,8 +192,12 @@ export function Layout({
         ),
       )}
       {/* The corners beside zero and the 2:1 boxes are plain felt. */}
-      <div class="rl-blank" style={area(wide, 4, 6, 1, 2)} />
-      <div class="rl-blank" style={area(wide, 4, 6, 14, 15)} />
+      <div class="rl-blank rl-corner-zero" style={area(wide, 4, 6, 1, 2)}>
+        {corners?.[0] && <div class="rl-corner-slot">{corners[0]}</div>}
+      </div>
+      <div class="rl-blank rl-corner-end" style={area(wide, 4, 6, 14, 15)}>
+        {corners?.[1] && <div class="rl-corner-slot">{corners[1]}</div>}
+      </div>
 
       {/* The line bets, over the numbers: their own targets, and their chips. */}
       <div class="rl-zones">

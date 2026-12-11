@@ -4,7 +4,10 @@ import { money } from '../format.ts';
 import { lastTable, playerToken } from '../net.ts';
 import { NameIcon } from './Emoji.tsx';
 
-function Row({ row }: { row: LeaderRow }) {
+/** What a view counts: hands at the card games, spins at roulette, and rounds of either overall. */
+const unit = (game: LeaderGame): [string, string] => (game === 'roulette' ? ['spin', 'spins'] : game === 'all' ? ['round', 'rounds'] : ['hand', 'hands']);
+
+function Row({ row, game }: { row: LeaderRow; game: LeaderGame }) {
   return (
     <li class={`lb-row${row.you ? ' mine' : ''}${row.rank <= 3 ? ` top${row.rank}` : ''}`}>
       <span class="lb-rank">{row.rank}</span>
@@ -14,7 +17,9 @@ function Row({ row }: { row: LeaderRow }) {
         {row.you && <span class="plate-you"> (you)</span>}
         <span class="lb-id">{row.id}</span>
       </span>
-      <span class="lb-hands">{row.hands.toLocaleString()} hands</span>
+      <span class="lb-hands">
+        {row.hands.toLocaleString()} {unit(game)[row.hands === 1 ? 0 : 1]}
+      </span>
       <span class={`lb-profit ${row.profit > 0 ? 'up' : row.profit < 0 ? 'down' : ''}`}>{money(row.profit, { sign: true })}</span>
     </li>
   );
@@ -86,25 +91,25 @@ export function LeaderboardPage() {
 
       {error && <p class="lb-note">{error}</p>}
       {!board && !error && <p class="lb-note">Loading…</p>}
-      {board && board.top.length === 0 && <p class="lb-note">Nobody's ranked yet. Play {board.minHands} hands to be first on the board.</p>}
+      {board && board.top.length === 0 && <p class="lb-note">Nobody's ranked yet. Play {board.minHands} {unit(game)[1]} to be first on the board.</p>}
       {board && board.top.length > 0 && (
         <ol class="lb-list">
           {board.top.map((r) => (
-            <Row key={r.rank} row={r} />
+            <Row key={r.rank} row={r} game={game} />
           ))}
           {youBelow && (
             <>
               <li class="leader-gap" aria-hidden="true">
                 ⋯
               </li>
-              <Row row={board.you!} />
+              <Row row={board.you!} game={game} />
             </>
           )}
         </ol>
       )}
       {board && !board.you && board.yourHands > 0 && (
         <p class="lb-note">
-          You've played {board.yourHands} {board.yourHands === 1 ? 'hand' : 'hands'}. {board.minHands - board.yourHands} more to be ranked.
+          You've played {board.yourHands} {unit(game)[board.yourHands === 1 ? 0 : 1]}. {board.minHands - board.yourHands} more to be ranked.
         </p>
       )}
     </main>

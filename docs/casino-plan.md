@@ -309,10 +309,11 @@ The result is drawn when the wheel starts, but every view sent before the ball l
 
 ### 4.7 The table UI
 
-- **The layout:** the 3-by-12 number grid, zero at one end, columns at the other, dozens and even-money bets alongside. It stands upright on a phone, twelve rows of three, and lies across a wide screen, zero on the left, once its space is at least 720 pixels wide and wider than it is tall. A small wheel, the recent numbers and the players sit above it; the big wheel covers it while the ball rolls.
+- **The layout:** the 3-by-12 number grid, zero at one end, columns at the other, dozens and even-money bets alongside. It stands upright on a phone, twelve rows of three, and lies across a wide screen, zero on the left, once its space is at least 720 pixels wide and wider than it is tall. The recent numbers and the players sit above it. On a phone a small wheel sits by the numbers and a big one covers the layout while the ball rolls; on a wide screen the wheel stands at the end of the table beside zero, as at a casino, and spins there.
 - **Placing chips:** choose a chip ($1, $5, $25, $100, $500) in the dock, then tap a spot. A number's middle is a straight bet, its edges are splits, its corners are corners and its outer edge a street or six line. The targets on edges and corners are drawn larger than the lines they sit on, so a thumb can hit them. Tapping a spot you've bet on with the eraser takes your chips off; **Undo** and **Clear** sit beside **Spin**.
 - **Hovering or pressing** a spot highlights the numbers it covers, and shows what it pays.
-- **Everyone's chips** sit on the layout in their seat's colour, stacked where several people back the same spot. The players' rail shows each person's colour, total bet and last result.
+- **Everyone's chips** sit on the layout in their seat's colour, stacked where several people back the same spot. The players' rail shows each person's colour, total bet and last result, wrapping onto a second line when six are seated on a phone.
+- **Reactions and quick chat** sit in the layout's two blank corners, so they never cover a bet, and rise over the middle of the layout labelled with who sent them.
 - **The wheel** spins on the felt while bets are closed, the ball drops into the pocket, and the winning number gets a marker on the layout until the next spin.
 - **Recent numbers:** a strip of the last 20 results, red, black and green, as on a casino's board.
 - **Sounds:** the ball rolling and its clatter into the pocket, plus the existing chip sounds: a chip for each one placed or picked in the rack, the clear sound for Clear and the eraser, the riffle for Repeat and ×2, and the payout for a win.

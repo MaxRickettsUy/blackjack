@@ -6,6 +6,7 @@ import { RouletteTable } from '../components/roulette/RouletteTable.tsx';
 import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
+import { playBetChange, playChip, useRouletteSounds } from '../sound.ts';
 
 /**
  * Roulette's parts of the casino shell (src/main.tsx): the table and its dock, your bankroll in
@@ -43,6 +44,7 @@ function useMyBets(view: RouletteView, me: RoulettePlayerView | undefined, conn:
     // A change the server will refuse isn't shown: it's sent as it is, and the server's answer
     // says why, in the usual toast.
     if (betsProblem(next, me.bank)) return conn.send({ t: 'roulette', move: { kind: 'bets', bets: next } });
+    playBetChange(shown, next);
     setHistory((h) => [...h.slice(-50), shown]);
     setDraft(next);
     conn.send({ t: 'roulette', move: { kind: 'bets', bets: next } });
@@ -50,6 +52,7 @@ function useMyBets(view: RouletteView, me: RoulettePlayerView | undefined, conn:
   const undo = history.length
     ? () => {
         const prev = history[history.length - 1];
+        playBetChange(shown, prev);
         setHistory(history.slice(0, -1));
         setDraft(prev);
         conn.send({ t: 'roulette', move: { kind: 'bets', bets: prev } });
@@ -60,6 +63,7 @@ function useMyBets(view: RouletteView, me: RoulettePlayerView | undefined, conn:
 
 /** The table and its dock, or a note while you wait for a seat or after you've left it. */
 export function RoulettePlay({ table, conn }: { table: RouletteView; conn: Connection }) {
+  useRouletteSounds(table, conn.playerId);
   const me = table.players.find((p) => p.id === conn.playerId);
   const [placing, setPlacing] = useState<Placing>(5);
   const { shown, change, undo } = useMyBets(table, me, conn);
@@ -76,7 +80,15 @@ export function RoulettePlay({ table, conn }: { table: RouletteView; conn: Conne
 
   return (
     <>
-      <RouletteTable view={table} me={conn.playerId} mine={me ? shown : null} onPlace={place} canBet={canBet} />
+      <RouletteTable
+        view={table}
+        me={conn.playerId}
+        mine={me ? shown : null}
+        onPlace={place}
+        canBet={canBet}
+        reactions={conn.reactions}
+        onReact={me ? (emoji) => conn.send({ t: 'react', emoji }) : undefined}
+      />
       {me ? (
         <RouletteDock
           view={table}
@@ -84,7 +96,10 @@ export function RoulettePlay({ table, conn }: { table: RouletteView; conn: Conne
           skew={conn.skew}
           bets={table.phase === 'betting' ? shown : me.bets}
           placing={placing}
-          onPlacing={setPlacing}
+          onPlacing={(p) => {
+            if (p !== placing) playChip();
+            setPlacing(p);
+          }}
           onBets={change}
           onUndo={undo}
           onMove={(move) => conn.send({ t: 'roulette', move })}

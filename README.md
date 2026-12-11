@@ -1,6 +1,6 @@
 # buddies.casino
 
-Formerly BLKJK. Multiplayer card games in the browser: blackjack and Texas Hold'em. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across both games. How the casino was built, and what's next, is in `docs/casino-plan.md`.
+Formerly BLKJK. Multiplayer casino games in the browser: blackjack, Texas Hold'em and roulette. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game. How the casino was built, and what's next, is in `docs/casino-plan.md`.
 
 ## Run it
 
@@ -8,7 +8,7 @@ Formerly BLKJK. Multiplayer card games in the browser: blackjack and Texas Hold'
 pnpm install
 pnpm dev          # http://localhost:3100, with hot reload for the client
 pnpm dev:inspect  # the same, but your turns never run out, for inspecting the UI
-pnpm test         # the server's tests: both games' rules and money, NPCs, table codes, saves and the leaderboard
+pnpm test         # the server's tests: every game's rules and money, NPCs, table codes, saves and the leaderboard
 ```
 
 For production:
@@ -52,6 +52,16 @@ No-limit Hold'em for up to six, at $1/$2 or $5/$10 blinds, chosen when you open 
 
 On a computer the table is an oval with your seat at the bottom; on a phone it's the same layout as blackjack's, with the board at the top. A preview of the table with sample hands, for working on its design, is at `/holdem` in development.
 
+## Roulette
+
+A single-zero wheel for up to six, all betting on one layout. Everyone's chips are in their seat's colour, yours ringed in brass, so you can see who backed what.
+
+- **Bets:** every bet on the layout. Inside: straight up (pays 35 to 1), splits (17), streets and the two trios with zero (11), corners and the first four (8), and six lines (5). Outside: dozens and columns (2), and red, black, odd, even, 1–18 and 19–36 (1 to 1). Even-money bets lose on zero. At least $1 a spot, at most $5,000 a spin.
+- **Placing chips:** pick a chip ($1 to $500) and tap a spot. Splits, streets, corners and six lines sit on the lines between numbers, in targets wider than the lines. Pressing lights up the numbers a bet covers and names it above your finger ("Split 14–17 · pays 17 to 1"); slide to another spot before lifting to change your mind, or off the layout to cancel. The eraser takes your chips off a spot. **Undo**, **Clear**, **Repeat** (last spin's bets) and **×2** sit beside **Spin**.
+- **The spin:** like blackjack's deal: once everyone connected has pressed Spin, or 20 seconds after the first, and **Spin now** skips the wait. Your chips stay in your bankroll until the wheel starts. The ball rolls for about five seconds; where it'll land is drawn as the wheel starts but sent to nobody until it lands. Then losing chips fade, winning spots glow, the number is marked, and winnings are paid. **Same bets** (on unless you turn it off) puts your bets straight back down for the next spin.
+- **Leaving and restarts:** leave mid-spin and your bets still ride and are paid. A spin cut off by a restart is refunded.
+- **Layout:** it stands upright on a phone, and lies across the table, zero on the left, on a wide screen. The last 20 numbers run along the top. A preview with pretend players, for working on the design, is at `/roulette-preview` in development.
+
 ## Buybacks
 
 When your whole bankroll drops below $10, the lowest minimum of any table, you play a mini game for between $10 and $1,000: a prize wheel, a chip drop, a scratch card (click three of nine panels, keep the best) or high–low (each right guess climbs a prize ladder; cash out any time). The game is picked at random. The server decides or holds every result, a started game can't be rerolled by leaving it, and one left for 15 minutes pays what it had secured. Being short of a pricier table's minimum (say $300 at a $420 table) doesn't open a buyback: the controls send you to find a cheaper table instead. Older saves' rebuys still count as $1,000 put in.
@@ -64,11 +74,11 @@ To practise with less than your whole bankroll, pick a table stack in the menu's
 
 Six themed private tables exist only for people who know their codes, each with its own card back, felt and printing (see `shared/themes.ts`). The first time you sit down at one, its card back is added to your collection with a reward pop-up. Your profile, in the menu's Profile tab or on its own page from the lobby, shows your bankroll, stats and the card backs you've collected; ones you haven't found stay hidden as "Secret table".
 
-Every card back you've found is also a **table look**: when you open a table of either game, pick one from the **Table look** row in the lobby, and your table wears that secret table's felt, rail, card backs and printing under its own code. A look brings none of the secret table's stakes or secrecy: your table keeps the normal limits, can be listed in the lobby (as a "Themed table", never by name), and sitting at it unlocks nothing, so friends still have to find the secret tables themselves. The server checks that you've collected a look before opening a table in it; development offers every look, for testing.
+Every card back you've found is also a **table look**: when you open a table of any game, pick one from the **Table look** row in the lobby, and your table wears that secret table's felt, rail, card backs and printing under its own code. A look brings none of the secret table's stakes or secrecy: your table keeps the normal limits, can be listed in the lobby (as a "Themed table", never by name), and sitting at it unlocks nothing, so friends still have to find the secret tables themselves. The server checks that you've collected a look before opening a table in it; development offers every look, for testing.
 
 ## Leaderboard
 
-The table menu has an all-time leaderboard for the game you're playing: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu, overall or for one game: blackjack's profit, or Hold'em's net winnings, each needing 20 hands of that game. Your profile shows your Hold'em record beside your blackjack one.
+The table menu has an all-time leaderboard for the game you're playing: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu, overall or for one game: blackjack's profit, or Hold'em's or roulette's net winnings, each needing 20 hands (or spins) of that game. Your profile shows your Hold'em and roulette records beside your blackjack one.
 
 ## Icons and reactions
 
@@ -76,10 +86,11 @@ Pick an emoji to show beside your name, in the lobby or later from the table men
 
 ## NPCs
 
-House regulars fill empty seats at both games, in numbers that follow the players' local clock: few in the morning, more through the evening, busiest late at night and on weekends. At peak times they can fill every seat; otherwise one stays open. They give a seat up the moment a person needs it (between hands straight away, or at the end of a hand, with the newcomer waiting on screen), never start a hand on their own, and leave when the last person does. They're marked with a robot at the table, play with their own money rather than anyone's wallet, buy more chips when they run low, and aren't saved: new ones wander in when people come back.
+House regulars fill empty seats at every game, in numbers that follow the players' local clock: few in the morning, more through the evening, busiest late at night and on weekends. At peak times they can fill every seat; otherwise one stays open. They give a seat up the moment a person needs it (between hands straight away, or at the end of a hand, with the newcomer waiting on screen), never start a hand on their own, and leave when the last person does. They're marked with a robot at the table, play with their own money rather than anyone's wallet, buy more chips when they run low, and aren't saved: new ones wander in when people come back.
 
 - **At blackjack** each plays to a personality: by the book, cautious, a gambler, one who plays like the dealer, and a streaky bettor.
 - **At Hold'em** each has a style: a rock who waits for big hands, a shark who picks spots and bets hard, a calling station, a maniac who raises everything, and regulars in between. They play from exactly what a person in their seat would see: their starting hand's rank and their position before the flop, and their chance of winning against the price of a call after it.
+- **At roulette** each bets in a style: one even-money bet on a colour, a martingale who doubles after every loss, lucky numbers straight up, a spreader across the inside bets, and two dozens or columns at a time. Their chips are down as soon as betting opens, but the wheel only spins for a person.
 
 Every rule, with its numbers, and how to adjust and measure the personalities, is in [docs/npcs.md](docs/npcs.md).
 
@@ -97,11 +108,11 @@ To serve the game from your own domain, see [docs/custom-domain.md](docs/custom-
 
 Railway deploys the `production` branch, and only a release moves it: publishing a GitHub release runs `.github/workflows/deploy-on-release.yml`, which points `production` at the release's commit. Pushes to `main` don't deploy, and pre-releases don't either. To roll back, run that workflow by hand (Actions → Deploy on release → Run workflow) with an older release's tag.
 
-To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works. A code can name its game after a colon (`HOME:blackjack`); left out, it's blackjack. Texas Hold'em tables (`POKR:holdem`) will work once Hold'em opens; until then they're skipped with a warning in the log, as are malformed entries.
+To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works. A code can name its game after a colon (`HOME:blackjack`, `POKR:holdem` or `SPIN:roulette`); left out, it's blackjack. Malformed entries are skipped with a warning in the log.
 
 ## The code, by game
 
-The server's shared table (`server/table.ts`) handles what every game needs: seats, people coming and going, NPCs, the lobby listing, the log and buybacks. Each game builds on it: blackjack is `server/room.ts`. `server/games.ts` is where tables of each game are made and restored, and says which games are open. On the client, `src/main.tsx` is the shell around every table (top bar, menu, pop-ups), and each game supplies its table, dock and menu sections from `src/games/`. A development-only preview of the Hold'em table, with sample hands, is at `/holdem`.
+The server's shared table (`server/table.ts`) handles what every game needs: seats, people coming and going, NPCs, the lobby listing, the log and buybacks. Each game builds on it: blackjack is `server/room.ts`, Hold'em `server/holdem/` and roulette `server/roulette/`. `server/games.ts` is where tables of each game are made and restored, and says which games are open. On the client, `src/main.tsx` is the shell around every table (top bar, menu, pop-ups), and each game supplies its table, dock and menu sections from `src/games/`. Development-only previews of the Hold'em table, with sample hands, and of the roulette table, with pretend players, are at `/holdem` and `/roulette-preview`.
 
 ## Layout
 

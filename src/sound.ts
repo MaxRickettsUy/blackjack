@@ -116,23 +116,58 @@ function readMuted() {
 
 let muted = readMuted();
 
+/** A fresh audio context, with its noise for the synthesised sounds, and the clips decoded for it. */
+function openContext() {
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return;
+  ctx = new AC();
+  noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  clipBuffers.clear();
+}
+
+/**
+ * Set when a resume didn't take: iPhone Safari can leave the context stuck after it was
+ * interrupted (another app, the tab in the background), and only a new one plays again.
+ */
+let stuck = false;
+
+/** Gets the sound going again if it isn't running: on any tap or key, and when the tab comes back. */
+function resume() {
+  if (!ctx || ctx.state === 'running') return;
+  void ctx.resume().catch(() => {});
+  // If it's still not running in a moment, the next tap starts over with a new context.
+  const c = ctx;
+  setTimeout(() => {
+    if (ctx === c && c.state !== 'running' && !document.hidden) stuck = true;
+  }, 600);
+}
+
 function unlock() {
-  if (!ctx) {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    ctx = new AC();
-    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  // A context that's closed or stuck is replaced; only a tap may start a new one on a phone.
+  if (ctx && (ctx.state === 'closed' || stuck)) {
+    void ctx.close().catch(() => {});
+    ctx = null;
+    stuck = false;
   }
+  if (!ctx) openContext();
+  if (!ctx) return;
   decodeClips();
-  if (ctx.state === 'suspended') void ctx.resume();
+  // Not only 'suspended': iPhone Safari marks a context 'interrupted' when you leave the tab or the
+  // app, and it stays silent until resumed.
+  resume();
 }
 
 if (typeof window !== 'undefined') {
   // Touch browsers only count the end of a tap as permission to play, so listen for that too.
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const)
     window.addEventListener(type, unlock, { capture: true });
+  // Back from another tab or app: try to pick the sound up again straight away (a tap will too).
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resume();
+  });
+  window.addEventListener('pageshow', () => resume());
 }
 
 /**

@@ -9,7 +9,8 @@ import { colourName } from './RouletteTable.tsx';
 /**
  * The roulette dock (docs/casino-plan.md, 4.3 and 4.7). While betting: the chip to place, the
  * eraser, Undo, Repeat or ×2, Clear and Spin. Ready: waiting on the others, with Spin now. While
- * the ball rolls, what you have riding; once it lands, how you did and Same bets.
+ * the ball rolls, what you have riding; once it lands, how you did. Betting the same again is
+ * Repeat, once betting reopens.
  */
 
 export const ROULETTE_CHIPS: Denomination[] = [1, 5, 25, 100, 500];
@@ -170,17 +171,6 @@ export function RouletteDock({
             'You broke even'
           )}
         </p>
-        {played && (
-          <button
-            type="button"
-            class={`btn ${me.sameBets ? 'primary' : 'ghost'} small`}
-            aria-pressed={me.sameBets}
-            disabled={!me.sameBets && betTotal(me.lastBets ?? {}) > me.bank}
-            onClick={() => onMove({ kind: 'same', on: !me.sameBets })}
-          >
-            {me.sameBets ? 'Same bets next spin ✓' : 'Same bets next spin'}
-          </button>
-        )}
       </div>
     </section>
   );

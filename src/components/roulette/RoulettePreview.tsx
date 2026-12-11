@@ -89,7 +89,7 @@ export function RoulettePreview() {
         setRecent((r) => [n, ...r].slice(0, 20));
         setBank((b) => b + back);
         setLastNet(back - betTotal(mine));
-        setSame(true);
+        setSame(false);
         setPhase('landed');
       }, TIMES.spin);
       return () => clearTimeout(t);

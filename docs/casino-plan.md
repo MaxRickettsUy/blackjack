@@ -278,7 +278,7 @@ The lobby's third door. Everyone at the table puts chips on one shared layout, t
 Then betting opens again. Bets come off the layout after every spin, and two buttons put them back:
 
 - **Repeat** places last spin's bets again; **Double** places them twice over.
-- **Same bets** can be chosen while a spin is landing, like blackjack's rebet: your last bets go straight back down and you're ready for the next spin.
+- **No Same bets button.** Blackjack's rebet has no button here: someone alone at a table would have the wheel go again and again by itself, and Repeat already puts last spin's bets back in one tap. (The server still accepts the `same` move, unused by the table.)
 
 A person who leaves mid-spin keeps their bets riding and is paid when the ball lands. Someone who joins mid-spin bets on the next one.
 
@@ -316,7 +316,7 @@ The result is drawn when the wheel starts, but every view sent before the ball l
 - **Reactions and quick chat** sit in the layout's two blank corners, so they never cover a bet, and rise over the middle of the layout labelled with who sent them.
 - **The wheel** spins on the felt while bets are closed, the ball drops into the pocket, and the winning number gets a marker on the layout until the next spin.
 - **Recent numbers:** a strip of the last 20 results, red, black and green, as on a casino's board.
-- **Sounds:** the ball rolling and its clatter into the pocket, plus the existing chip sounds: a chip for each one placed or picked in the rack, the clear sound for Clear and the eraser, the riffle for Repeat and ×2, and the payout for a win.
+- **Sounds:** a recorded spin (`public/sounds/wheel.mp3`), the ball running, slowing and bouncing into its pocket, started with the wheel so its bounces fall on the ball's drop and faded once the ball settles, with a synthesised rumble and clatter until it has loaded; plus the existing chip sounds: a chip for each one placed or picked in the rack, the clear sound for Clear and the eraser, the riffle for Repeat and ×2, and the payout for a win.
 
 ### 4.8 Saves
 

@@ -3,9 +3,9 @@ import type { PlayerView, BlackjackView } from '../shared/types.ts';
 import { type Bets, type RouletteView, betTotal } from '../shared/roulette.ts';
 
 /**
- * Table sounds. Recorded clips in public/sounds play when they've loaded (both from Pixabay, by
- * oxidvideos: "Taking Playing Card" 522520 and "Placing Poker Chips" 522521); until then, or if
- * they fail, a synthesised stand-in plays instead. Browsers only allow audio after the first tap
+ * Table sounds. Recorded clips in public/sounds play when they've loaded (all from Pixabay: by
+ * oxidvideos, "Taking Playing Card" 522520 and "Placing Poker Chips" 522521; and by spinopel, the
+ * spinning roulette wheel, 429832); until then, or if they fail, a synthesised stand-in plays instead. Browsers only allow audio after the first tap
  * or key, so the context is created then.
  */
 
@@ -26,6 +26,9 @@ const CLIPS = {
   card: { url: '/sounds/card.mp3', start: 0.17, gain: 0.5 },
   // Several chips set down in turn: the first clack is 0.11-0.20s, the run ends by 0.36s.
   chips: { url: '/sounds/chips.mp3', start: 0.1, gain: 0.22 },
+  // A whole spin, 8.3s: the ball running fast (0-3s), slowing (3-5s), bouncing over the frets
+  // (5.1-6.8s) and settling; played to 7.6s (WHEEL_FADE). Fetched only at a roulette table (265 KB).
+  wheel: { url: '/sounds/wheel.mp3', start: 0, gain: 0.3 },
 } as const;
 type Clip = keyof typeof CLIPS;
 
@@ -41,12 +44,20 @@ function fetchClip(name: Clip) {
 }
 
 // Fetch the files straight away; they can only be decoded once there's an audio context.
-if (typeof window !== 'undefined') for (const name of Object.keys(CLIPS) as Clip[]) void fetchClip(name);
+// The wheel waits until someone sits at a roulette table (loadClip).
+const LAZY: readonly Clip[] = ['wheel'];
+if (typeof window !== 'undefined') for (const name of Object.keys(CLIPS) as Clip[]) if (!LAZY.includes(name)) void fetchClip(name);
+
+/** Fetches a clip that isn't loaded straight away, and decodes it once it can be. Safe to repeat. */
+function loadClip(name: Clip) {
+  if (!clipData.has(name)) void fetchClip(name);
+  if (ctx) decodeClips();
+}
 
 /** Decodes any clip not ready yet, fetching it again if the first try failed. Safe to repeat. */
 function decodeClips() {
   for (const name of Object.keys(CLIPS) as Clip[]) {
-    if (clipBuffers.has(name)) continue;
+    if (clipBuffers.has(name) || !clipData.has(name)) continue;
     void clipData.get(name)!.then((buf) => {
       const data = buf ?? null;
       if (!data) return void fetchClip(name);
@@ -369,15 +380,65 @@ export function playBetChange(was: Bets, now: Bets) {
   else playChipRiffle();
 }
 
+/** When the recorded spin fades, in seconds from the wheel starting: once the ball has settled. */
+const WHEEL_FADE = { from: 6.9, to: 7.6 };
+
 /**
- * Roulette's table sounds: the ball rolling while the wheel spins, falling into its pocket as the
- * number comes in (in step with the wheel's drop: it leaves the track 0.8s after), and your
- * winnings once it's settled.
+ * The recorded spin, from the ball's launch to it settling, or null if it isn't ready. It starts
+ * with the wheel, and its bounces (5.1-6.8s in) fall on the wheel's drop: the number comes 5s in
+ * and the ball hops into its pocket from 0.18s to 1.8s after (Wheel.tsx). Played at its own speed,
+ * so the bounces stay in step, and faded out once the ball has settled rather than left to run on
+ * for its last second and a half. Returns a function that fades it out early.
+ */
+function playWheelClip(): (() => void) | null {
+  const buffer = clipBuffers.get('wheel');
+  if (!canPlay() || !buffer) return null;
+  const c = ctx!;
+  const at = c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = buffer;
+  const env = c.createGain();
+  const level = CLIPS.wheel.gain * VOLUME;
+  env.gain.setValueAtTime(level, at);
+  env.gain.setValueAtTime(level, at + WHEEL_FADE.from);
+  env.gain.linearRampToValueAtTime(0, at + WHEEL_FADE.to);
+  src.connect(env).connect(c.destination);
+  src.start(at, CLIPS.wheel.start);
+  src.stop(at + WHEEL_FADE.to + 0.05);
+  let ended = false;
+  src.onended = () => (ended = true);
+  return () => {
+    if (ended) return;
+    ended = true;
+    const t = c.currentTime;
+    env.gain.cancelScheduledValues(t);
+    env.gain.setValueAtTime(env.gain.value, t);
+    env.gain.linearRampToValueAtTime(0, t + 0.3);
+    // Older Safari refuses a second stop() (one is already set for the fade's end); the fade alone
+    // silences it then.
+    try {
+      src.stop(t + 0.35);
+    } catch {
+      /* faded out all the same */
+    }
+  };
+}
+
+/**
+ * Roulette's table sounds: the recorded spin from the wheel starting to the ball settling, or,
+ * until it has loaded, a synthesised rumble that gives way to a clatter as the number comes in
+ * (in step with the wheel's drop: the ball leaves the track 0.2s after); and your winnings once it's
+ * settled.
  */
 export function useRouletteSounds(table: RouletteView, me: string | null) {
   const prev = useRef<{ phase: string; spin: number } | null>(null);
   const stopRoll = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopRoll.current?.(), []);
+  /** This spin's sound is the recording, which has its own clatter. */
+  const recorded = useRef(false);
+  useEffect(() => {
+    loadClip('wheel');
+    return () => stopRoll.current?.();
+  }, []);
   useEffect(() => {
     const now = { phase: table.phase, spin: table.spin };
     const was = prev.current;
@@ -385,19 +446,24 @@ export function useRouletteSounds(table: RouletteView, me: string | null) {
     if (!was) return;
     if (now.phase === 'spinning' && (was.phase !== 'spinning' || was.spin !== now.spin)) {
       stopRoll.current?.();
-      stopRoll.current = playBallRoll();
+      const clip = playWheelClip();
+      recorded.current = !!clip;
+      stopRoll.current = clip ?? playBallRoll();
     }
-    if (now.phase === 'landed' && was.phase === 'spinning') {
+    if (now.phase === 'landed' && was.phase === 'spinning' && !recorded.current) {
       const stop = stopRoll.current;
       stopRoll.current = null;
-      setTimeout(() => stop?.(), 800);
-      playBallDrop(0.8);
+      setTimeout(() => stop?.(), 200);
+      playBallDrop(0.2);
+    }
+    if (now.phase === 'landed' && was.phase === 'spinning') {
       const mine = table.players.find((p) => p.id === me);
       // Paid once the ball has settled.
       if (mine?.lastNet && mine.lastNet > 0 && betTotal(mine.bets) > 0) playPayout(false, 2);
     }
     if (now.phase === 'betting') {
-      stopRoll.current?.();
+      // A spin cut short (a restart) stops its sound; one that ran its course has finished.
+      if (was.phase === 'spinning') stopRoll.current?.();
       stopRoll.current = null;
       // Same bets: your chips go straight back down as betting opens.
       const mine = table.players.find((p) => p.id === me);

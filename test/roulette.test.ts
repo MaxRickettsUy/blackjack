@@ -153,9 +153,7 @@ describe('a spin', () => {
     for (let i = 0; i < 25; i++) {
       room.setBets('ana', { red: 1 });
       room.setReady('ana', true);
-      await pass(TIMING.spin);
-      room.setSameBets('ana', false);
-      await pass(TIMING.landed);
+      await pass(TIMING.spin + TIMING.landed);
     }
     const spinning = views.filter((v) => v.phase !== 'landed');
     assert.ok(spinning.some((v) => v.phase === 'spinning'));
@@ -197,13 +195,9 @@ describe('a spin', () => {
     room.setReady('ben', true);
     assert.equal(room.phase, 'spinning');
     await pass(TIMING.spin + TIMING.landed);
-    // Same bets is on by default, so both are ready again and the wheel goes at once.
-    assert.equal(room.phase, 'spinning');
-    await pass(TIMING.spin);
-    room.setSameBets('ana', false);
-    room.setSameBets('ben', false);
-    await pass(TIMING.landed);
+    // Same bets is off unless someone turns it on: the layout starts empty and nobody is ready.
     assert.equal(room.phase, 'betting');
+    assert.ok(room.view().players.every((p) => !p.ready && Object.keys(p.bets).length === 0));
     room.setBets('ana', { red: 10 });
     room.setReady('ana', true);
     assert.equal(room.phase, 'betting');
@@ -212,20 +206,34 @@ describe('a spin', () => {
     assert.equal(room.phase, 'spinning');
   });
 
-  test("Same bets puts last spin's chips back down, only if they can still be covered", async () => {
+  test("Same bets starts off; switched on, it puts last spin's chips back down, if they can still be covered", async () => {
     const { room, sit } = setup();
     const ana = sit('ana');
     room.setBets('ana', { n17: 1 });
     room.setReady('ana', true);
     await pass(TIMING.spin);
-    assert.equal(room.view().players[0].sameBets, true);
+    assert.equal(room.view().players[0].sameBets, false, 'off unless you turn it on');
     assert.deepEqual(room.view().players[0].lastBets, { n17: 1 });
-    room.setSameBets('ana', false);
     assert.throws(() => room.setBets('ana', { n17: 1 }), /No more bets/);
     await pass(TIMING.landed);
     assert.equal(room.phase, 'betting');
     assert.deepEqual(ana.bets, {}, 'bets come off the layout after a spin');
     assert.throws(() => room.setSameBets('ana', true), /while the ball lands/);
+
+    // Next spin, turned on: the same chips go down, ready, and alone the wheel goes at once.
+    room.setBets('ana', { red: 20, n7: 5 });
+    room.setReady('ana', true);
+    await pass(TIMING.spin);
+    room.setSameBets('ana', true);
+    assert.equal(room.view().players[0].sameBets, true);
+    await pass(TIMING.landed);
+    assert.equal(room.phase, 'spinning');
+    assert.deepEqual(room.view().players[0].bets, { red: 20, n7: 5 });
+
+    // Bets the bankroll can't cover can't be repeated.
+    await pass(TIMING.spin);
+    ana.wallet.bankroll = 10;
+    assert.throws(() => room.setSameBets('ana', true), /can't cover/);
   });
 
   test("bets can't be more than the bankroll or the spin's limit", () => {
@@ -274,9 +282,11 @@ describe('a spin', () => {
     const ana = sit('ana', 'Ana');
     room.setBets('ana', { red: 10 });
     room.setReady('ana', true);
-    await pass(TIMING.spin + TIMING.landed);
+    // Same bets, twice: a second spin, then a third, going now.
     await pass(TIMING.spin);
-    // A second spin is landing; a third is going.
+    room.setSameBets('ana', true);
+    await pass(TIMING.landed + TIMING.spin);
+    room.setSameBets('ana', true);
     await pass(TIMING.landed);
     assert.equal(room.phase, 'spinning');
     const saved = wallets.snapshot((t) => room.stakedFor(t)).find((w) => w.token === 'ana')!;

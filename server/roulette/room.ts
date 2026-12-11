@@ -253,8 +253,8 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
       p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);
       p.wallet.history.push(p.wallet.bankroll);
       if (p.wallet.history.length > HISTORY) p.wallet.history.splice(0, p.wallet.history.length - HISTORY);
-      // Go again with the same bets unless they choose otherwise, or seem to have walked away.
-      p.sameBets = p.sockets > 0 && !p.leaving && this.canRepeat(p);
+      // Same bets is theirs to switch on while the ball lands; otherwise the layout starts empty.
+      p.sameBets = false;
       if (net > 0) this.addLog(`${p.name} won $${fmt(net)}`, 'win');
       else if (net < 0) this.addLog(`${p.name} lost $${fmt(-net)}`, 'lose');
       else this.addLog(`${p.name} broke even`, 'push');

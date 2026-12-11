@@ -122,8 +122,9 @@ export function Wheel({ spinning, result, size = 260 }: { spinning: boolean; res
       if (st.mode === 'drop') {
         const t = reduced ? 1 : Math.min(1, (now - st.drop.at) / DROP_MS);
         st.rel = st.drop.from + (st.drop.to - st.drop.from) * easeOut(t);
-        // It stays on the track a while, then falls in, with a little hop over the frets.
-        const fall = Math.max(0, (t - 0.45) / 0.55);
+        // It leaves the track almost at once and hops over the frets on its way in: from 0.18s to
+        // 1.8s after the number comes, in step with the recorded spin's bounces (src/sound.ts).
+        const fall = Math.max(0, (t - 0.1) / 0.9);
         st.radius = st.drop.r + (IN_POCKET - st.drop.r) * easeOut(fall) + Math.sin(fall * Math.PI * 3) * (1 - fall) * 1.6;
         if (t >= 1) {
           st.mode = 'rest';

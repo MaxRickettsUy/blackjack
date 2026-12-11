@@ -1,3 +1,4 @@
+import { ArrowLeft, Play } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { type LeaderGame, type Leaderboard, type LeaderRow, isLeaderGame } from '../../shared/types.ts';
 import { money } from '../format.ts';
@@ -76,6 +77,7 @@ export function LeaderboardPage() {
           buddies.casino
         </a>
         <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
+          {table ? <ArrowLeft size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
           {table ? `Back to table ${table}` : 'Play'}
         </a>
       </header>

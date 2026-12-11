@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-preact';
+import { House, Pencil, Trophy, UserRound } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, Profile, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
@@ -333,10 +333,12 @@ function LobbyLinks({ profile = true }: { profile?: boolean }) {
     <footer class="lobby-foot">
       <div class="lobby-links">
         <a class="btn ghost small" href="/leaderboard">
+          <Trophy size={15} aria-hidden="true" />
           Leaderboard
         </a>
         {profile && (
           <a class="btn ghost small" href="/profile">
+            <UserRound size={15} aria-hidden="true" />
             Profile
           </a>
         )}
@@ -409,6 +411,7 @@ function Entrance({
           </>
         )}
         <a class="btn ghost small floor-profile" href="/profile">
+          <UserRound size={15} aria-hidden="true" />
           Profile
         </a>
       </div>
@@ -564,12 +567,12 @@ function GameRoom({
     <main class={`room-page room-${info.game}`}>
       {/* The way back on the left, and your profile on the right. */}
       <div class="room-top">
-        <nav class="crumb">
-          <a href="/" onClick={navClick('/', go)}>
-            ← buddies.casino
-          </a>
-        </nav>
+        <a class="btn ghost small" href="/" onClick={navClick('/', go)}>
+          <House size={15} aria-hidden="true" />
+          Home
+        </a>
         <a class="btn ghost small" href="/profile">
+          <UserRound size={15} aria-hidden="true" />
           Profile
         </a>
       </div>

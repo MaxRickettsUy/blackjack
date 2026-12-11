@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-preact';
+import { ArrowLeft, Pencil, Play } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../shared/themes.ts';
 import type { Profile } from '../../shared/types.ts';
@@ -312,6 +312,7 @@ export function ProfilePage() {
           buddies.casino
         </a>
         <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
+          {table ? <ArrowLeft size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
           {table ? `Back to table ${table}` : 'Play'}
         </a>
       </header>

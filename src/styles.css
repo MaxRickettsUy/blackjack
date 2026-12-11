@@ -111,6 +111,9 @@ input {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  /* Some buttons are links (Profile, Leaderboard): never the browser's link colour or underline. */
+  color: var(--text);
+  text-decoration: none;
   height: 44px;
   padding: 0 20px;
   border-radius: 10px;
@@ -544,7 +547,7 @@ a.door:active {
 }
 
 .floor .lobby-links {
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 /* Each game's table in miniature: felt in its shape, a walnut rail, a few cards. */
@@ -704,16 +707,6 @@ a.door:hover .art-holdem .card {
 
 .floor-bank.room-bank {
   margin: 0;
-}
-
-.crumb a {
-  font-size: 13.5px;
-  color: var(--brass-hi);
-  text-decoration: none;
-}
-
-.crumb a:hover {
-  text-decoration: underline;
 }
 
 .room-head {

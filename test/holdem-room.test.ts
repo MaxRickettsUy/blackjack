@@ -334,3 +334,54 @@ describe('every dollar accounted for', () => {
     assert.ok(room.view().hand >= 200, `played ${room.view().hand} hands`);
   });
 });
+
+describe('NPC seats', () => {
+  /** A Hold'em table with NPCs, at a time when (Math.random at 0.99) none would choose to sit. */
+  function quiet() {
+    mock.method(Math, 'random', () => 0.99);
+    const wallets = new Wallets(() => true);
+    const room = new HoldemRoom('POKR', () => {}, wallets, undefined, { npcs: true });
+    const sit = (token: string) => {
+      room.join(token, token, 'UTC');
+      room.connect(token);
+    };
+    const npcs = () => [...room.players.values()].filter((p) => p.npc && p.seat !== null);
+    return { room, sit, npcs };
+  }
+  afterEach(() => mock.restoreAll());
+
+  test('a person never plays alone: two NPCs sit down, even when nobody would', () => {
+    const { sit, npcs } = quiet();
+    sit('t-ana');
+    assert.equal(npcs().length, 2);
+  });
+
+  test('NPCs who cash out are replaced straight away', () => {
+    const { sit, npcs } = quiet();
+    sit('t-ana');
+    const before = npcs().map((p) => p.token);
+    for (const p of npcs()) p.npc!.staying = 0;
+    sit('t-bo'); // between hands, seats are looked at again
+    assert.equal(npcs().length, 2);
+    assert.ok(npcs().every((p) => !before.includes(p.token)), 'new faces');
+  });
+
+  test('people come first: the floor only uses seats people leave free', () => {
+    const { room, sit, npcs } = quiet();
+    for (const t of ['t-1', 't-2', 't-3', 't-4']) sit(t);
+    assert.equal(npcs().length, 2, 'four people and two NPCs fill the six seats');
+    sit('t-5');
+    assert.equal(npcs().length, 1, 'a fifth person takes an NPC seat');
+    sit('t-6');
+    assert.equal(npcs().length, 0, 'six people: no NPCs');
+    room.leave('t-6');
+    assert.equal(npcs().length, 1, 'a seat frees and an NPC takes it');
+  });
+
+  test('when the last person leaves, the NPCs go too', () => {
+    const { room, sit, npcs } = quiet();
+    sit('t-ana');
+    room.leave('t-ana');
+    assert.equal(npcs().length, 0);
+  });
+});

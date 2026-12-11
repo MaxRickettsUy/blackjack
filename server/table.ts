@@ -427,7 +427,9 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   /**
    * Between rounds, NPCs drift in and out: a random head count that runs higher at night and on
    * weekends, at most one arrival or departure a round (except for the first person to sit down),
-   * and always one seat left open so a person can join. With no people seated, they all go.
+   * and always one seat left open so a person can join. With no people seated, they all go. A game
+   * with an NPC floor (npcFloor) never drops below it while a person sits, in seats people aren't
+   * using: one who leaves is replaced straight away.
    */
   protected manageNpcs(arriving = false) {
     if (this.table.npcs === false) return;
@@ -442,23 +444,32 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     let count = npcs.length;
     const busy = busyness(this.tz);
     const waiting = [...this.players.values()].filter((p) => p.waitingForSeat).length;
+    // The game's floor, in whatever seats people and those waiting for one leave free.
+    const floor = Math.min(this.npcFloor, Math.max(0, this.table.seats - people.length - waiting));
     // At peak NPCs may take every seat (they give one up the moment a person needs it); otherwise
-    // one stays open.
-    const room = Math.max(0, this.table.seats - people.length - waiting - (busy >= PEAK ? 0 : 1));
+    // one stays open, unless the floor needs it.
+    const room = Math.max(floor, this.table.seats - people.length - waiting - (busy >= PEAK ? 0 : 1));
     const go = (p: P, why: string) => {
       this.npcLeaves(p, why);
       movable = movable.filter((q) => q !== p);
       count--;
     };
+    const add = () => {
+      if (!this.addNpc()) return false;
+      count++;
+      return true;
+    };
     while (count > room && movable.length) go(movable[movable.length - 1], 'left to make room');
     for (const p of [...movable]) if (p.npc!.staying <= 0) go(p, Math.random() < 0.5 ? 'cashed out' : 'left the table');
-    const target = npcTarget(room, busy);
-    if (arriving) while (count < target && this.addNpc()) count++;
+    const target = Math.max(floor, npcTarget(room, busy));
+    if (arriving) while (count < target && add());
     // Well short of the target, two arrive at once; one short, maybe one.
     else if (target - count >= 2) {
-      if (this.addNpc()) this.addNpc();
-    } else if (count < target && Math.random() < 0.5) this.addNpc();
+      if (add()) add();
+    } else if (count < target && Math.random() < 0.5) add();
     else if (count > target && movable.length && Math.random() < 0.35) go(movable[Math.floor(Math.random() * movable.length)], 'left the table');
+    // Never below the floor: anyone who just left is replaced straight away.
+    while (count < floor && add());
   }
 
   private addNpc() {
@@ -493,6 +504,14 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     );
     this.addLog(`${name} sat down`, 'info');
     return true;
+  }
+
+  /**
+   * The fewest NPCs a table keeps while a person is seated, as long as there are seats for them
+   * (people always come first). None unless the game wants company, as Hold'em does.
+   */
+  protected get npcFloor(): number {
+    return 0;
   }
 
   /** What an NPC sits down with: the starting bankroll, unless the game varies it. */

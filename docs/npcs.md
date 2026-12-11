@@ -40,6 +40,7 @@ Weekends add 0.2, up to a maximum of 0.95. A weekend runs from Friday 5pm to Mon
   - One short: one arrives half the time.
   - Over the target: one leaves 35% of the time.
 - **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30) and then "cashes out" or "leaves the table".
+- **Hold'em's floor:** a poker table always has at least **two** NPCs while a person is seated, whatever the hour, in whatever seats people (and anyone waiting for one) leave free. Five people leave room for one, six for none. One who leaves is replaced straight away, rather than drifting back in with the next hand. The floor is `npcFloor` in `server/table.ts`, set by `server/holdem/room.ts`; the other games have none.
 - **Making room:** when people take seats, NPCs over the new limit "leave to make room", from the highest-numbered seat down.
 - **The last person leaving** takes every NPC with them.
 

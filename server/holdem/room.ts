@@ -113,6 +113,11 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     return p;
   }
 
+  /** Poker needs opponents: at least two NPCs whenever a person sits, in seats people aren't using. */
+  protected get npcFloor() {
+    return 2;
+  }
+
   protected newNpc(taken: Set<string>): { name: string; npc: PokerNpc } {
     return { name: npcName(taken), npc: newPokerNpc() };
   }

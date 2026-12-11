@@ -2,6 +2,19 @@ import { useRef, useState } from 'preact/hooks';
 import { type Bets, SPOTS, type Spot, colourOf } from '../../../shared/roulette.ts';
 
 /**
+ * Where something sits on the board, in the upright layout's grid lines (five columns: three of
+ * numbers, the dozens and the even-money bets; fourteen rows: zero, twelve of numbers, the 2:1
+ * boxes). Lying wide, the board is the same turned a quarter: the upright rows run across, and
+ * the number columns stack with 3, 6, 9… on top, as a real layout looks from the dealer's side.
+ */
+function area(wide: boolean, c0: number, c1: number, r0: number, r1: number) {
+  if (!wide) return { gridColumn: `${c0} / ${c1}`, gridRow: `${r0} / ${r1}` };
+  const row = (line: number) => (line <= 4 ? 5 - line : line);
+  const [a, b] = c1 <= 4 ? [row(c1), row(c0)] : [c0, c1];
+  return { gridColumn: `${r0} / ${r1}`, gridRow: `${a} / ${b}` };
+}
+
+/**
  * The betting layout, standing upright for a phone (docs/casino-plan.md, 4.7): zero at the top,
  * twelve rows of three, the columns' 2:1 boxes at the foot, and the dozens and even-money bets
  * down the right. Splits, streets, corners and six lines sit on the lines between numbers, in
@@ -86,6 +99,7 @@ export function Layout({
   disabled,
   result,
   wonSpots,
+  wide = false,
 }: {
   seats: SeatBets[];
   /** A chip goes down on this spot (or comes off it, with the eraser). */
@@ -96,6 +110,8 @@ export function Layout({
   result: number | null;
   /** Spots that won this spin, to make them glow. */
   wonSpots: Set<string>;
+  /** Lying across a wide screen rather than standing up. */
+  wide?: boolean;
 }) {
   const board = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<{ spot: string; x: number; y: number } | null>(null);
@@ -132,7 +148,7 @@ export function Layout({
   return (
     <div
       ref={board}
-      class={`rl-board${disabled ? ' closed' : ''}${pressed ? ' pressing' : ''}${result !== null ? ' settled' : ''}`}
+      class={`rl-board${wide ? ' wide' : ''}${disabled ? ' closed' : ''}${pressed ? ' pressing' : ''}${result !== null ? ' settled' : ''}`}
       onPointerDown={(e) => {
         if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
         board.current!.setPointerCapture(e.pointerId);
@@ -154,37 +170,39 @@ export function Layout({
         if (e.pointerType === 'mouse') setPressed(null);
       }}
     >
-      {cell('n0', 'rl-zero', { gridColumn: '1 / 4', gridRow: '1' }, '0', ' green')}
+      {cell('n0', 'rl-zero', area(wide, 1, 4, 1, 2), '0', ' green')}
       {Array.from({ length: 36 }, (_, i) => {
         const n = i + 1;
-        return cell(`n${n}`, `rl-num ${colourOf(n)}`, { gridColumn: String((i % 3) + 1), gridRow: String(Math.floor(i / 3) + 2) }, n);
+        const [c, r] = [(i % 3) + 1, Math.floor(i / 3) + 2];
+        return cell(`n${n}`, `rl-num ${colourOf(n)}`, area(wide, c, c + 1, r, r + 1), n);
       })}
-      {[1, 2, 3].map((c) => cell(`col${c}`, 'rl-out rl-col', { gridColumn: String(c), gridRow: '14' }, '2:1'))}
-      {DOZENS.map((id, i) =>
-        cell(id, 'rl-out rl-dozen', { gridColumn: '4', gridRow: `${i * 4 + 2} / span 4` }, ['1st 12', '2nd 12', '3rd 12'][i]),
-      )}
+      {[1, 2, 3].map((c) => cell(`col${c}`, 'rl-out rl-col', area(wide, c, c + 1, 14, 15), '2:1'))}
+      {DOZENS.map((id, i) => cell(id, 'rl-out rl-dozen', area(wide, 4, 5, i * 4 + 2, i * 4 + 6), ['1st 12', '2nd 12', '3rd 12'][i]))}
       {SIDE.map((id, i) =>
         cell(
           id,
           `rl-out rl-even${id === 'red' || id === 'black' ? ` rl-diamond ${id}` : ''}`,
-          { gridColumn: '5', gridRow: `${i * 2 + 2} / span 2` },
+          area(wide, 5, 6, i * 2 + 2, i * 2 + 4),
           id === 'red' || id === 'black' ? <span class="rl-gem" /> : SPOTS.get(id)!.label,
         ),
       )}
       {/* The corners beside zero and the 2:1 boxes are plain felt. */}
-      <div class="rl-blank" style={{ gridColumn: '4 / 6', gridRow: '1' }} />
-      <div class="rl-blank" style={{ gridColumn: '4 / 6', gridRow: '14' }} />
+      <div class="rl-blank" style={area(wide, 4, 6, 1, 2)} />
+      <div class="rl-blank" style={area(wide, 4, 6, 14, 15)} />
 
       {/* The line bets, over the numbers: their own targets, and their chips. */}
       <div class="rl-zones">
         {LINE_SPOTS.map((s) => {
           const at = place(s)!;
-          const shape = zoneShape(at);
+          // Turned a quarter when wide: a line across the upright board runs up and down.
+          const upright = zoneShape(at);
+          const shape = wide ? ({ v: 'h', h: 'v', x: 'x' } as const)[upright] : upright;
+          const pos = wide ? { left: `${((at.y + 1) / 13) * 100}%`, top: `${((3 - at.x) / 3) * 100}%` } : { left: `${(at.x / 3) * 100}%`, top: `${((at.y + 1) / 13) * 100}%` };
           return (
             <div
               key={s.id}
               class={`rl-zone ${shape}${pressed?.spot === s.id ? ' on' : ''}${wonSpots.has(s.id) ? ' won' : ''}${s.kind === 'street' || s.kind === 'line' || s.id === 'f' ? ' edge' : ''}`}
-              style={{ left: `${(at.x / 3) * 100}%`, top: `${((at.y + 1) / 13) * 100}%` }}
+              style={pos}
               data-spot={s.id}
             >
               <Chips id={s.id} seats={seats} />

@@ -23,6 +23,7 @@ import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { BlackjackBank, BlackjackBankrolls, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
 import { HoldemBank, HoldemPlay, HoldemPlayers, HoldemSeatSettings } from './games/holdem.tsx';
+import { RouletteBank, RoulettePlay, RoulettePlayers } from './games/roulette.tsx';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -148,8 +149,10 @@ function App() {
     }
     menuBottom = <HoldemPlayers table={table} me={conn.playerId} />;
   } else {
-    // Roulette's table comes in phase 4c (docs/casino-plan.md); until then no table can be opened.
-    play = <p class="notice">Roulette is coming soon.</p>;
+    const me = table.players.find((p) => p.id === conn.playerId);
+    play = <RoulettePlay table={table} conn={conn} />;
+    if (me) bank = <RouletteBank me={me} />;
+    menuBottom = <RoulettePlayers table={table} me={conn.playerId} />;
   }
 
   return (

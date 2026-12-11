@@ -26,11 +26,8 @@ export function saveTable(table: AnyTable): TableSnapshot {
   return { ...table.snapshot(), lastActive: table.lastActive };
 }
 
-/**
- * The games a new table can be opened for. A game not listed here is refused, and its saved tables
- * left out. Roulette opens once its table is built (docs/casino-plan.md, 4.9).
- */
-export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem'];
+/** The games a new table can be opened for. A game not listed here is refused, and its saved tables left out. */
+export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem', 'roulette'];
 
 export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em", roulette: 'Roulette' };
 

@@ -15,7 +15,7 @@ import { BANKROLL_CHANGED } from './Daily.tsx';
 /*
  * The front of the casino, in three rooms:
  *   /          the entrance: a door for each game, and joining by code
- *   /blackjack, /poker
+ *   /blackjack, /poker, /roulette
  *              a game's own room: its house rules, its open tables, and opening a new one
  *   /t/CODE    an invite: pick a name and sit down at that table
  */
@@ -70,10 +70,15 @@ export const GAMES: GameInfo[] = [
     blurb: 'Win the pot with the best hand or the boldest bet.',
     stakes: 'Blinds from $1/$2',
   },
+  {
+    game: 'roulette',
+    path: '/roulette',
+    name: 'Roulette',
+    tagline: 'The whole table bets on every spin',
+    blurb: 'One wheel, one layout, everyone’s chips in their own colour.',
+    stakes: 'Chips from $1',
+  },
 ];
-
-/** Games on the way, shown at the entrance as doors that don't open yet. */
-const SOON = [{ name: 'Roulette', tagline: 'The whole table bets on every spin' }];
 
 /** Which room an address is: the entrance (`null`), or a game's. Anything unknown is the entrance. */
 export const gameAt = (path: string): GameKind | null => GAMES.find((g) => g.path === path.replace(/\/$/, ''))?.game ?? null;
@@ -421,18 +426,6 @@ function Entrance({
             </span>
           </a>
         ))}
-        {SOON.map((g) => (
-          <div key={g.name} class="door soon" aria-disabled="true">
-            <GameArt game="roulette" />
-            <span class="door-text">
-              <span class="door-name">
-                {g.name}
-                <span class="game-soon">Coming soon</span>
-              </span>
-              <span class="door-tagline">{g.tagline}</span>
-            </span>
-          </div>
-        ))}
       </nav>
 
       <form
@@ -641,7 +634,7 @@ function GameRoom({
           {holdem && <StakesPicker stakes={stakes} onPick={pickStakes} />}
           <LookPicker looks={looks} look={look} onPick={setLook} />
           <button class="btn primary large" disabled={busy}>
-            {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : 'Open a blackjack table'}
+            {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : `Open a ${info.name.toLowerCase()} table`}
           </button>
           <LobbyError error={error} />
         </form>

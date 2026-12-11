@@ -1,21 +1,19 @@
-import { Eraser, Repeat2, Undo2 } from 'lucide-preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { type Bets, LIMITS, betTotal, colourOf, payout, scaleBets } from '../../../shared/roulette.ts';
+import { useEffect, useState } from 'preact/hooks';
+import { type Bets, LIMITS, type RouletteMove, type RoulettePhase, type RoulettePlayerView, type RouletteView, betTotal, betsProblem, payout } from '../../../shared/roulette.ts';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
 import { money } from '../../format.ts';
-import { Chip, type Denomination } from '../Chip.tsx';
-import { Layout, type SeatBets } from './Layout.tsx';
-import { Wheel } from './Wheel.tsx';
+import { type Placing, RouletteDock } from './RouletteDock.tsx';
+import { RouletteTable } from './RouletteTable.tsx';
 
 /**
- * /roulette-preview: the roulette table on a phone (docs/casino-plan.md, 4.7), sketched before it's
- * wired to the server. Chips go down for real here and the wheel spins locally, with sample
- * players around you. Open it on a phone, or narrow the window. Development only.
+ * /roulette-preview: the roulette table and dock (the same ones the game uses), played against a
+ * pretend table in the browser: sample players around you, and a spin with a local result that
+ * arrives only when the ball lands, as from the server. Narrow the window for the upright phone
+ * layout, widen it for the wide one. Development only.
  */
 
-const CHIPS: Denomination[] = [1, 5, 25, 100, 500];
 const ME = 2;
-const TIMES = { spin: 4_000, landed: 5_500, wheelAfterLanding: 2_400 };
+const TIMES = { spin: 5_000, landed: 6_000 };
 
 const OTHERS: { seat: number; name: string; bets: () => Bets }[] = [
   { seat: 0, name: 'Rosa', bets: () => ({ [Math.random() < 0.5 ? 'red' : 'black']: 25 }) },
@@ -24,8 +22,6 @@ const OTHERS: { seat: number; name: string; bets: () => Bets }[] = [
   { seat: 4, name: 'Dmitri', bets: () => ({ d1: 25, d3: 25 }) },
   { seat: 5, name: 'June', bets: () => ({ black: 10, n17: 1 }) },
 ];
-
-type Phase = 'betting' | 'spinning' | 'landed';
 
 export function RoulettePreview() {
   const q = new URLSearchParams(location.search);
@@ -38,7 +34,8 @@ export function RoulettePreview() {
   }, [count, theme, targets]);
   document.title = 'Roulette preview · buddies.casino';
 
-  const [phase, setPhase] = useState<Phase>('betting');
+  const [phase, setPhase] = useState<RoulettePhase>('betting');
+  const [spin, setSpin] = useState(12);
   const [result, setResult] = useState<number | null>(null);
   const [recent, setRecent] = useState<number[]>([17, 4, 0, 32, 21, 9, 26, 11, 30, 2, 35, 18]);
   const [bank, setBank] = useState(1_000);
@@ -46,21 +43,10 @@ export function RoulettePreview() {
   const [undo, setUndo] = useState<Bets[]>([]);
   const [lastBets, setLastBets] = useState<Bets | null>(null);
   const [lastNet, setLastNet] = useState<number | null>(null);
-  const [sameBets, setSameBets] = useState(false);
-  const [chip, setChip] = useState<Denomination | 'eraser'>(5);
+  const [same, setSame] = useState(false);
+  const [placing, setPlacing] = useState<Placing>(5);
   const [others, setOthers] = useState(() => OTHERS.map((o) => ({ ...o, placed: o.bets() })));
-  const [showWheel, setShowWheel] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-
-  const seated = others.slice(0, count - 1);
-  const total = betTotal(mine);
-
-  const seats: SeatBets[] = [...seated.map((o) => ({ seat: o.seat, mine: false, bets: o.placed })), { seat: ME, mine: true, bets: mine }];
-  const wonSpots = useMemo(() => {
-    if (phase !== 'landed' || result === null) return new Set<string>();
-    return new Set(seats.flatMap((s) => payout(s.bets, result).wins.map((w) => w.spot)));
-  }, [phase, result, mine, others, count]);
-
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 2000);
@@ -68,30 +54,30 @@ export function RoulettePreview() {
   }, [toast]);
 
   const change = (next: Bets) => {
-    const problem = betTotal(next) > LIMITS.maxSpin ? `The most on one spin is ${money(LIMITS.maxSpin)}` : betTotal(next) > bank ? "That's more than your bankroll" : null;
+    const problem = betsProblem(next, bank);
     if (problem) return setToast(problem);
-    setUndo((u) => [...u.slice(-40), mine]);
+    setUndo((u) => [...u.slice(-50), mine]);
     setMine(next);
   };
-
-  const onPlace = (spot: string) => {
-    if (chip === 'eraser') {
+  const place = (spot: string) => {
+    if (placing === 'eraser') {
       if (!mine[spot]) return;
       const { [spot]: _, ...rest } = mine;
       change(rest);
-    } else change({ ...mine, [spot]: (mine[spot] ?? 0) + chip });
+    } else change({ ...mine, [spot]: (mine[spot] ?? 0) + placing });
+  };
+  // Alone at a pretend table, pressing Spin starts the wheel at once.
+  const move = (m: RouletteMove) => {
+    if (m.kind === 'ready' && m.ready && phase === 'betting' && betTotal(mine)) {
+      setBank((b) => b - betTotal(mine));
+      setLastBets(mine);
+      setUndo([]);
+      setSpin((s) => s + 1);
+      setPhase('spinning');
+    }
+    if (m.kind === 'same') setSame(m.on);
   };
 
-  const spin = () => {
-    if (!total) return;
-    setBank((b) => b - total);
-    setLastBets(mine);
-    setPhase('spinning');
-    setShowWheel(true);
-    setUndo([]);
-  };
-
-  // The local spin: the ball rolls with no destination, then the number arrives, as from the server.
   useEffect(() => {
     if (phase === 'spinning') {
       const t = setTimeout(() => {
@@ -100,96 +86,58 @@ export function RoulettePreview() {
         setResult(n);
         setRecent((r) => [n, ...r].slice(0, 20));
         setBank((b) => b + back);
-        setLastNet(back - total);
-        setSameBets(true);
+        setLastNet(back - betTotal(mine));
+        setSame(true);
         setPhase('landed');
       }, TIMES.spin);
       return () => clearTimeout(t);
     }
     if (phase === 'landed') {
-      const hide = setTimeout(() => setShowWheel(false), TIMES.wheelAfterLanding);
       const t = setTimeout(() => {
         setPhase('betting');
         setResult(null);
         setOthers((os) => os.map((o) => ({ ...o, placed: o.bets() })));
-        setMine(sameBets && lastBets && betTotal(lastBets) <= bank ? lastBets : {});
+        setMine(same && lastBets && betTotal(lastBets) <= bank ? lastBets : {});
       }, TIMES.landed);
-      return () => {
-        clearTimeout(hide);
-        clearTimeout(t);
-      };
+      return () => clearTimeout(t);
     }
-  }, [phase, sameBets]);
+  }, [phase, same]);
 
+  const player = (seat: number, name: string, bets: Bets, you: boolean): RoulettePlayerView => ({
+    id: you ? 'me' : `seat-${seat}`,
+    name,
+    emoji: null,
+    npc: !you,
+    seat,
+    connected: true,
+    bank: you ? bank : 500,
+    bets,
+    ready: !you && phase === 'betting',
+    sameBets: you && same,
+    lastBets: you ? lastBets : null,
+    lastNet: you ? lastNet : phase === 'landed' && result !== null ? payout(bets, result).back - betTotal(bets) : null,
+    wins: phase === 'landed' && result !== null ? payout(bets, result).wins : [],
+  });
+  const view: RouletteView = {
+    game: 'roulette',
+    code: 'PREV',
+    phase,
+    spin,
+    players: [...others.slice(0, count - 1).map((o) => player(o.seat, o.name, o.placed, false)), player(ME, 'You', mine, true)].sort((a, b) => a.seat - b.seat),
+    result: phase === 'landed' ? result : null,
+    recent,
+    seats: 6,
+    limits: LIMITS,
+    deadline: null,
+    log: [],
+    now: Date.now(),
+    waiting: [],
+    public: false,
+    theme: theme || null,
+    secret: false,
+  };
+  const me = view.players.find((p) => p.id === 'me')!;
   const themed = theme && isThemeCode(theme) ? theme : null;
-  const canRepeat = !!lastBets && total === 0 && betTotal(lastBets) <= bank;
-  const canDouble = total > 0 && total * 2 <= Math.min(bank, LIMITS.maxSpin);
-
-  let dock: preact.ComponentChildren;
-  if (phase === 'betting') {
-    dock = (
-      <>
-        <div class="rl-rack" role="radiogroup" aria-label="Chip to place">
-          {CHIPS.map((v) => (
-            <button key={v} type="button" role="radio" aria-checked={chip === v} class={`chip-btn rl-pick${chip === v ? ' on' : ''}`} onClick={() => setChip(v)} aria-label={money(v)}>
-              <Chip value={v} size={44} />
-            </button>
-          ))}
-          <button type="button" role="radio" aria-checked={chip === 'eraser'} class={`rl-eraser rl-pick${chip === 'eraser' ? ' on' : ''}`} onClick={() => setChip('eraser')} aria-label="Take chips off">
-            <Eraser size={20} />
-          </button>
-        </div>
-        <div class="dock-buttons rl-buttons">
-          <button type="button" class="btn ghost rl-icon" disabled={!undo.length} onClick={() => (setMine(undo[undo.length - 1]), setUndo(undo.slice(0, -1)))} aria-label="Undo">
-            <Undo2 size={18} />
-          </button>
-          {canRepeat ? (
-            <button type="button" class="btn ghost" onClick={() => change(lastBets!)}>
-              <Repeat2 size={16} /> Repeat
-            </button>
-          ) : (
-            <button type="button" class="btn ghost" disabled={!canDouble} onClick={() => change(scaleBets(mine, 2))}>
-              ×2
-            </button>
-          )}
-          <button type="button" class="btn ghost" disabled={!total} onClick={() => change({})}>
-            Clear
-          </button>
-          <button type="button" class="btn primary rl-spin" disabled={!total} onClick={spin}>
-            Spin{total ? ` ${money(total)}` : ''}
-          </button>
-        </div>
-      </>
-    );
-  } else if (phase === 'spinning') {
-    dock = (
-      <p class="dock-note rl-dock-note">
-        No more bets · {money(betTotal(lastBets ?? {}))} on the wheel
-      </p>
-    );
-  } else {
-    dock = (
-      <div class="rl-landed">
-        <p class="dock-note rl-dock-note">
-          <span class={`rl-dot ${colourOf(result!)}`}>{result}</span>
-          {lastNet! > 0 ? (
-            <>
-              You won <strong class="up">{money(lastNet!)}</strong>
-            </>
-          ) : lastNet! < 0 ? (
-            <>
-              You lost <strong class="down">{money(-lastNet!)}</strong>
-            </>
-          ) : (
-            'You broke even'
-          )}
-        </p>
-        <button type="button" class={`btn ${sameBets ? 'primary' : 'ghost'} small`} onClick={() => setSameBets(!sameBets)} aria-pressed={sameBets}>
-          {sameBets ? 'Same bets next spin ✓' : 'Same bets next spin'}
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div class={`app rl-preview${themed ? ' themed' : ''}${targets ? ' rl-show-targets' : ''}`} data-theme={themed ?? undefined} style={themed ? { '--back-img': `url(${themeBack(themed)})` } : undefined}>
@@ -222,51 +170,20 @@ export function RoulettePreview() {
         </label>
         <span class="rl-bank">{money(bank)}</span>
       </header>
-
       <main class="rl-table">
-        <div class="rl-head">
-          <div class="rl-mini">
-            <Wheel spinning={false} result={recent[0] ?? null} size={52} />
-          </div>
-          <div class="rl-head-rows">
-            <ol class="rl-recent" aria-label="Recent numbers, newest first">
-              {recent.map((n, i) => (
-                <li key={`${recent.length - i}`} class={`rl-dot ${colourOf(n)}${i === 0 ? ' latest' : ''}`}>
-                  {n}
-                </li>
-              ))}
-            </ol>
-            <ul class="rl-players" aria-label="Players">
-              {[...seats]
-                .sort((a, b) => a.seat - b.seat)
-                .map((s) => {
-                  const name = s.mine ? 'You' : others.find((o) => o.seat === s.seat)!.name;
-                  return (
-                    <li key={s.seat} class={`rl-player${s.mine ? ' mine' : ''}`} data-seat={s.seat}>
-                      <span class="rl-swatch" />
-                      {name}
-                      <span class="rl-player-bet">{betTotal(s.bets) ? money(betTotal(s.bets)) : '–'}</span>
-                    </li>
-                  );
-                })}
-            </ul>
-          </div>
-        </div>
-
-        <div class="rl-board-wrap">
-          <Layout seats={seats} onPlace={onPlace} disabled={phase !== 'betting'} result={phase === 'betting' ? null : result} wonSpots={wonSpots} />
-          {showWheel && (
-            <div class={`rl-stage${phase === 'landed' ? ' landed' : ''}`}>
-              <Wheel spinning={phase === 'spinning'} result={phase === 'landed' ? result : null} size={Math.min(300, innerWidth - 64)} />
-              <p class="rl-call">
-                {phase === 'spinning' ? 'No more bets' : <span class={`rl-dot big ${colourOf(result!)}`}>{result}</span>}
-                {phase === 'landed' && <span class="rl-call-word">{colourOf(result!) === 'green' ? 'Zero' : colourOf(result!) === 'red' ? 'Red' : 'Black'}</span>}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div class="dock rl-dock">{dock}</div>
+        <RouletteTable view={view} me="me" mine={mine} onPlace={place} canBet={phase === 'betting'} />
+        <RouletteDock
+          view={view}
+          me={me}
+          skew={0}
+          bets={phase === 'betting' ? mine : me.bets}
+          placing={placing}
+          onPlacing={setPlacing}
+          onBets={change}
+          onUndo={undo.length ? () => (setMine(undo[undo.length - 1]), setUndo(undo.slice(0, -1))) : null}
+          onMove={move}
+          onBuyback={() => setToast('A buyback would start here (preview only)')}
+        />
       </main>
       {toast && (
         <div class="toast" role="status">

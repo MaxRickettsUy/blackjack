@@ -25,6 +25,7 @@ const VIEWS: { game: LeaderGame; label: string }[] = [
   { game: 'all', label: 'Overall' },
   { game: 'blackjack', label: 'Blackjack' },
   { game: 'holdem', label: "Hold'em" },
+  { game: 'roulette', label: 'Roulette' },
 ];
 
 export function LeaderboardPage() {

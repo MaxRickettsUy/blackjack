@@ -5414,8 +5414,10 @@ a.door:hover .art-holdem .card {
 .rl-recent {
   display: flex;
   gap: 4px;
-  margin: 0;
-  padding: 0;
+  /* Room inside the clipped row for the newest number's 2px ring, taken back outside it at the
+     top and sides so the dots stay put; below, the room stays, so the ring clears the players. */
+  margin: -3px -3px 0;
+  padding: 3px;
   list-style: none;
   overflow: hidden;
   mask-image: linear-gradient(90deg, #000 80%, transparent);
@@ -6137,7 +6139,7 @@ a.door:hover .art-holdem .card {
    layout keeps as much height as it can. */
 @media (max-height: 760px) {
   .rl-head {
-    padding: 4px 12px 2px;
+    padding: 4px 12px 5px;
   }
 
   .rl-mini {
@@ -6180,4 +6182,20 @@ a.door:hover .art-holdem .card {
   .rl-dock .btn {
     height: 40px;
   }
+}
+
+/* The betting countdown, once someone has pressed Spin: draining along the dock's top edge for
+   everyone, and the seconds left on the Spin button of anyone still betting. */
+.rl-dock .timer-bar {
+  top: 0;
+  bottom: auto;
+}
+
+.rl-spin-clock {
+  margin-left: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.18);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }

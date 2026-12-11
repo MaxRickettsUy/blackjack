@@ -15,6 +15,12 @@ import { colourName } from './RouletteTable.tsx';
 
 export const ROULETTE_CHIPS: Denomination[] = [1, 5, 25, 100, 500];
 
+/** "Sam", "Sam and Lou", "Sam, Lou and Bea". */
+function nameList(list: RoulettePlayerView[]) {
+  const n = list.map((p) => p.name);
+  return n.length <= 2 ? n.join(' and ') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
+}
+
 /** The chip you're placing, or the eraser. */
 export type Placing = Denomination | 'eraser';
 
@@ -46,19 +52,33 @@ export function RouletteDock({
 }) {
   const total = betTotal(bets);
   const room = Math.min(me.bank, view.limits.maxSpin);
+  // Someone has pressed Spin and the wheel goes when the countdown runs out: everyone sees it
+  // draining along the top of the dock, whether they've pressed Spin or are still betting.
+  const counting = view.phase === 'betting' && !!view.deadline;
+  const clock = counting && <Countdown deadline={view.deadline} skew={skew} bar />;
 
   if (view.phase === 'betting' && me.ready) {
+    const waiting = view.players.filter((p) => p.id !== me.id && p.connected && !p.npc && !p.ready);
     return (
       <section class="dock rl-dock">
+        {clock}
         <p class="dock-note rl-dock-note">
-          {money(total)} down.{' '}
-          {view.deadline ? (
-            <>
-              The wheel spins in <Countdown deadline={view.deadline} skew={skew} />
-            </>
-          ) : (
-            'Waiting for the others'
-          )}
+          <span>
+            {money(total)} down.{' '}
+            {waiting.length ? (
+              <>
+                Waiting on {nameList(waiting)}
+                {counting && (
+                  <>
+                    , spins in <Countdown deadline={view.deadline} skew={skew} />s
+                  </>
+                )}
+                .
+              </>
+            ) : (
+              'Spinning now.'
+            )}
+          </span>
         </p>
         <div class="dock-buttons rl-buttons">
           <button type="button" class="btn ghost" onClick={() => onMove({ kind: 'ready', ready: false })}>
@@ -80,6 +100,7 @@ export function RouletteDock({
     const canRepeat = !!repeat && betTotal(repeat) <= room;
     return (
       <section class="dock rl-dock">
+        {clock}
         {broke ? (
           <div class="dock-row">
             <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
@@ -134,6 +155,12 @@ export function RouletteDock({
           </button>
           <button type="button" class="btn primary rl-spin" disabled={!total} onClick={() => onMove({ kind: 'ready', ready: true })}>
             Spin{total ? ` ${money(total)}` : ''}
+            {/* The wheel is going without you unless you're in by then. */}
+            {counting && (
+              <span class="rl-spin-clock">
+                <Countdown deadline={view.deadline} skew={skew} />s
+              </span>
+            )}
           </button>
         </div>
       </section>

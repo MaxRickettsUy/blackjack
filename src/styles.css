@@ -5511,18 +5511,18 @@ a.door:hover .art-holdem .card {
 }
 
 .rl-board {
-  --line: rgb(245 237 220 / 0.55);
+  --line: rgb(245 237 220 / 0.9);
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr) 0.6fr 0.6fr;
   /* Rows share whatever height there is, so the board always fits its space, however short. */
   grid-template-rows: repeat(14, minmax(0, 1fr));
-  gap: 1.5px;
+  gap: 2.5px;
   width: 100%;
   max-width: 440px;
   max-height: 640px;
-  padding: 1.5px;
-  border-radius: 6px;
+  padding: 2.5px;
+  border-radius: 7px;
   background: var(--line);
   box-shadow: 0 0 0 6px var(--felt-lo), 0 14px 30px -12px rgb(0 0 0 / 0.8);
   touch-action: none;
@@ -5538,7 +5538,8 @@ a.door:hover .art-holdem .card {
   place-items: center;
   /* The felt's weave, softened under a wash of the cell's own colour: the layout's small cells
      read busier than a whole table's felt does. */
-  --cell: var(--felt);
+  --base: var(--felt);
+  --cell: var(--base);
   background:
     linear-gradient(color-mix(in srgb, var(--cell) 45%, transparent) 0 0),
     var(--felt-texture) 0 0 / 110px,
@@ -5554,7 +5555,7 @@ a.door:hover .art-holdem .card {
   cursor: default;
 }
 
-/* The four cells in the board's corners follow the curve of its border (6px, less the 1.5px
+/* The four cells in the board's corners follow the curve of its border (7px, less the 2.5px
    line), so their felt never pokes out past it. Upright: zero top left, zero's blank corner top
    right, the first 2:1 box bottom left, the far blank corner bottom right. */
 .rl-board {
@@ -5585,25 +5586,25 @@ a.door:hover .art-holdem .card {
   line-height: 1;
 }
 
+/* Each number's whole cell is its colour, with the number in ivory on it. */
+.rl-num,
+.rl-zero {
+  --base: var(--ink);
+}
+
+.rl-num.red {
+  --base: var(--pip-red);
+}
+
+.rl-zero {
+  --base: #1f7a46;
+}
+
 .rl-num .rl-cell-label,
 .rl-zero .rl-cell-label {
-  display: inline-grid;
-  place-items: center;
-  min-width: 30px;
-  height: 22px;
-  max-height: calc(100% - 2px);
-  padding: 0 6px;
-  border-radius: 999px;
+  font-size: 17px;
   color: var(--ivory);
-  background: var(--ink);
-}
-
-.rl-num.red .rl-cell-label {
-  background: var(--pip-red);
-}
-
-.rl-zero .rl-cell-label {
-  background: #1f7a46;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
 }
 
 .rl-out .rl-cell-label {
@@ -5637,7 +5638,7 @@ a.door:hover .art-holdem .card {
 
 /* Pressing a spot: the numbers it covers light up. */
 .rl-cell.lit {
-  --cell: color-mix(in oklab, var(--felt-hi), var(--ivory) 22%);
+  --cell: color-mix(in oklab, var(--base), var(--ivory) 28%);
 }
 
 /* The number that came in: a marker on it until the next spin. */

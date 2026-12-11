@@ -10,8 +10,10 @@ House players, or NPCs, keep tables lively when friends aren't around. They sit 
 | `shared/pokerOdds.ts` | The odds both use: starting-hand ranks and the chance of winning, plus the Hints toggle's advice |
 | `server/holdem/room.ts` | How Hold'em NPCs buy chips, take their turn and leave |
 | `test/holdem-npc.test.ts` | The poker brain's tests, including a measure of each personality |
+| `server/roulette/npc.ts` | Roulette's personalities and how each bets |
+| `test/roulette.test.ts` | Roulette's NPC tests, including how much of the wheel each personality covers |
 
-## Coming and going (both games)
+## Coming and going (every game)
 
 ### How busy the casino is
 
@@ -37,7 +39,7 @@ Weekends add 0.2, up to a maximum of 0.95. A weekend runs from Friday 5pm to Mon
   - Two short of the target or more: two arrive.
   - One short: one arrives half the time.
   - Over the target: one leaves 35% of the time.
-- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39) and then "cashes out" or "leaves the table".
+- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30) and then "cashes out" or "leaves the table".
 - **Making room:** when people take seats, NPCs over the new limit "leave to make room", from the highest-numbered seat down.
 - **The last person leaving** takes every NPC with them.
 
@@ -176,6 +178,21 @@ Two more numbers feed the rules below:
 - **If the table ever refused an NPC's move,** they'd check (or fold) instead and the server would log an error, so the table never stalls. The tests check this never happens.
 
 **Seating:** NPCs come and go by the shared rules above, including leaving when the last person does.
+
+## Roulette NPCs
+
+They put their chips down the moment betting opens, so they're on the layout before anyone presses Spin, and the wheel never goes for NPCs alone. Each one sits a spin out 8% of the time.
+
+| Kind | Weight | Chip | How they bet |
+|---|---|---|---|
+| Colours | 3 | $10, $25, $50 or $100 | One even-money bet, flat: red or black 85% of the time, otherwise odd, even, 1–18 or 19–36 |
+| Martingale | 2 | $5, $10 or $25 | Red, doubling after every loss and back to one chip after a win. A run their bankroll or the $5,000 limit can't follow starts over at one chip |
+| Lucky numbers | 2 | $1, $5 or $10 | One chip straight up on each of three to five favourite numbers, the same every spin, and a second chip on one of them 30% of the time |
+| Spreader | 2 | $1, $5 or $10 | Six to twelve chips spread over splits, streets, corners and six lines |
+| Dozens | 2 | $10, $25 or $50 | Two of the three dozens (60% of the time) or two of the columns, sometimes two chips on one |
+
+- **Bankroll:** they sit down with 30 to 80 times their chip, at least $50, and buy that much again once they can't cover one chip.
+- **Within limits:** bets they can't cover are cut from the end until they can, so they never go over their bankroll or $5,000.
 
 ## Adjusting them
 

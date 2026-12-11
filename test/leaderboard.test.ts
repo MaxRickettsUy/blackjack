@@ -43,3 +43,20 @@ test("the profile shows Hold'em stats once there are some", () => {
   assert.equal(ws.profile('t-bo')!.holdem!.hands, 30);
   assert.equal(ws.profile('t-bo')!.profit, 500, 'chips on the table count');
 });
+
+test("roulette: ranked by roulette net; blackjack's view leaves it out", () => {
+  const ws = wallets();
+  // Di: blackjack -$50 over 20 hands and roulette +$250 over 30 spins.
+  const di = ws.get('t-di');
+  Object.assign(di, { name: 'Di', bankroll: 1200, games: { roulette: { spins: 30, won: 11, biggestWin: 350, net: 250 } } });
+  di.stats.hands = 20;
+  assert.deepEqual(ws.leaderboard(null, 10, 'roulette').top.map((r) => [r.name, r.profit, r.hands]), [['Di', 250, 30]]);
+  assert.deepEqual(
+    ws.leaderboard(null, 10, 'blackjack').top.map((r) => [r.name, r.profit]),
+    [['Ana', 300], ['Di', -50], ['Cy', -100]],
+  );
+  const overall = ws.leaderboard(null, 10, 'all').top.find((r) => r.name === 'Di')!;
+  assert.deepEqual([overall.profit, overall.hands], [200, 50], 'overall counts every game');
+  assert.equal(ws.profile('t-di')!.roulette!.spins, 30);
+  assert.equal(ws.profile('t-ana')!.roulette, null);
+});

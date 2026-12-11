@@ -13,6 +13,7 @@ import { creditDaily, dailyAvailable } from './daily.ts';
 import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable, saveTable } from './games.ts';
 import type { HoldemRoom } from './holdem/room.ts';
+import type { RouletteRoom } from './roulette/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
 
@@ -49,6 +50,12 @@ function blackjack(room: AnyTable): Room {
 /** The table as a Hold'em table, for poker's own moves. */
 function holdem(room: AnyTable): HoldemRoom {
   if (room.game !== 'holdem') throw new GameError("That isn't a move at this table.");
+  return room;
+}
+
+/** The table as a roulette table, for roulette's own moves. */
+function roulette(room: AnyTable): RouletteRoom {
+  if (room.game !== 'roulette') throw new GameError("That isn't a move at this table.");
   return room;
 }
 
@@ -116,9 +123,9 @@ const socketToken = new WeakMap<WebSocket, string>();
 function sendState(room: AnyTable) {
   const set = sockets.get(room);
   if (!set?.size) return;
-  // One view per player: Hold'em shows each player only their own cards. Blackjack's view is the
-  // same for everyone, so it's made once.
-  const shared = room.game === 'blackjack' ? JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage) : null;
+  // One view per player: Hold'em shows each player only their own cards. Blackjack's and roulette's
+  // views are the same for everyone, so they're made once.
+  const shared = room.game !== 'holdem' ? JSON.stringify({ t: 'state', state: room.view() } satisfies ServerMessage) : null;
   for (const ws of set) {
     if (ws.readyState !== WebSocket.OPEN) continue;
     ws.send(shared ?? JSON.stringify({ t: 'state', state: room.view(socketToken.get(ws)) } satisfies ServerMessage));
@@ -749,6 +756,16 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           if (msg.do === 'top-up') holdem(room).topUp(token);
           else if (msg.do === 'sit-out' || msg.do === 'sit-in') holdem(room).setSittingOut(token, msg.do === 'sit-out');
           break;
+
+        // ─── Roulette's moves ───
+        case 'roulette': {
+          const move = msg.move;
+          if (move?.kind === 'bets') roulette(room).setBets(token, move.bets);
+          else if (move?.kind === 'ready') roulette(room).setReady(token, Boolean(move.ready));
+          else if (move?.kind === 'now') roulette(room).spinNow(token);
+          else if (move?.kind === 'same') roulette(room).setSameBets(token, Boolean(move.on));
+          break;
+        }
 
         // ─── Every table ───
         // Buyback mini games replace the free $1,000 rebuy (server/buyback.ts).

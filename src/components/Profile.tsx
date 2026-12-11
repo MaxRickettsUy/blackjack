@@ -219,6 +219,14 @@ function ProfileDetails({
               <span class={profile.holdem.net > 0 ? 'up' : profile.holdem.net < 0 ? 'down' : ''}>{money(profile.holdem.net, { sign: true })}</span>
             </p>
           )}
+          {/* Roulette, once you've played: spins, how many came out ahead, the best one, and your net. */}
+          {profile.roulette && profile.roulette.spins > 0 && (
+            <p class="profile-stats">
+              Roulette: {profile.roulette.spins.toLocaleString()} {profile.roulette.spins === 1 ? 'spin' : 'spins'}, {profile.roulette.won} won
+              {profile.roulette.biggestWin > 0 && <>, best {money(profile.roulette.biggestWin, { sign: true })}</>},{' '}
+              <span class={profile.roulette.net > 0 ? 'up' : profile.roulette.net < 0 ? 'down' : ''}>{money(profile.roulette.net, { sign: true })}</span>
+            </p>
+          )}
         </>
       )}
 

@@ -1,10 +1,11 @@
 # From blackjack to a casino: the plan
 
-This plan turns BLKJK into **buddies.casino**: one site and one bankroll, with several games. Blackjack stays as it is, and Texas Hold'em is the second game. It comes in two parts:
+This plan turns BLKJK into **buddies.casino**: one site and one bankroll, with several games. Blackjack stays as it is, Texas Hold'em is the second game and roulette the third. It comes in four parts:
 
 1. **The casino refactor:** make rooms, the protocol, saves and the client able to host more than one game, without changing how blackjack plays.
 2. **Texas Hold'em:** a six-seat no-limit cash game, played with friends and NPCs.
 3. **Collected table looks:** every card back you've found becomes a look for tables you open, at any game. It doesn't depend on the other two, so it can ship first, for blackjack.
+4. **Roulette:** a single-zero wheel the whole table bets on together, with friends and NPCs.
 
 Each phase below ends in something that can ship on its own, and blackjack keeps working throughout.
 
@@ -228,9 +229,119 @@ Backs you haven't found aren't named; a line like "4 more looks to find at secre
 - **Profile:** a line under the collection: "Use any card back you've found as the look of a table you open."
 - **Tests:** opening a table with an uncollected theme is refused; a chosen theme survives a restart; a looked table keeps normal limits; sitting at one unlocks nothing.
 
+## Part 4: Roulette
+
+The lobby's third door. Everyone at the table puts chips on one shared layout, the wheel spins once for all of them, and each person's chips are their own colour so you can see who backed what. It needs no cards, no turns and no hidden hands, which is why it's the cheapest game to add.
+
+### 4.1 Decisions
+
+| Question | Decision |
+|---|---|
+| Wheel | **European, single zero:** 37 pockets, a 2.7% house edge |
+| Bets | **The full layout:** every inside bet and every outside bet (4.2). French call bets (voisins, tiers, orphelins) come later |
+| Pace | **Like blackjack:** betting stays open until every connected person has pressed **Spin**, or 20 seconds after the first one does |
+| Seats | **Six**, as at poker, so six chip colours stay easy to tell apart on a phone |
+| Limits | **$1** a spot at least, **$5,000** a spin at most, the same top limit as blackjack. A spot's chips are its own bet; there's no per-spot maximum below the spin's |
+| Zero | Even-money bets **lose** on zero. No *la partage* or *en prison* at launch |
+| Secret tables | The six secret codes stay blackjack tables. A collected look can dress a roulette table you open (Part 3) |
+| Stacks | None at launch: bets come straight from your bankroll, as at blackjack without a table stack |
+
+### 4.2 Rules and payouts
+
+- **The wheel:** 0 to 36 in the European order (0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26). Red: 1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36.
+- **The result** comes from `crypto.randomInt(37)`, drawn when the wheel starts spinning.
+- **Bets,** with what each pays to one:
+
+  | Bet | Covers | Pays | How many spots |
+  |---|---|---|---|
+  | Straight | One number, zero included | 35 | 37 |
+  | Split | Two touching numbers, including 0-1, 0-2 and 0-3 | 17 | 60 |
+  | Street | A row of three | 11 | 12 |
+  | Trio | 0-1-2 or 0-2-3 | 11 | 2 |
+  | Corner | Four numbers meeting at a point | 8 | 22 |
+  | First four | 0, 1, 2 and 3 | 8 | 1 |
+  | Six line | Two rows | 5 | 11 |
+  | Dozen | 1–12, 13–24 or 25–36 | 2 | 3 |
+  | Column | A column of twelve | 2 | 3 |
+  | Even money | Red, black, odd, even, 1–18 or 19–36 | 1 | 6 |
+
+- **Spots are named** so the protocol and saves can carry them: `n17`, `s14-17`, `st13`, `t0-1-2`, `c13-17` (by its lowest and highest numbers), `f`, `l13`, `d2`, `col3`, `red`, `black`, `odd`, `even`, `low`, `high`. `shared/roulette.ts` lists all 157 with the numbers each covers, and anything else is refused.
+
+### 4.3 A spin
+
+| Phase | What happens | How long |
+|---|---|---|
+| **Betting** | People and NPCs put chips on the layout. Pressing **Spin** marks you ready. The countdown starts with the first person ready, as at blackjack; the wheel goes early once every connected person is ready, or when someone ready presses **Spin now** | Up to 20 s |
+| **Spinning** | "No more bets." Stakes leave bankrolls, the result is drawn, and the wheel and ball spin. The view says the wheel is spinning and when the ball lands, but not where | About 5 s |
+| **Landed** | The number is revealed and the ball settles into its pocket. Losing chips are swept, winning spots are marked, and winnings are paid | About 6 s |
+
+Then betting opens again. Bets come off the layout after every spin, and two buttons put them back:
+
+- **Repeat** places last spin's bets again; **Double** places them twice over.
+- **No Same bets button.** Blackjack's rebet has no button here: someone alone at a table would have the wheel go again and again by itself, and Repeat already puts last spin's bets back in one tap. (The server still accepts the `same` move, unused by the table.)
+
+A person who leaves mid-spin keeps their bets riding and is paid when the ball lands. Someone who joins mid-spin bets on the next one.
+
+### 4.4 Money
+
+- **Stakes** stay in your bankroll while you place them and leave it when the wheel starts (`stakedFor` covers a spin in progress, so a restart mid-spin refunds every bet). A bet you can't cover when the wheel starts is dropped, with a line in the log.
+- **Payouts** return the stake plus the winnings to the bankroll.
+- **Stats** go in `games.roulette`: spins played, spins won (came out ahead), biggest win, and net result, as Hold'em's do. The profile shows them, and the leaderboard gains a roulette view; blackjack's per-game profit becomes everything less Hold'em's and roulette's nets.
+- **Buybacks** work as at blackjack: under $10 in total, and not while your chips are on a spinning wheel.
+
+### 4.5 NPCs
+
+They bet the moment betting opens, so their chips are down before anyone presses Spin. Personalities:
+
+| Kind | How they bet |
+|---|---|
+| **Colours** | One even-money bet, flat, usually red or black |
+| **Martingale** | Even money, doubling after every loss and back to one unit after a win, until the bet would pass their bankroll or the table limit |
+| **Lucky numbers** | Straight up on the same three to five favourite numbers every spin, sometimes with their splits |
+| **Spreader** | A dozen inside bets spread across the layout: corners, splits, streets |
+| **Dozens** | Two dozens or two columns at once |
+
+Coming and going is the shared table's (`docs/npcs.md`): roulette NPCs stay 8 to 30 spins.
+
+### 4.6 What's hidden
+
+The result is drawn when the wheel starts, but every view sent before the ball lands leaves it out; the client spins the wheel with no destination until the reveal, then eases the ball into its pocket. A test reads every view sent during spins and checks none carries the number early.
+
+### 4.7 The table UI
+
+- **The layout:** the 3-by-12 number grid, zero at one end, columns at the other, dozens and even-money bets alongside. It stands upright on a phone, twelve rows of three, and lies across a wide screen, zero on the left, once its space is at least 720 pixels wide and wider than it is tall. The recent numbers and the players sit above it. On a phone a small wheel sits by the numbers and a big one covers the layout while the ball rolls; on a wide screen the wheel stands at the end of the table beside zero, as at a casino, and spins there.
+- **Placing chips:** choose a chip ($1, $5, $25, $100, $500) in the dock, then tap a spot. A number's middle is a straight bet, its edges are splits, its corners are corners and its outer edge a street or six line. The targets on edges and corners are drawn larger than the lines they sit on, so a thumb can hit them. Tapping a spot you've bet on with the eraser takes your chips off; **Undo** and **Clear** sit beside **Spin**.
+- **Hovering or pressing** a spot highlights the numbers it covers, and shows what it pays.
+- **Everyone's chips** sit on the layout in their seat's colour, stacked where several people back the same spot. The players' rail shows each person's colour, total bet and last result, wrapping onto a second line when six are seated on a phone.
+- **Reactions and quick chat** sit in the layout's two blank corners, so they never cover a bet, and rise over the middle of the layout labelled with who sent them.
+- **The wheel** spins on the felt while bets are closed, the ball drops into the pocket, and the winning number gets a marker on the layout until the next spin.
+- **Recent numbers:** a strip of the last 20 results, red, black and green, as on a casino's board.
+- **Sounds:** a recorded spin (`public/sounds/wheel.mp3`), the ball running, slowing and bouncing into its pocket, started with the wheel so its bounces fall on the ball's drop and faded once the ball settles, with a synthesised rumble and clatter until it has loaded; plus the existing chip sounds: a chip for each one placed or picked in the rack, the clear sound for Clear and the eraser, the riffle for Repeat and ×2, and the payout for a win.
+
+### 4.8 Saves
+
+A roulette table saves its code, look, listing, spin count, last 20 results and who sits where. Bets on the layout aren't saved: between spins they haven't left anyone's bankroll, and during a spin they're refunded.
+
+### 4.9 Phases
+
+| Phase | What ships | Done when |
+|---|---|---|
+| **4a. Engine** | `shared/roulette.ts` (the wheel, the 157 spots and payouts) and `server/roulette/room.ts` (betting, the spin, paying, timers, saves), but no UI | Every spot covers the right numbers and pays the right amount; a random spin's payouts match its expected value over many thousands of spins; no chip is created or lost; the result never shows early; saves come back |
+| **4b. NPCs** | The five personalities and NPC seating | NPC-only spins run thousands of rounds within the limits; the personalities differ measurably in what they cover |
+| **4c. UI** | `RouletteGame` for phone and desktop, the lobby door and room, and the menu's roulette section | A full session with friends and NPCs on phones |
+| **4d. Polish and release** | Sounds, profile stats, the leaderboard's roulette view, README | Released as **0.11.0** |
+
+### 4.10 Later
+
+- French call bets on a racetrack: voisins du zéro, tiers, orphelins, and a number with its neighbours.
+- *La partage* on zero.
+- Secret roulette tables with their own looks.
+
 ## Risks
 
 - **The refactor breaking blackjack.** Keep phase 1 behaviour-only, with the scripted blackjack tests run after every step.
 - **Side pots and betting edge cases.** These are where poker engines go wrong. The plan is invariant tests (no chips created or lost, every pot paid to an eligible player) over thousands of random bot hands.
 - **Slow tables.** One player taking their time holds up everyone else. Mitigated by the 20-second timer, sitting out after two timeouts, and NPCs filling seats.
 - **Phone layout.** Six seats, five community cards and a raise slider make for a crowded small screen. Sketch it before building it.
+- **Roulette's betting grid on a phone.** Splits and corners are thin targets under a thumb. Sketch the upright layout, with its larger edge and corner targets, before building the table (4.7).
+- **Giving the number away early.** The result exists on the server before the ball lands. Nothing sent before the reveal may carry it, and a test checks every view (4.6).

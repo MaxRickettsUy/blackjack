@@ -1,5 +1,7 @@
 // First, before anything reads storage: adopt a player carried over from another address.
 import './migrate.ts';
+// No pinch or double-tap zoom, on any page.
+import './zoom.ts';
 import '@fontsource-variable/bodoni-moda/opsz.css';
 import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/hanken-grotesk';
@@ -13,6 +15,7 @@ import { BuybackModal } from './components/Buyback.tsx';
 import { Daily } from './components/Daily.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
+import { RoulettePreview } from './components/roulette/RoulettePreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby, gamePath } from './components/Lobby.tsx';
 import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
@@ -22,6 +25,7 @@ import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { BlackjackBank, BlackjackBankrolls, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
 import { HoldemBank, HoldemPlay, HoldemPlayers, HoldemSeatSettings } from './games/holdem.tsx';
+import { RouletteBank, RoulettePlay, RoulettePlayers } from './games/roulette.tsx';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -82,8 +86,8 @@ function App() {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    // Your chips at this table: blackjack's bankroll (or stack), or your Hold'em stack.
-    const chips = me ? ('bankroll' in me ? me.bankroll : me.stack) : null;
+    // Your chips at this table: blackjack's bankroll (or stack), your Hold'em stack, or your bankroll at roulette.
+    const chips = me ? ('bankroll' in me ? me.bankroll : 'stack' in me ? me.stack : me.bank) : null;
     // Away from a table, the lobby names its own page.
     if (conn.table) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
   }, [conn.table, conn.playerId]);
@@ -138,7 +142,7 @@ function App() {
       menuTop = <BlackjackStackSetting table={table} me={me} send={conn.send} />;
     }
     menuBottom = <BlackjackBankrolls table={table} me={conn.playerId} />;
-  } else {
+  } else if (table.game === 'holdem') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <HoldemPlay table={table} conn={conn} />;
     if (me) {
@@ -146,6 +150,11 @@ function App() {
       menuTop = <HoldemSeatSettings table={table} me={me} send={conn.send} />;
     }
     menuBottom = <HoldemPlayers table={table} me={conn.playerId} />;
+  } else {
+    const me = table.players.find((p) => p.id === conn.playerId);
+    play = <RoulettePlay table={table} conn={conn} />;
+    if (me) bank = <RouletteBank me={me} />;
+    menuBottom = <RoulettePlayers table={table} me={conn.playerId} />;
   }
 
   return (
@@ -222,7 +231,7 @@ function App() {
 
 const path = location.pathname.replace(/\/$/, '');
 render(
-  // The card gallery and the Hold'em preview are development tools: production builds leave them out.
+  // The card gallery and the Hold'em and roulette previews are development tools: production builds leave them out.
   path === '/leaderboard' ? (
     <LeaderboardPage />
   ) : path === '/profile' ? (
@@ -231,6 +240,8 @@ render(
     <CardGallery />
   ) : import.meta.env.DEV && path === '/holdem' ? (
     <HoldemPreview />
+  ) : import.meta.env.DEV && path === '/roulette-preview' ? (
+    <RoulettePreview />
   ) : (
     <App />
   ),

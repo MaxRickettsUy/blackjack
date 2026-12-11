@@ -117,13 +117,15 @@ function LeaderboardPanel({ board, send, visible, game }: { board: Leaderboard |
   // An answer for another view (from before switching tables) isn't shown here.
   if (board && board.game !== game) board = null;
   const youBelow = board?.you && !board.top.some((r) => r.you);
+  // Roulette is counted in spins; the cards in hands.
+  const [one, many] = game === 'roulette' ? ['spin', 'spins'] : ['hand', 'hands'];
   return (
     <section class="panel">
-      <h2 class="panel-title">{game === 'holdem' ? "Hold'em leaderboard" : 'Blackjack leaderboard'}</h2>
+      <h2 class="panel-title">{{ blackjack: 'Blackjack', holdem: "Hold'em", roulette: 'Roulette' }[game]} leaderboard</h2>
       {!board ? (
         <p class="panel-empty">Loading…</p>
       ) : board.top.length === 0 ? (
-        <p class="panel-empty">Nobody's ranked yet. Play {board.minHands} hands to get on the board.</p>
+        <p class="panel-empty">Nobody's ranked yet. Play {board.minHands} {many} to get on the board.</p>
       ) : (
         <ol class="leaders">
           {board.top.map((r) => (
@@ -141,7 +143,7 @@ function LeaderboardPanel({ board, send, visible, game }: { board: Leaderboard |
       )}
       {board && !board.you && (
         <p class="panel-empty">
-          Play {board.minHands - board.yourHands} more {board.minHands - board.yourHands === 1 ? 'hand' : 'hands'} to be ranked.
+          Play {board.minHands - board.yourHands} more {board.minHands - board.yourHands === 1 ? one : many} to be ranked.
         </p>
       )}
       <a class="panel-link" href={`/leaderboard?game=${game}`}>

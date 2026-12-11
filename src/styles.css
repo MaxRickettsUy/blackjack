@@ -58,8 +58,12 @@ body {
   min-height: 100%;
 }
 
-/* No double-tap zoom, so tapping a chip twice quickly adds two chips. Pinch-zoom still works. */
-html {
+/* No double-tap zoom, so tapping a chip twice quickly adds two chips and the tables never end up
+   zoomed. On every element, not just the page: iPhone Safari reads it on the element you touch.
+   Pinches are stopped by index.html's viewport and src/zoom.ts. The layout and the menu's grip,
+   which take touches themselves (touch-action: none), keep theirs: their rules win. */
+html,
+* {
   touch-action: manipulation;
 }
 
@@ -485,10 +489,6 @@ a.door:active {
   transform: translateY(-1px) scale(0.99);
 }
 
-.door.soon {
-  opacity: 0.62;
-}
-
 .door .art {
   border-bottom: 1px solid var(--hair);
 }
@@ -522,19 +522,6 @@ a.door:active {
 .door-meta {
   margin-top: 2px;
   font-size: 12.5px;
-  color: var(--brass-hi);
-}
-
-.game-soon {
-  font-family: var(--sans);
-  font-style: normal;
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgb(201 164 92 / 0.18);
   color: var(--brass-hi);
 }
 
@@ -602,7 +589,8 @@ a.door:active {
 }
 
 .art-wheel {
-  height: 84%;
+  /* Felt all round it, as the other doors' cards have. */
+  height: 62%;
   aspect-ratio: 1;
   border-radius: 50%;
   background:
@@ -5373,4 +5361,905 @@ a.door:hover .art-holdem .card {
     2px 2px 0 #b8b0a0,
     0 6px 10px -4px rgb(0 0 0 / 0.7);
   transform: translateY(-50%) rotate(-8deg);
+}
+
+/* ─── Roulette ────────────────────────────────────────────────────────────
+   The upright layout for a phone (docs/casino-plan.md, 4.7), drawn by RouletteLayout and sketched
+   in the development-only /roulette-preview. Each seat's chips are its own colour. */
+
+/* One column that never grows past the screen, however many recent numbers there are. */
+.rl-preview {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rl-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+[data-seat='0'] { --seat: #2bb3a3; }
+[data-seat='1'] { --seat: #8a6cf0; }
+[data-seat='2'] { --seat: #e8952c; }
+[data-seat='3'] { --seat: #e2559b; }
+[data-seat='4'] { --seat: #4a9be8; }
+[data-seat='5'] { --seat: #9fc23a; }
+
+.rl-bank {
+  margin-left: auto;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--brass-hi);
+}
+
+.rl-check input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--brass);
+}
+
+/* Above the layout: the small wheel, the last numbers and who's playing. */
+.rl-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 4px;
+  min-width: 0;
+}
+
+.rl-mini {
+  flex: none;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.5));
+}
+
+
+.rl-recent {
+  display: flex;
+  gap: 4px;
+  /* Room inside the clipped row for the newest number's 2px ring, taken back outside it at the
+     top and sides so the dots stay put; below, the room stays, so the ring clears the players. */
+  margin: -3px -3px 0;
+  padding: 3px;
+  list-style: none;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, #000 80%, transparent);
+}
+
+.rl-dot {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ivory);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+
+.rl-dot.red { background: var(--pip-red); }
+.rl-dot.black { background: var(--ink); }
+.rl-dot.green { background: #1f7a46; }
+
+.rl-dot.latest {
+  box-shadow: 0 0 0 2px var(--brass-hi);
+}
+
+.rl-dot.big {
+  width: 64px;
+  height: 64px;
+  font-family: var(--serif);
+  font-size: 32px;
+  box-shadow: 0 0 0 3px var(--brass), 0 10px 24px -6px rgb(0 0 0 / 0.7);
+  animation: rl-pop 0.4s var(--ease-out) both;
+}
+
+.rl-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 0 12px 4px;
+  list-style: none;
+}
+
+.rl-player-name {
+  display: inline-flex;
+  align-items: center;
+  max-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rl-player {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.25);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rl-player.mine {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.rl-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--seat);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+}
+
+.rl-player-bet {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The layout itself. */
+.rl-board-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  /* The board's felt rim is drawn 6px outside it, so this leaves 16px of room around the rim. */
+  padding: 16px 22px 18px;
+}
+
+.rl-board {
+  --line: rgb(245 237 220 / 0.9);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 0.6fr 0.6fr;
+  /* Rows share whatever height there is, so the board always fits its space, however short. */
+  grid-template-rows: repeat(14, minmax(0, 1fr));
+  gap: 2.5px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 640px;
+  padding: 2.5px;
+  border-radius: 7px;
+  background: var(--line);
+  box-shadow: 0 0 0 6px var(--felt-lo), 0 14px 30px -12px rgb(0 0 0 / 0.8);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rl-cell,
+.rl-blank {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* The felt's weave, softened under a wash of the cell's own colour: the layout's small cells
+     read busier than a whole table's felt does. */
+  --base: var(--felt);
+  --cell: var(--base);
+  background:
+    linear-gradient(color-mix(in srgb, var(--cell) 45%, transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    var(--cell);
+  background-blend-mode: normal, soft-light, normal;
+}
+
+.rl-cell {
+  cursor: pointer;
+}
+
+.rl-board.closed .rl-cell {
+  cursor: default;
+}
+
+/* The four cells in the board's corners follow the curve of its border (7px, less the 2.5px
+   line), so their felt never pokes out past it. Upright: zero top left, zero's blank corner top
+   right, the first 2:1 box bottom left, the far blank corner bottom right. */
+.rl-board {
+  --inner: 4.5px;
+}
+
+.rl-zero {
+  border-top-left-radius: var(--inner);
+}
+
+.rl-board:not(.wide) .rl-corner-zero {
+  border-top-right-radius: var(--inner);
+}
+
+.rl-board:not(.wide) [data-spot='col1'] {
+  border-bottom-left-radius: var(--inner);
+}
+
+.rl-corner-end {
+  border-bottom-right-radius: var(--inner);
+}
+
+.rl-cell-label {
+  pointer-events: none;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Each number's whole cell is its colour, with the number in ivory on it. */
+.rl-num,
+.rl-zero {
+  --base: var(--ink);
+}
+
+.rl-num.red {
+  --base: var(--pip-red);
+}
+
+.rl-zero {
+  --base: #1f7a46;
+}
+
+.rl-num .rl-cell-label,
+.rl-zero .rl-cell-label {
+  font-size: 17px;
+  color: var(--ivory);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+}
+
+.rl-out .rl-cell-label {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ivory);
+}
+
+/* The side boxes read upwards, as on a real layout seen from its end. */
+.rl-dozen .rl-cell-label,
+.rl-even .rl-cell-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+.rl-gem {
+  display: block;
+  width: 16px;
+  height: 26px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: var(--ink);
+  outline: 1px solid var(--line);
+}
+
+.rl-diamond.red .rl-gem {
+  background: var(--pip-red);
+}
+
+/* Pressing a spot: the numbers it covers light up. */
+.rl-cell.lit {
+  --cell: color-mix(in oklab, var(--base), var(--ivory) 28%);
+}
+
+/* The number that came in: a marker on it until the next spin. */
+.rl-cell.hit::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--brass-hi), 0 0 16px 2px rgb(230 204 144 / 0.6);
+  pointer-events: none;
+  animation: rl-pop 0.4s var(--ease-out) both;
+}
+
+/* The line bets' targets, over the numbers. Invisible, but wider than the lines they sit on. */
+.rl-zones {
+  grid-column: 1 / 4;
+  grid-row: 1 / 14;
+  position: relative;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rl-zone {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border-radius: 6px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Across a line between two rows the target is 16px deep, or 40% of a row on a short screen,
+   so a number's middle always keeps most of its row for straight bets. */
+.rl-zone.v {
+  width: 26px;
+  height: calc(100% / 13 - clamp(9px, 100% / 13 * 0.4, 16px));
+  z-index: 1;
+}
+
+.rl-zone.h {
+  width: calc(100% / 3 - 26px);
+  height: clamp(9px, 100% / 13 * 0.4, 16px);
+  z-index: 1;
+}
+
+.rl-zone.x {
+  width: 26px;
+  height: clamp(9px, 100% / 13 * 0.4, 16px);
+  z-index: 2;
+}
+
+.rl-board.closed .rl-zone {
+  pointer-events: none;
+}
+
+.rl-zone.on {
+  background: rgb(245 237 220 / 0.35);
+  box-shadow: 0 0 0 1.5px var(--ivory);
+}
+
+/* The preview's Targets switch: every target outlined, to check they can be hit. */
+.rl-show-targets .rl-zone {
+  background: rgb(143 240 164 / 0.12);
+  outline: 1px dashed rgb(143 240 164 / 0.7);
+  outline-offset: -1px;
+}
+
+.rl-show-targets .rl-zone.x {
+  background: rgb(240 200 120 / 0.2);
+  outline-color: rgb(240 200 120 / 0.9);
+}
+
+/* Chips on the layout: a little stack per seat, in the seat's colour, yours ringed in brass. */
+.rl-chips {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.4s;
+}
+
+.rl-chip {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+  background:
+    radial-gradient(circle, var(--seat) 0 52%, transparent 53%),
+    repeating-conic-gradient(var(--seat) 0 30deg, rgb(255 255 255 / 0.85) 30deg 45deg);
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--seat), #000 45%), 0 3px 6px -1px rgb(0 0 0 / 0.6);
+  transform: translate(calc(var(--i) * 3px), calc(var(--i) * -3px));
+  animation: rl-drop 0.22s var(--ease-out) both;
+}
+
+.rl-chip.mine {
+  box-shadow: 0 0 0 1.5px var(--brass-hi), 0 2px 0 color-mix(in oklab, var(--seat), #000 45%), 0 3px 6px -1px rgb(0 0 0 / 0.6);
+}
+
+/* Once the ball lands, losing chips fade; winning spots glow. */
+.rl-board.settled .rl-cell:not(.won) > .rl-chips,
+.rl-board.settled .rl-zone:not(.won) > .rl-chips {
+  opacity: 0.22;
+}
+
+.rl-board.settled .won > .rl-chips .rl-chip {
+  animation: rl-win 0.9s ease-in-out 3 both;
+}
+
+/* What you're pressing, named above your thumb. */
+.rl-peek {
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 36px));
+  box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.7);
+}
+
+.rl-peek strong {
+  font-size: 14px;
+}
+
+.rl-peek span {
+  color: rgb(30 27 25 / 0.7);
+}
+
+/* While the ball rolls: the big wheel over the layout. */
+.rl-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 42%, rgb(20 12 10 / 0.55), rgb(20 12 10 / 0.85) 70%);
+  backdrop-filter: blur(2px);
+  animation: fade-in 0.3s ease both;
+}
+
+.rl-stage .rl-wheel {
+  filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.75));
+}
+
+.rl-wheel-num {
+  fill: var(--ivory);
+  font-family: var(--sans);
+  font-size: 3.1px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.rl-call {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--brass-hi);
+  letter-spacing: 0.04em;
+}
+
+.rl-call-word {
+  font-size: 26px;
+  color: var(--text);
+}
+
+/* The dock: chips to choose, then Undo, Repeat or ×2, Clear and Spin. */
+.rl-dock {
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  /* The same height whatever it shows, so the layout above never jumps between phases. */
+  min-height: calc(150px + env(safe-area-inset-bottom));
+}
+
+.rl-rack {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+.rl-pick {
+  transition: transform 0.15s var(--ease-out);
+}
+
+.rl-pick.on {
+  transform: translateY(-6px);
+}
+
+.chip-btn.rl-pick.on .chip {
+  box-shadow:
+    0 0 0 2px var(--brass-hi),
+    inset 0 0 0 1px rgb(0 0 0 / 0.25),
+    0 8px 14px -4px rgb(0 0 0 / 0.7);
+}
+
+.rl-eraser {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--hair);
+  background: rgb(0 0 0 / 0.25);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.rl-eraser.on {
+  color: var(--ink);
+  background: var(--brass-hi);
+}
+
+.rl-buttons {
+  max-width: 440px;
+}
+
+.rl-buttons .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rl-buttons .rl-icon {
+  flex: 0 0 48px;
+  padding: 0;
+}
+
+.rl-buttons .rl-spin {
+  flex: 1.7;
+}
+
+.rl-dock-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.rl-landed {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+@keyframes rl-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes rl-drop {
+  from {
+    transform: translate(calc(var(--i) * 3px), calc(var(--i) * -3px - 10px)) scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes rl-win {
+  50% {
+    filter: brightness(1.35);
+    transform: translate(calc(var(--i) * 3px), calc(var(--i) * -3px - 3px));
+  }
+}
+
+
+
+/* In the tall side boxes, chips sit below the label rather than over it. */
+.rl-dozen > .rl-chips,
+.rl-even > .rl-chips {
+  top: 80%;
+}
+
+/* The real table inside the casino shell: the head, the board and the dock fill the table column. */
+.rl-table-area {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rl-recent-empty {
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--faint);
+}
+
+.rl-player.away {
+  opacity: 0.55;
+}
+
+/* Pressed Spin, waiting for the wheel. */
+.rl-player.ready {
+  box-shadow: inset 0 0 0 1px var(--seat);
+}
+
+.rl-player-bet.up {
+  color: var(--up);
+}
+
+.rl-player-bet.down {
+  color: var(--down);
+}
+
+.pr-name .rl-swatch {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+/* Lying across a wide screen: zero on the left, the numbers running right, the dozens and the
+   even-money bets along the front. The same spots and targets, turned a quarter. */
+.rl-board-wrap.wide {
+  align-items: center;
+  padding: 12px 24px 16px;
+}
+
+.rl-board.wide {
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(44px, 1fr)) repeat(2, minmax(34px, 0.6fr));
+  max-width: 1000px;
+  height: 100%;
+  max-height: 400px;
+}
+
+.rl-board.wide .rl-zones {
+  grid-column: 1 / 14;
+  grid-row: 1 / 4;
+}
+
+/* Wide: zero top left, zero's blank corner bottom left, the top 2:1 box top right. */
+.rl-board.wide .rl-corner-zero {
+  border-bottom-left-radius: var(--inner);
+}
+
+.rl-board.wide [data-spot='col3'] {
+  border-top-right-radius: var(--inner);
+}
+
+.rl-board.wide .rl-zone.v {
+  width: 22px;
+  height: calc(100% / 3 - 22px);
+}
+
+.rl-board.wide .rl-zone.h {
+  width: calc(100% / 13 - 22px);
+  height: 22px;
+}
+
+.rl-board.wide .rl-zone.x {
+  width: 22px;
+  height: 22px;
+}
+
+.rl-board.wide .rl-dozen .rl-cell-label,
+.rl-board.wide .rl-even .rl-cell-label {
+  writing-mode: horizontal-tb;
+  transform: none;
+}
+
+.rl-board.wide .rl-dozen > .rl-chips,
+.rl-board.wide .rl-even > .rl-chips {
+  top: 50%;
+  left: 82%;
+}
+
+.rl-board.wide .rl-gem {
+  width: 28px;
+  height: 17px;
+}
+
+/* The wheel at the end of a wide table, beside zero, with what it says underneath. */
+.rl-board-wrap.wide {
+  gap: 28px;
+  justify-content: center;
+}
+
+.rl-side-wheel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rl-side-wheel .rl-wheel {
+  filter: drop-shadow(0 14px 24px rgb(0 0 0 / 0.7));
+}
+
+.rl-board.wide {
+  flex: 1 1 auto;
+  max-width: 900px;
+  height: auto;
+  aspect-ratio: 14 / 5.6;
+  max-height: 100%;
+}
+
+.rl-call-quiet {
+  font-size: 16px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* Quick chat and reactions, in the layout's blank corners. Their cards open over the layout. */
+.rl-corner-zero,
+.rl-corner-end {
+  z-index: 7;
+}
+
+.rl-corner-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.rl-corner-slot .react-fab {
+  position: static;
+}
+
+.rl-corner-slot .react-toggle {
+  width: 34px;
+  height: 34px;
+}
+
+.rl-corner-slot .react-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+}
+
+/* Upright, zero's corner is at the top, so its card opens downwards. */
+.rl-board:not(.wide) .rl-corner-zero .react-pop {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+/* Wide, zero's corner is at the left, so its card opens rightwards from it. */
+.rl-board.wide .rl-corner-zero .react-pop {
+  left: 0;
+  right: auto;
+}
+
+.rl-reaction-layer {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.rl-reaction-layer .reactions {
+  top: 0;
+}
+
+.rl-reaction-layer .reaction {
+  font-size: 34px;
+}
+
+/* A short screen (a phone with its browser's bars showing): a tighter header and dock, so the
+   layout keeps as much height as it can. */
+@media (max-height: 760px) {
+  .rl-head {
+    padding: 4px 12px 5px;
+  }
+
+  .rl-mini {
+    display: none;
+  }
+
+  .rl-dot {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+
+  .rl-players {
+    padding-bottom: 2px;
+  }
+
+  .rl-player {
+    font-size: 11px;
+  }
+
+  .rl-board-wrap:not(.wide) {
+    padding: 12px 22px 14px;
+  }
+
+  .rl-dock {
+    gap: 6px;
+    padding-top: 6px;
+    min-height: calc(118px + env(safe-area-inset-bottom));
+  }
+
+  .rl-dock .chip-btn .chip {
+    --chip: 38px !important;
+  }
+
+  .rl-eraser {
+    width: 38px;
+    height: 38px;
+  }
+
+  .rl-dock .btn {
+    height: 40px;
+  }
+}
+
+/* The betting countdown, once someone has pressed Spin: draining along the dock's top edge for
+   everyone, and the seconds left on the Spin button of anyone still betting. */
+.rl-dock .timer-bar {
+  top: 0;
+  bottom: auto;
+}
+
+.rl-spin-clock {
+  margin-left: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.18);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* House NPCs' chips, faded so the people at the table stand out on the layout. */
+.rl-chip.npc {
+  opacity: 0.5;
+}
+
+/* The winnings: each winning bet's return as a stack of chips, rising on its spot, then pushed
+   across to the player's badge, fading as it arrives, as the other games' winnings do. */
+.rl-payouts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.rl-payout {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  filter: drop-shadow(0 0 10px rgb(143 240 164 / 0.45));
+  animation: rl-pay 2.2s both;
+}
+
+/* NPCs' winnings fade like their chips (on the chips: the animation owns the payout's opacity). */
+.rl-payout.npc > * {
+  opacity: 0.5;
+}
+
+.rl-payout-amount {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(18 8 6 / 0.72);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--up);
+  white-space: nowrap;
+}
+
+@keyframes rl-pay {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.7);
+    animation-timing-function: cubic-bezier(0.17, 0.84, 0.32, 1);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.05);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -60%);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--to-x)), calc(-60% + var(--to-y))) scale(0.7);
+  }
 }

@@ -1,4 +1,4 @@
-import { type HoldemStats, type LeaderGame, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
+import { type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
 import { RULES } from './rules.ts';
@@ -45,7 +45,7 @@ export interface Wallet {
    */
   onTables?: number;
   /** Each game's record beside blackjack's `stats`. Missing until a player plays that game. */
-  games?: { holdem?: HoldemStats };
+  games?: { holdem?: HoldemStats; roulette?: RouletteStats };
   /**
    * When their daily game's clock last started (server/daily.ts): when they last played it, or
    * when the wallet opened, so a new player's first daily game comes the next day (the welcome's
@@ -176,18 +176,29 @@ export class Wallets {
       stats: w.stats,
       backs: w.backs ?? [],
       holdem: w.games?.holdem ?? null,
+      roulette: w.games?.roulette ?? null,
     };
   }
 
   /**
    * The all-time top `size` players by profit, and where `token` stands: across everything (rebuys
-   * and buybacks count as money put in), or for one game. Hold'em's profit is its net; blackjack's
-   * is everything else. Each needs MIN_HANDS hands of what it ranks.
+   * and buybacks count as money put in), or for one game. Hold'em's and roulette's profit is each
+   * one's net; blackjack's is everything else. Each needs MIN_HANDS hands (or spins) of what it ranks.
    */
   leaderboard(token: string | null, size = LEADERBOARD_SIZE, game: LeaderGame = 'all'): Leaderboard {
     const holdem = (w: Wallet) => w.games?.holdem;
-    const profit = (w: Wallet) => (game === 'holdem' ? (holdem(w)?.net ?? 0) : game === 'blackjack' ? profitOf(w) - (holdem(w)?.net ?? 0) : profitOf(w));
-    const hands = (w: Wallet) => (game === 'holdem' ? (holdem(w)?.hands ?? 0) : game === 'blackjack' ? w.stats.hands : w.stats.hands + (holdem(w)?.hands ?? 0));
+    const roulette = (w: Wallet) => w.games?.roulette;
+    const others = (w: Wallet) => (holdem(w)?.net ?? 0) + (roulette(w)?.net ?? 0);
+    const profit = (w: Wallet) =>
+      game === 'holdem' ? (holdem(w)?.net ?? 0) : game === 'roulette' ? (roulette(w)?.net ?? 0) : game === 'blackjack' ? profitOf(w) - others(w) : profitOf(w);
+    const hands = (w: Wallet) =>
+      game === 'holdem'
+        ? (holdem(w)?.hands ?? 0)
+        : game === 'roulette'
+          ? (roulette(w)?.spins ?? 0)
+          : game === 'blackjack'
+            ? w.stats.hands
+            : w.stats.hands + (holdem(w)?.hands ?? 0) + (roulette(w)?.spins ?? 0);
     const ranked = [...this.map.values()]
       .filter((w) => w.name && hands(w) >= MIN_HANDS)
       .sort((a, b) => profit(b) - profit(a) || hands(b) - hands(a));

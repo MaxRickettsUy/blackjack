@@ -13,7 +13,7 @@ type Args = { hand: Scenario; players: number; theme: string; dock: boolean };
  * at any stage of a hand, with two to six players and any table look. It lays itself out for its
  * box: the oval when wide, the phone layout under 760 pixels.
  */
-function Stage({ hand, players, theme, dock, width, height }: Args & { width: number; height: number }) {
+function Stage({ hand, players, theme, dock, width, height }: Args & { width: string; height: string }) {
   const view = sampleTable(hand, players, theme || null);
   const raise = useRaiseTo(view, 'me');
   // Cards appear in place rather than being dealt each time a control changes.
@@ -24,7 +24,7 @@ function Stage({ hand, players, theme, dock, width, height }: Args & { width: nu
     <div
       class={themed ? 'themed' : undefined}
       data-theme={themed ?? undefined}
-      style={{ width: `${width}px`, height: `${height}px`, display: 'flex', flexDirection: 'column', ...(themed ? { '--back-img': `url(${themeBack(themed)})` } : {}) }}
+      style={{ width, height, display: 'flex', flexDirection: 'column', ...(themed ? { '--back-img': `url(${themeBack(themed)})` } : {}) }}
     >
       <div class="table-col" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <HoldemTable view={view} me="me" skew={0} reactions={[]} onReact={() => {}} onAct={act} raise={raise} />
@@ -48,14 +48,16 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Wide: Story = {
-  render: (args) => <Stage {...args} width={1200} height={820} />,
+  render: (args) => <Stage {...args} width="1200px" height="820px" />,
 };
 
+/** On a phone: the story fills a phone-sized frame. */
 export const Phone: Story = {
-  render: (args) => <Stage {...args} width={390} height={844} />,
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  render: (args) => <Stage {...args} width="100vw" height="100dvh" />,
 };
 
 export const Showdown: Story = {
   args: { hand: 'showdown' },
-  render: (args) => <Stage {...args} width={1200} height={820} />,
+  render: (args) => <Stage {...args} width="1200px" height="820px" />,
 };

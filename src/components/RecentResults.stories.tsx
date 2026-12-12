@@ -26,6 +26,7 @@ export const Dots: Story = {
 
 /** On a phone, on your seat's top border (the seat's status steps down under it). */
 export const OnAPhoneSeat: Story = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
   render: ({ results, poker }) => (
     <section class="c-me" style={{ width: '340px', height: '110px', marginTop: '16px' }}>
       <RecentResults list={parse(results)} poker={poker} />

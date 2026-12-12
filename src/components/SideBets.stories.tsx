@@ -81,6 +81,7 @@ export const PayTable: StoryObj<{ target: BetTarget }> = {
 
 /** On a phone the same pay table fills the space where your cards will land, the bet's name at the top. */
 export const PayTableOnAPhone: StoryObj<{ target: BetTarget }> = {
+  globals: { viewport: { value: 'phone', isRotated: false } },
   args: { target: 'ladies' },
   argTypes: { target: { control: 'inline-radio', options: ['main', ...SIDE_BETS] } },
   render: ({ target }) => (

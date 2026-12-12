@@ -9,7 +9,7 @@ import { ActionButtons } from './Dock.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 import { SIDE_BETS } from '../../shared/sidebets.ts';
-import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SideCircle, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
+import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SeatHint, SideCircle, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
@@ -153,7 +153,8 @@ function MySeat({
       <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
       <ChatButton onSay={(line) => send({ t: 'react', emoji: line })} />
       {/* What you're doing, at the top of your seat between the chat and reaction buttons. */}
-      {state && (
+      {/* (While you're picking chips for a side bet, its pay table takes the top of your seat.) */}
+      {state && !(picking && target && target !== 'main') && (
         <span class="c-me-state">
           {state}
           {/* While bets are open, your wager sits beside "Betting" or "Ready". */}
@@ -168,7 +169,12 @@ function MySeat({
       </div>
       <div class={`c-hands n${Math.min(n, 3)}`}>
         {n === 0 ? (
-          <span class="c-hands-empty">{table.phase === 'betting' ? 'Your cards land here' : 'Sitting this round out'}</span>
+          // While you bet, the space your cards will take says what your chips go on.
+          picking ? (
+            <SeatHint target={target ?? 'main'} />
+          ) : (
+            <span class="c-hands-empty">{table.phase === 'betting' ? 'Your cards land here' : 'Sitting this round out'}</span>
+          )
         ) : (
           p.hands.map((h, i) => (
             <Hand key={h.id} hand={h} active={!!turn && turn.hand === i} dim={!!turn && turn.hand !== i} cw={cw} dx={dx} dy={5} toggle />

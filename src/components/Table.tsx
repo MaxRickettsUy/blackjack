@@ -322,6 +322,32 @@ export function staked(p: PlayerView) {
  * (it's shown leaving as the badge heading to the dealer); a push or a win stays until the felt
  * clears. A partial loss (a surrender, or one losing hand of a split) leaves the rest.
  */
+/**
+ * While you bet: how to bet on the side, or, once you've picked a side bet, its whole pay table in
+ * a column. On the wide table it sits over your circle, its foot fixed so it grows up; on a phone,
+ * where your cards will land. Either way the dock (which would otherwise say this) keeps its height.
+ */
+export function SeatHint({ target }: { target: BetTarget }) {
+  if (target === 'main') return <p class="seat-hint">Tap a side bet circle to bet on it</p>;
+  const info = SIDE_INFO[target];
+  return (
+    <div class="seat-hint on">
+      <div class="seat-hint-head">
+        <strong>{info.name}</strong>
+        <span class="seat-hint-wins">{info.wins}</span>
+      </div>
+      <dl>
+        {info.pays.map(([what, odds]) => (
+          <div key={what}>
+            <dt>{what}</dt>
+            <dd>{odds}:1</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 /** One side bet's circle: its chips, and its name, stake or result under it (see SideCircles). */
 export function SideCircle({
   p,
@@ -462,6 +488,10 @@ function Seat({
         {p.insurance ? <span class="ins-tag">Insured {money(p.insurance)}</span> : null}
         <SideCircles p={p} table={table} target={mine ? betTarget : undefined} onTarget={mine ? onBetTarget : undefined} />
       </div>
+
+      {/* While you bet, what your chips go on sits on the felt above your circle, not in the dock,
+          so the dock keeps its height as you switch between bets. */}
+      {mine && onBetTarget && table.phase === 'betting' && !p.ready && <SeatHint target={betTarget ?? 'main'} />}
 
       <div class={`hands${many ? ' many' : ''}`}>
         {p.hands.map((h, i) => (

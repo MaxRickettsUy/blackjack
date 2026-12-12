@@ -6509,6 +6509,133 @@ button.c-ring {
   color: var(--faint);
 }
 
+/* On the wide table, over your seat: centred above your circle and its side bets, growing up. */
+.seat-hint {
+  position: absolute;
+  left: 0;
+  top: -58px;
+  transform: translate(-50%, -100%);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* A side bet's pay table: its name, what wins, then each payout with its odds lined up. On the
+   wide table it can reach over a neighbour's chips, so it sits on a panel, above the other seats. */
+.seat-hint.on {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.seat > .seat-hint.on {
+  padding: 8px 14px 9px;
+  border-radius: 12px;
+  background: rgb(20 10 8 / 0.88);
+  border: 1px solid rgb(201 164 92 / 0.35);
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.8);
+  text-shadow: none;
+}
+
+.seat:has(> .seat-hint.on) {
+  z-index: 30;
+}
+
+.seat-hint strong {
+  color: var(--brass-hi);
+  font-size: 14px;
+}
+
+.seat-hint-wins {
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.seat-hint dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 14px;
+  row-gap: 1px;
+  margin: 0;
+}
+
+.seat-hint dl > div {
+  display: contents;
+}
+
+.seat-hint dt {
+  text-align: left;
+}
+
+.seat-hint dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass-hi);
+}
+
+.seat-hint-head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+/* On a phone, in the space your cards will take, at the same height whichever bet it shows. A pay
+   table starts at the top of your seat, where your status usually is (it steps aside), with just
+   the bet's name: the payouts say what wins. */
+.c-hands > .seat-hint {
+  position: static;
+  align-self: center;
+  transform: none;
+  max-width: 100%;
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: normal;
+  text-shadow: none;
+}
+
+/* No total hangs below cards while you bet, so the hint may use that room too. */
+.c-hands:has(> .seat-hint) {
+  padding-bottom: 0;
+}
+
+.c-hands > .seat-hint:not(.on) {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  color: rgb(201 164 92 / 0.6);
+}
+
+/* The gap under the name keeps a full-width pay table (Ladies on a narrow phone) clear of the chat
+   and reaction buttons in the seat's top corners. */
+.c-hands > .seat-hint.on {
+  align-self: flex-start;
+  gap: 8px;
+}
+
+.c-hands .seat-hint strong {
+  font-size: 13px;
+}
+
+.c-hands .seat-hint-wins {
+  display: none;
+}
+
+.c-hands .seat-hint dl {
+  row-gap: 0;
+}
+
+/* With the hint on the felt, the dock leaves it out. */
+.table-col:has(.seat-hint) .dock .side-hint {
+  display: none;
+}
+
 .side-hint.on {
   color: var(--brass-hi);
 }

@@ -31,6 +31,21 @@ function readHints() {
   }
 }
 
+/** What the dock's chips go on: a side bet you've tapped in your seat names itself and what it pays. */
+function SideHint({ target }: { target: BetTarget }) {
+  return (
+    <p class={`side-hint${target === 'main' ? '' : ' on'}`}>
+      {target === 'main' ? (
+        'Tap a side bet circle in your seat to bet on it'
+      ) : (
+        <>
+          <strong>{SIDE_INFO[target].name}</strong> · {SIDE_INFO[target].summary}
+        </>
+      )}
+    </p>
+  );
+}
+
 /** The basic-strategy hint toggle, shared by every place that draws action buttons. */
 export function useHints(): [boolean, () => void] {
   const [hints, setHints] = useState(readHints);
@@ -308,16 +323,8 @@ export function Dock({
   } else if (betting && !me.ready) {
     body = (
       <div class="dock-row betting">
-        {/* What the chips go on: a side bet you've tapped in your seat names itself and what it pays. */}
-        <p class={`side-hint${target === 'main' ? '' : ' on'}`}>
-          {target === 'main' ? (
-            'Tap a side bet circle in your seat to bet on it'
-          ) : (
-            <>
-              <strong>{SIDE_INFO[target].name}</strong> · {SIDE_INFO[target].summary}
-            </>
-          )}
-        </p>
+        {/* What the chips go on. (The wide table shows this over your seat instead, and hides it here.) */}
+        <SideHint target={target} />
         <div class="chip-rail" role="group" aria-label={target === 'main' ? 'Add chips to your bet' : `Add chips to ${SIDE_INFO[target].name}`}>
           {DENOMINATIONS.map((v, i) => (
             <button

@@ -27,18 +27,32 @@ function useWelcome(): [boolean, () => void] {
     if (!on) window.dispatchEvent(new Event(WELCOME_CLOSED));
   };
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('welcome')) return setShow(true);
-    if (welcomed()) return;
+    let mounted = true;
+    // Gone while still open (without being closed): it's no longer on screen, so nothing that waits
+    // its turn behind it (the daily game's offer) should go on waiting.
+    const gone = () => {
+      mounted = false;
+      if (welcomeShowing) {
+        welcomeShowing = false;
+        window.dispatchEvent(new Event(WELCOME_CLOSED));
+      }
+    };
+    if (new URLSearchParams(location.search).has('welcome')) {
+      setShow(true);
+      return gone;
+    }
+    if (welcomed()) return gone;
     void (async () => {
       try {
         const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
         const p = (await res.json()) as Profile | null;
         if (p) markWelcomed();
-        else setShow(true);
+        else if (mounted) setShow(true);
       } catch {
         /* no greeting rather than a wrong one */
       }
     })();
+    return gone;
   }, []);
   const close = () => {
     markWelcomed();

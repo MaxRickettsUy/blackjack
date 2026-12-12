@@ -429,6 +429,11 @@ export function showNet(p: PlayerView, table: BlackjackView) {
   return p.lastNet !== null && table.phase === 'settling';
 }
 
+/** Came out ahead this round (side bets included), while its cards are still out: the seat glows green, as at Hold'em. */
+export function wonRound(p: PlayerView, table: BlackjackView) {
+  return showNet(p, table) && p.lastNet! > 0;
+}
+
 function Seat({
   p,
   pos,
@@ -457,7 +462,7 @@ function Seat({
   const state = seatState(p, table);
 
   return (
-    <div class={`seat${mine ? ' mine' : ''}${turn ? ' active' : ''}`} style={at(pos)}>
+    <div class={`seat${mine ? ' mine' : ''}${turn ? ' active' : ''}${wonRound(p, table) ? ' won' : ''}`} style={at(pos)}>
       {/* Their bankroll in chips beside the circle; yours rattle when you tap them. Three stacks at
           most (the biggest chips), so they fit between the circle and the next seat's name card;
           on the left at the far-right seat, where the felt curves in. */}

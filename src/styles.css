@@ -4391,13 +4391,13 @@ a.door:hover .art-holdem .card {
   border-left: 1px solid rgb(255 255 255 / 0.18);
 }
 
-/* Blackjack's, at the top of your seat between the chat and reaction buttons: over the seat, not
-   in its flow, so your cards stay put as it comes and goes. (Hold'em's sits in its row.) */
+/* At the top of your seat between the chat and reaction buttons: over the seat, not in its flow,
+   so your cards stay put as it comes and goes. */
 .c-me > .c-me-state {
   padding-left: 0;
   border-left: 0;
   position: absolute;
-  top: 16px;
+  top: 6px;
   left: 60px;
   right: 60px;
   text-align: center;
@@ -5056,7 +5056,9 @@ a.door:hover .art-holdem .card {
   opacity: 0.5;
 }
 
+/* A winner's seat, at Hold'em and at blackjack (a round that came out ahead). */
 .pk-seat.won .plate,
+.seat.won .plate,
 .mini-seat.won,
 .c-me.won {
   border-color: var(--up);
@@ -5129,6 +5131,11 @@ a.door:hover .art-holdem .card {
   font-size: 9.5px;
 }
 
+/* Room at the top of your seat for what you're doing ("Small blind $1"), clear of your cards. */
+.c-me.pk-me {
+  padding-top: 28px;
+}
+
 .pk-me-cards {
   display: flex;
   justify-content: center;
@@ -5190,12 +5197,6 @@ a.door:hover .art-holdem .card {
   display: flex;
   justify-content: center;
   width: 34px;
-}
-
-/* With no chips out, what you're doing stands alone, without the divider. */
-.pk-me .c-me-state:first-child {
-  padding-left: 0;
-  border-left: 0;
 }
 
 /* The dock: quick sizes and a slider above fold, call and raise. */

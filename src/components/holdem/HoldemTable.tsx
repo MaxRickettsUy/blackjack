@@ -672,6 +672,14 @@ function MySeat({
       <ReactButton onReact={onReact} />
       <ChatButton onSay={onReact} />
       <HintButton />
+      {/* What you're doing, at the top of your seat between the chat and reaction buttons, as at
+          blackjack. On your turn the buttons say it all. */}
+      {!acting && (state || p.bet > 0) && (
+        <span class="c-me-state">
+          {state}
+          {p.bet > 0 && !p.last?.amount && <span class="c-me-wager">{state ? ' · ' : 'Bet '}{money(p.bet)}</span>}
+        </span>
+      )}
       {view.button === p.seat && <span class="pk-dealer-btn pk-me-btn">D</span>}
       <div class="c-bank">
         <BankStacks amount={p.stack} size={20} max={8} kinds={3} label={`Your chips: ${money(p.stack)}`} />
@@ -686,7 +694,8 @@ function MySeat({
             {p.best && (showName || view.street === 'showdown') && <span class="total-pill pk-best">{p.best.name}</span>}
           </div>
         ) : (
-          <span class="c-hands-empty">{!out ? 'Your cards land here' : p.folded ? 'Folded' : p.sittingOut ? 'Sitting out' : 'Dealt in next hand'}</span>
+          // Between hands the space is left empty for your cards; out of a hand, it says why.
+          out && <span class="c-hands-empty">{p.folded ? 'Folded' : p.sittingOut ? 'Sitting out' : 'Dealt in next hand'}</span>
         )}
       </div>
       <div class={`c-me-row${acting ? ' turn' : ''}`}>
@@ -705,12 +714,6 @@ function MySeat({
           <div class="c-me-act pk-me-act">
             <TurnButtons view={view} me={p.id} to={raise[0]} onAct={onAct} advice={advice} only="raise" />
           </div>
-        )}
-        {!acting && (state || p.bet > 0) && (
-          <span class="c-me-state">
-            {state}
-            {p.bet > 0 && !p.last?.amount && <span class="c-me-wager">{state ? ' · ' : 'Bet '}{money(p.bet)}</span>}
-          </span>
         )}
       </div>
       {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}

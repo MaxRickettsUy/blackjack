@@ -9,7 +9,7 @@ import { ActionButtons, HintButton } from './Dock.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 import { SIDE_BETS } from '../../shared/sidebets.ts';
-import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SeatHint, SideCircle, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
+import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SeatHint, SideCircle, circleStake, seatState, showNet, staked, type TableProps, wonRound } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
@@ -99,7 +99,7 @@ function MiniSeat({ p, table, skew }: { p: PlayerView; table: BlackjackView; ske
   }
 
   return (
-    <li class={`mini-seat${turn ? ' active' : ''}${p.connected ? '' : ' away'}`}>
+    <li class={`mini-seat${turn ? ' active' : ''}${wonRound(p, table) ? ' won' : ''}${p.connected ? '' : ' away'}`}>
       <div class="mini-cards">
         {cards ? <Hand hand={hand} active={false} dim={false} cw={30} dx={11} dy={0} pill={false} /> : <span class="mini-empty" />}
       </div>
@@ -147,7 +147,7 @@ function MySeat({
   const state = turn ? (p.insurance ? `Insured ${money(p.insurance)}` : '') : seatState(p, table);
 
   return (
-    <section class={`c-me${turn ? ' active' : ''}`} aria-label="Your seat">
+    <section class={`c-me${turn ? ' active' : ''}${wonRound(p, table) ? ' won' : ''}`} aria-label="Your seat">
       {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} size={30} />}
       {/* Reactions, from the top-right corner of your seat, and quick chat from the top-left. */}
       <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
@@ -174,7 +174,8 @@ function MySeat({
           picking ? (
             <SeatHint target={target ?? 'main'} />
           ) : (
-            <span class="c-hands-empty">{table.phase === 'betting' ? 'Your cards land here' : 'Sitting this round out'}</span>
+            // Betting and ready, the space is left empty for your cards.
+            table.phase !== 'betting' && <span class="c-hands-empty">Sitting this round out</span>
           )
         ) : (
           p.hands.map((h, i) => (

@@ -1251,6 +1251,42 @@ a.door:hover .art-holdem .card {
   --brass-lo: #2f8a56;
 }
 
+/* Dog: deep teal felt (the back's), a tan leather-collar rail, the usual gold trim (its tag). */
+.app[data-theme='WOOF'] {
+  --felt: #1f5559;
+  --felt-hi: #2a7075;
+  --felt-lo: #0f3033;
+  --rail-hi: #a06a3d;
+  --rail: #7f5130;
+  --rail-lo: #5c3a22;
+}
+
+/* Beer hall: dark amber-ale felt, a dark stained-oak rail, foam-gold trim. */
+.app[data-theme='BEER'] {
+  --felt: #64400f;
+  --felt-hi: #835618;
+  --felt-lo: #331f07;
+  --rail-hi: #4a2e1a;
+  --rail: #36200f;
+  --rail-lo: #22140a;
+  --brass: #e0b04a;
+  --brass-hi: #f3d27e;
+  --brass-lo: #9c7424;
+}
+
+/* Steel City: black and gold. Charcoal felt, a black steel rail, bright gold trim. */
+.app[data-theme='YINZ'] {
+  --felt: #25272b;
+  --felt-hi: #34373c;
+  --felt-lo: #111214;
+  --rail-hi: #2e2f33;
+  --rail: #1c1d20;
+  --rail-lo: #0e0f11;
+  --brass: #e8b923;
+  --brass-hi: #f7d468;
+  --brass-lo: #a07c12;
+}
+
 .felt-print-a {
   font-size: 44px;
   font-weight: 500;

@@ -1,6 +1,6 @@
 # Themed card back prompt
 
-One master prompt for generating the card backs of the themed private tables (XMAS, MEOW, RIBS, WEED, WIFF, CODE) with an image generator. The fixed parts keep the set consistent with each other and with the game's look (green felt, walnut and brass, ivory cards, a classic serif). Fill in the four bracketed slots per table.
+One master prompt for generating the card backs of the themed private tables (XMAS, MEOW, RIBS, WEED, WIFF, CODE, WOOF, BEER, YINZ) with an image generator. The fixed parts keep the set consistent with each other and with the game's look (green felt, walnut and brass, ivory cards, a classic serif). Fill in the four bracketed slots per table.
 
 ## What to send back
 
@@ -47,6 +47,9 @@ RIBS is a guess at the theme; change it as needed.
 | **WEED** | dark forest green (#1E2E1A) | a single five-point leaf in a laurel wreath | small leaves | relaxed and laid-back, tasteful rather than cartoonish |
 | **WIFF** (whiffle ball) | deep cobalt blue (#1E3566) | a slim plastic bat crossed over a plastic ball with oval cut-out holes | small perforated plastic balls | a nostalgic backyard summer game of whiffle ball, fun and sporty |
 | **CODE** (software) | dark slate (#1B2228) | a square microchip with circuit traces branching out symmetrically to all four sides | tiny circuit nodes joined by short traces | a programmer's deck: clean, technical and precise, like a circuit board drawn by an engraver |
+| **WOOF** (dogs) | deep teal (#173B3E) | a dog's face with floppy ears and a round blank collar tag | tiny dog bones | loyal and good-natured, a dog lover's deck, warm but refined |
+| **BEER** | deep amber brown (#3A2410) | a foaming beer stein flanked by two ears of barley | small hop cones | an old-world beer hall, convivial and hearty, like the engraving on a vintage brewery label |
+| **YINZ** (Pittsburgh Steelers; see `prompts/cardbacks/yinz.md` for an extra "Do not include" item) | near-black charcoal (#17181A) | a vintage leather football resting across a riveted steel I-beam | small round steel rivets | Pittsburgh football Sundays: black and gold, steel-town grit and pride, classic rather than flashy |
 
 ## Keeping the set consistent
 

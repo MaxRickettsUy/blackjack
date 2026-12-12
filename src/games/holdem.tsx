@@ -41,8 +41,10 @@ function useHoldemSounds(table: HoldemView, me: string | null) {
     if (dealt > 0 && now.board === (same ? was.board : 0)) for (let i = 0; i < dealt; i++) playDeal((i * DEAL_STEP) / 1000);
     const turned = now.board - (same ? was.board : 0);
     if (turned > 0) {
-      // The burn card, then the street's cards, face down, then they turn over (HoldemTable's useTurnedOver).
-      for (let i = 0; i <= turned; i++) playDeal((i * DEAL_STEP) / 1000);
+      // A swish for each of the street's cards as it leaves the deck, face down, then they turn over
+      // (HoldemTable's useTurnedOver). The burn card slides onto its pile quietly: a swish of its
+      // own made the river sound like three cards.
+      for (let i = 1; i <= turned; i++) playDeal((i * DEAL_STEP) / 1000);
       setTimeout(playFlip, boardFlipAfter(now.board, turned));
     }
     if (same && now.bets > was.bets) playChip();

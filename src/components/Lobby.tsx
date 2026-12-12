@@ -211,6 +211,21 @@ function GameArt({ game }: { game: GameKind }) {
   );
 }
 
+/** The leaderboard's scene, as the games' doors have theirs: a podium on the felt, first in the middle. */
+function LeaderboardArt() {
+  return (
+    <div class="art art-leaderboard" aria-hidden="true">
+      <div class="art-felt">
+        <div class="art-podium">
+          <span class="step second">2</span>
+          <span class="step first">1</span>
+          <span class="step third">3</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** An in-app link: a plain link for new tabs and copied addresses, a page change otherwise. */
 function navClick(path: string, go: (path: string) => void) {
   return (e: MouseEvent) => {
@@ -327,22 +342,29 @@ function NameField({
   );
 }
 
-/** The links at the foot of the page; the entrance and the game rooms have the profile as a button at the top instead. */
-function LobbyLinks({ profile = true }: { profile?: boolean }) {
+/**
+ * The links at the foot of the page; the entrance and the game rooms have the profile as a button at
+ * the top instead, and the entrance the leaderboard as a door.
+ */
+function LobbyLinks({ profile = true, leaderboard = true }: { profile?: boolean; leaderboard?: boolean }) {
   return (
     <footer class="lobby-foot">
-      <div class="lobby-links">
-        <a class="btn ghost small" href="/leaderboard">
-          <Trophy size={15} aria-hidden="true" />
-          Leaderboard
-        </a>
-        {profile && (
-          <a class="btn ghost small" href="/profile">
-            <UserRound size={15} aria-hidden="true" />
-            Profile
-          </a>
-        )}
-      </div>
+      {(profile || leaderboard) && (
+        <div class="lobby-links">
+          {leaderboard && (
+            <a class="btn ghost small" href="/leaderboard">
+              <Trophy size={15} aria-hidden="true" />
+              Leaderboard
+            </a>
+          )}
+          {profile && (
+            <a class="btn ghost small" href="/profile">
+              <UserRound size={15} aria-hidden="true" />
+              Profile
+            </a>
+          )}
+        </div>
+      )}
       <p class="lobby-version">Version {__APP_VERSION__}</p>
     </footer>
   );
@@ -422,14 +444,22 @@ function Entrance({
             <span class="door-text">
               <span class="door-name">{g.name}</span>
               <span class="door-tagline">{g.tagline}</span>
-              <span class="door-meta">
-                {g.stakes}
-                {tables && ` · ${whoIsPlaying(tables, g.game)}`}
-              </span>
+              {/* What it costs, then who's playing on a line of its own (held open until the tables load, so the door doesn't grow). */}
+              <span class="door-meta">{g.stakes}</span>
+              <span class="door-meta door-playing">{tables ? whoIsPlaying(tables, g.game) : '\u00a0'}</span>
             </span>
           </a>
         ))}
       </nav>
+      {/* The leaderboard, as a door of its own across the foot of the games. (Its own page, so a plain link.) */}
+      <a class="door door-wide floor-leaderboard" href="/leaderboard">
+        <LeaderboardArt />
+        <span class="door-text">
+          <span class="door-name">Leaderboard</span>
+          <span class="door-tagline">Who's up the most, all time</span>
+          <span class="door-meta">Overall, and for each game</span>
+        </span>
+      </a>
 
       <form
         class="lobby-join floor-code"
@@ -455,7 +485,7 @@ function Entrance({
       </form>
       <LobbyError error={error} />
 
-      <LobbyLinks profile={false} />
+      <LobbyLinks profile={false} leaderboard={false} />
     </main>
   );
 }

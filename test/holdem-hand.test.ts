@@ -50,6 +50,16 @@ describe('turn order', () => {
     assert.equal(h.toAct!.id, 'b', 'the big blind acts first after the flop');
   });
 
+  test("the big blind's option: nothing to call, but the blind is the bet, so it raises (the dock's button says Raise)", () => {
+    const h = new HoldemHand(seats(100, 100), 0, BLINDS);
+    h.act('a', { kind: 'call' });
+    assert.equal(h.options('b')!.toCall, 0);
+    assert.throws(() => h.act('b', { kind: 'bet', to: 6 }), /already a bet: raise/);
+    h.act('b', { kind: 'raise', to: 6 });
+    assert.equal(h.toAct!.id, 'a');
+    assert.equal(h.options('a')!.toCall, 4);
+  });
+
   test('three-handed: blinds left of the button, then the button acts first; after the flop, left of the button', () => {
     const h = new HoldemHand(seats(100, 100, 100), 0, BLINDS);
     assert.deepEqual(h.players.map((p) => p.bet), [0, 1, 2]);

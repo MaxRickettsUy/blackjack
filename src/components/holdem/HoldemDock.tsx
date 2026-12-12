@@ -83,7 +83,10 @@ export function TurnButtons({
   if (!p || !turn) return null;
   const max = turn.maxTo;
   const canRaise = turn.minTo !== null && turn.minTo <= max;
+  // Owing nothing isn't the same as no bet: the big blind, when everyone just calls it preflop,
+  // owes nothing but can only raise (the blind is the bet), as the server sees it.
   const facingBet = turn.toCall > 0;
+  const betOut = view.players.some((x) => x.bet > 0);
   const callAll = turn.toCall >= p.stack;
   const advised = (kinds: PokerAction['kind'][]) => (advice && kinds.includes(advice.move) ? ' advised' : '');
   return (
@@ -101,9 +104,9 @@ export function TurnButtons({
         <button
           type="button"
           class={`btn primary pk-raise${advised(['bet', 'raise'])}`}
-          onClick={() => onAct({ kind: to >= max ? 'allin' : facingBet ? 'raise' : 'bet', to })}
+          onClick={() => onAct({ kind: to >= max ? 'allin' : betOut ? 'raise' : 'bet', to })}
         >
-          {to >= max ? `All in ${money(max)}` : facingBet ? `Raise to ${money(to)}` : `Bet ${money(to)}`}
+          {to >= max ? `All in ${money(max)}` : betOut ? `Raise to ${money(to)}` : `Bet ${money(to)}`}
         </button>
       )}
     </>

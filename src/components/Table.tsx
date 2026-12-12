@@ -429,6 +429,24 @@ export function showNet(p: PlayerView, table: BlackjackView) {
   return p.lastNet !== null && table.phase === 'settling';
 }
 
+/**
+ * Your latest rounds since you sat down, as a row of dots, oldest first: green a win, red a loss,
+ * an empty ring a push (side bets count, as the round's result does). Nothing until you've played one.
+ */
+export function RecentResults({ list }: { list: number[] }) {
+  if (!list.length) return null;
+  const won = list.filter((n) => n > 0).length;
+  const lost = list.filter((n) => n < 0).length;
+  const summary = `Your last ${list.length === 1 ? 'round' : `${list.length} rounds`}: ${won} won, ${lost} lost, ${list.length - won - lost} pushed`;
+  return (
+    <div class="recent" role="img" aria-label={summary} title={summary}>
+      {list.map((n, i) => (
+        <span key={i} class={`recent-dot ${n > 0 ? 'win' : n < 0 ? 'loss' : 'push'}`} />
+      ))}
+    </div>
+  );
+}
+
 /** Came out ahead this round (side bets included), while its cards are still out: the seat glows green, as at Hold'em. */
 export function wonRound(p: PlayerView, table: BlackjackView) {
   return showNet(p, table) && p.lastNet! > 0;
@@ -521,6 +539,8 @@ function Seat({
         </span>
         <span class="plate-bank">{money(p.bankroll)}</span>
         {state && <span class="plate-state">{state}</span>}
+        {/* Your win/loss tracker, along the foot of your plate (above it are your side bets). */}
+        {mine && <RecentResults list={p.recent} />}
         {turn && table.deadline && <Countdown deadline={table.deadline} skew={skew} bar />}
       </div>
       <Reactions list={reactions} playerId={p.id} />

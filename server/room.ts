@@ -42,6 +42,8 @@ const TIMING = {
 
 const MAX_HANDS = 4;
 const HISTORY = 80;
+/** How many of a player's latest rounds the tracker over their seat shows. */
+const RECENT = 10;
 
 interface Hand {
   id: string;
@@ -83,6 +85,8 @@ export interface Player extends Seat {
   /** The side bets of the last round dealt, for Same bet. */
   lastSides: SideBets;
   sideResults: SideResult[];
+  /** Each round's net since they last sat down, newest last (the latest RECENT), for the tracker over their seat. */
+  recent: number[];
 }
 
 /** What survives a server restart: who sat where. Their money is saved in their wallet. */
@@ -106,6 +110,8 @@ export interface RoomSnapshot {
     /** Their chosen buy-in at this table and the chips left from it (stakes in play refunded). */
     stackLimit?: number | null;
     stack?: number;
+    /** Their latest rounds' nets since they sat down. Missing in saves from before the tracker. */
+    recent?: number[];
     /** Older saves kept money per table; these are read once to open wallets, then dropped. */
     bankroll?: number;
     history?: number[];
@@ -168,7 +174,13 @@ export class Room extends Table<Player, Npc> {
       riding: {},
       lastSides: {},
       sideResults: [],
+      recent: [],
     };
+  }
+
+  /** A fresh tracker each time they sit down. */
+  protected onSit(p: Player) {
+    p.recent = [];
   }
 
   protected newNpc(taken: Set<string>) {
@@ -742,6 +754,8 @@ export class Room extends Table<Player, Npc> {
         if (outcome === 'blackjack') p.wallet.stats.blackjacks++;
       }
       p.lastNet = net;
+      p.recent.push(net);
+      if (p.recent.length > RECENT) p.recent.splice(0, p.recent.length - RECENT);
       p.wallet.lastSeen = Date.now();
       if (p.npc) p.npc.staying--;
       // Go again at the same stake unless they choose to change it, or seem to have walked away.
@@ -935,6 +949,7 @@ export class Room extends Table<Player, Npc> {
       stats: p.wallet.stats,
       sides: this.phase === 'betting' ? { ...p.sides } : p.inRound ? { ...p.lastSides } : {},
       sideResults: p.sideResults,
+      recent: p.recent,
     };
   }
 
@@ -964,6 +979,7 @@ export class Room extends Table<Player, Npc> {
           sides: p.sides,
           stackLimit: p.stackLimit,
           stack: p.stackLimit === null ? 0 : p.stack + this.stakedFor(p.token),
+          recent: p.recent,
         })),
     };
   }
@@ -1015,6 +1031,7 @@ export class Room extends Table<Player, Npc> {
         riding: {},
         lastSides: {},
         sideResults: [],
+        recent: Array.isArray(q.recent) ? q.recent.filter((n) => typeof n === 'number').slice(-RECENT) : [],
       });
     }
     return room;

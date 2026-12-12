@@ -9,7 +9,7 @@ import { ActionButtons, HintButton } from './Dock.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 import { SIDE_BETS } from '../../shared/sidebets.ts';
-import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SeatHint, SideCircle, circleStake, seatState, showNet, staked, type TableProps, wonRound } from './Table.tsx';
+import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SeatHint, SideCircle, circleStake, seatState, showNet, staked, type TableProps, RecentResults, wonRound } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
@@ -149,6 +149,8 @@ function MySeat({
   return (
     <section class={`c-me${turn ? ' active' : ''}${wonRound(p, table) ? ' won' : ''}`} aria-label="Your seat">
       {showNet(p, table) && <NetBadge net={p.lastNet!} key={`net-${table.round}`} size={30} />}
+      {/* Your win/loss tracker, centred on your seat's top border. */}
+      <RecentResults list={p.recent} />
       {/* Reactions, from the top-right corner of your seat, and quick chat from the top-left. */}
       <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
       <ChatButton onSay={(line) => send({ t: 'react', emoji: line })} />

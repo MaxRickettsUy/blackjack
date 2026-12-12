@@ -5135,6 +5135,58 @@ a.door:hover .art-holdem .card {
   opacity: 0.5;
 }
 
+/* The win/loss tracker: your latest rounds as dots, oldest first. */
+.recent {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.recent-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: fade-in 0.3s ease both;
+}
+
+.recent-dot.win {
+  background: var(--up);
+  box-shadow: 0 0 6px rgb(143 240 164 / 0.45);
+}
+
+.recent-dot.loss {
+  background: var(--down);
+}
+
+.recent-dot.push {
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+
+/* On the wide table, along the foot of your plate. */
+.plate .recent {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+/* On a phone, centred on your seat's top border, in a pill edged like the seat; what you're doing
+   steps down a little under it. */
+.c-me > .recent {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(201 164 92 / 0.3);
+  background: #1d100c;
+}
+
+.c-me:has(> .recent) > .c-me-state {
+  top: 13px;
+}
+
 /* A winner's seat, at Hold'em and at blackjack (a round that came out ahead). */
 .pk-seat.won .plate,
 .seat.won .plate,

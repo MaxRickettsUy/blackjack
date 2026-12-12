@@ -117,6 +117,8 @@ export interface PlayerView {
   sides: SideBets;
   /** This round's side bets as they're settled: Perfect Pairs and Lucky Ladies on the deal, Bust It at the end. */
   sideResults: SideResult[];
+  /** Each round's net since they sat down, oldest first, the latest ten: the win/loss tracker over their seat. */
+  recent: number[];
 }
 
 export type Phase = 'betting' | 'dealing' | 'insurance' | 'playing' | 'dealer' | 'settling';

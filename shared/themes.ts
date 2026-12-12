@@ -17,7 +17,6 @@ export const THEMES = {
   RIBS: { name: 'Barbecue table', print: ['Low and slow', RULES_LINE] },
   WEED: { name: 'Green table', minBet: 420, print: ["Relax, it's 4:20 somewhere", RULES_LINE] },
   WIFF: { name: 'Whiffle ball table', print: ['Swing for the fences', RULES_LINE] },
-  CODE: { name: 'Developer table', print: ['blackjack.pays(3, 2)', 'while (dealer < 17) dealer.hit()'], mono: true },
   WOOF: { name: 'Dog table', print: ["Who's a good hand?", RULES_LINE] },
   BEER: { name: 'Beer hall table', print: ['Another round?', RULES_LINE] },
   YINZ: { name: 'Steel City table', print: ["Here we go, n'at", RULES_LINE] },

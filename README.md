@@ -87,7 +87,7 @@ To practise with less than your whole bankroll, pick a table stack in the menu's
 
 ## Secret tables and your collection
 
-Nine themed private tables exist only for people who know their codes, each with its own card back, felt and printing (see `shared/themes.ts`). The first time you sit down at one, its card back is added to your collection with a reward pop-up. Your profile, in the menu's Profile tab or on its own page from the lobby, shows your bankroll, stats and the card backs you've collected; ones you haven't found stay hidden as "Secret table".
+Eight themed private tables exist only for people who know their codes, each with its own card back, felt and printing (see `shared/themes.ts`). The first time you sit down at one, its card back is added to your collection with a reward pop-up. Your profile, in the menu's Profile tab or on its own page from the lobby, shows your bankroll, stats and the card backs you've collected; ones you haven't found stay hidden as "Secret table".
 
 Every card back you've found is also a **table look**: when you open a table of any game, pick one from the **Table look** row in the lobby, and your table wears that secret table's felt, rail, card backs and printing under its own code. A look brings none of the secret table's stakes or secrecy: your table keeps the normal limits, can be listed in the lobby (as a "Themed table", never by name), and sitting at it unlocks nothing, so friends still have to find the secret tables themselves. The server checks that you've collected a look before opening a table in it; development offers every look, for testing.
 

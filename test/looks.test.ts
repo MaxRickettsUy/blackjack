@@ -63,10 +63,10 @@ describe('a table wearing a look', () => {
     assert.equal(bjBack.view().theme, 'XMAS');
     assert.equal(bjBack.view().secret, false);
 
-    const pk = openTable('holdem', 'POKR', () => {}, wallets, '5-10', 'CODE') as HoldemRoom;
+    const pk = openTable('holdem', 'POKR', () => {}, wallets, '5-10', 'WOOF') as HoldemRoom;
     pk.join('t-bo', 'Bo', 'UTC');
     const pkBack = restoreTable(JSON.parse(JSON.stringify(pk.snapshot())), () => {}, wallets) as HoldemRoom;
-    assert.equal(pkBack.view().theme, 'CODE');
+    assert.equal(pkBack.view().theme, 'WOOF');
     assert.equal(pkBack.stakes.big, 10, 'and its stakes');
   });
 });

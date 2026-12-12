@@ -1154,7 +1154,7 @@ a.door:hover .art-holdem .card {
   fill: var(--text);
 }
 
-/* The developer table prints its felt as code. */
+/* A look may print its felt in a code font (`mono` in shared/themes.ts). */
 .felt-print.mono,
 .c-print.mono {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -1236,19 +1236,6 @@ a.door:hover .art-holdem .card {
   --brass: #e5c23a;
   --brass-hi: #f6dc6a;
   --brass-lo: #a8891f;
-}
-
-/* Developer: slate felt, a gunmetal rail, terminal-green trim. */
-.app[data-theme='CODE'] {
-  --felt: #22303a;
-  --felt-hi: #2e404c;
-  --felt-lo: #141c22;
-  --rail-hi: #4a5258;
-  --rail: #30363b;
-  --rail-lo: #1d2125;
-  --brass: #5fd38d;
-  --brass-hi: #9af0b9;
-  --brass-lo: #2f8a56;
 }
 
 /* Dog: deep teal felt (the back's), a tan leather-collar rail, the usual gold trim (its tag). */

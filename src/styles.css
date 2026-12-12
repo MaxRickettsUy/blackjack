@@ -1480,6 +1480,31 @@ a.door:hover .art-holdem .card {
   white-space: nowrap;
 }
 
+/* Your betting circle as a button while you bet (the ring itself is drawn on the felt, r=40). */
+.seat-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 80px;
+  height: 80px;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.seat-ring.on {
+  box-shadow: 0 0 0 1.5px var(--brass-hi), 0 0 0 4.5px rgb(230 204 144 / 0.25), 0 0 18px rgb(230 204 144 / 0.35);
+}
+
+.seat-ring:focus-visible {
+  outline: 2px solid var(--brass-hi);
+  outline-offset: 3px;
+}
+
 .ins-tag {
   position: absolute;
   left: calc(100% + 12px);
@@ -6280,28 +6305,56 @@ a.door:hover .art-holdem .card {
    main circle) sends the dock's chips to it, and the chosen circle glows; the line above the chips
    says what a side bet pays. During the round they hold their chips, then glow or fade. */
 
-/* A crescent under the wager: Pairs and Bust It raised at either end, Ladies lowest in the middle.
-   Each has its own column, so the curve holds when only some are down. */
+/* On the wide table, an arc hugging the wager's ring from outside, placed by each circle's ring
+   centre measured from the wager's. At the three middle seats it runs from Pairs above the ring on
+   the left, round through Ladies below it, to Bust It on the right: nothing reaches into the gaps
+   between seats, and the bankroll chips (to the right, above centre) stay clear. At the end seats,
+   where the felt curves in, Pairs and Bust It flank the ring and Ladies sits low on the side
+   facing the middle of the table. All of it clears the name plate (52px under the ring's centre). */
 .side-circles {
-  display: grid;
-  grid-template-columns: repeat(3, 58px);
-  column-gap: 6px;
-  justify-content: center;
-  align-items: start;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.side-circles .side-circle {
+  position: absolute;
+  top: 21px;
+  width: 58px;
+  transform: translate(-50%, -15px);
 }
 
 .side-circles .side-circle[data-kind='pairs'] {
-  grid-column: 1;
-  transform: translateY(-14px);
+  left: -66px;
+  top: -30px;
 }
 
 .side-circles .side-circle[data-kind='ladies'] {
-  grid-column: 2;
+  left: -66px;
 }
 
 .side-circles .side-circle[data-kind='bust'] {
-  grid-column: 3;
-  transform: translateY(-14px);
+  left: 66px;
+}
+
+.seat-stake.end .side-circle[data-kind='pairs'] {
+  top: 21px;
+}
+
+.seat-stake.end .side-circle[data-kind='ladies'] {
+  left: -108px;
+  top: 46px;
+}
+
+.seat-stake.end.east .side-circle[data-kind='ladies'] {
+  left: 108px;
+}
+
+/* With side bets beside the ring, the bankroll chips sit a touch higher, clear of Pairs or Bust It. */
+.seat:has(.side-circles) .seat-bank {
+  top: -8px;
 }
 
 /* Your seat on a phone, in two rows: the wager with Pairs and Bust It either side (a touch lower,

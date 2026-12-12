@@ -26,13 +26,17 @@ const MESSAGE: Pt = [600, 248];
 /** Once the dealer has cards, the message moves up between the chip tray (ends at 46) and the cards (start at 92). */
 export const DEALER_MESSAGE: Pt = [600, 69];
 const ARCS = ['M 300 268 Q 600 404 900 268', 'M 372 322 Q 600 430 828 322'];
-/** Betting circle centres, indexed by seat. Seat 0 is first base, on the dealer's left. */
+/**
+ * Betting circle centres, indexed by seat. Seat 0 is first base, on the dealer's left. About 235px
+ * apart, 90px in from the felt's edge; the end seats sit a little closer to it, low enough that a
+ * hand of several cards stays clear of the shoe and the discard tray.
+ */
 const SEATS: Pt[] = [
-  [1012, 452],
-  [810, 560],
+  [1022, 425],
+  [835, 562],
   [600, 602],
-  [390, 560],
-  [188, 452],
+  [365, 562],
+  [178, 425],
 ];
 
 /** Below this width the table switches to the compact phone layout. */
@@ -439,9 +443,22 @@ function Seat({
           onClick={mine ? playChipRiffle : undefined}
         />
       </div>
-      <div class="seat-stake">
+      {/* "end": an end seat, where the side bets lay out differently (see .side-circles);
+          "east" if it's on the left, so they lean towards the middle. */}
+      <div class={`seat-stake${pos[0] < 300 || pos[0] > W - 300 ? ' end' : ''}${pos[0] < W / 2 ? ' east' : ''}`}>
         <ChipStack amount={stake} />
         {stake > 0 && <span class="stake-amount">{money(stake)}</span>}
+        {/* While you bet, the felt's ring is a button too: it sends the dock's chips back to your
+            wager after a side bet (as on a phone), and glows while they go there. */}
+        {mine && onBetTarget && table.phase === 'betting' && !p.ready && (
+          <button
+            type="button"
+            class={`seat-ring${betTarget === 'main' ? ' on' : ''}`}
+            aria-pressed={betTarget === 'main'}
+            aria-label={`Your bet${stake ? `: ${money(stake)}` : ''}. Chips go here`}
+            onClick={() => onBetTarget('main')}
+          />
+        )}
         {p.insurance ? <span class="ins-tag">Insured {money(p.insurance)}</span> : null}
         <SideCircles p={p} table={table} target={mine ? betTarget : undefined} onTarget={mine ? onBetTarget : undefined} />
       </div>

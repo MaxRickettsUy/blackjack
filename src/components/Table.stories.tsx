@@ -21,7 +21,8 @@ function Stage({ round, players, theme, dock, width, height }: Args & { width: s
   const themed = theme && isThemeCode(theme) ? theme : null;
   return (
     <div
-      class={themed ? 'themed' : undefined}
+      // .app, as on the site: a look's felt, rail and trim are set on .app[data-theme].
+      class={`app${themed ? ' themed' : ''}`}
       data-theme={themed ?? undefined}
       style={{ width, height, display: 'flex', flexDirection: 'column', ...(themed ? { '--back-img': `url(${themeBack(themed)})` } : {}) }}
     >

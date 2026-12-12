@@ -126,6 +126,13 @@ describe('at the table', () => {
     assert.equal(ana.wallet.bankroll, 1000 + 10 + 125 + 1000 + 5);
     assert.equal(room.view().players[0].lastNet, 1140, "the round's result counts the side bets");
     assert.equal(room.stakedFor('ana'), 0);
+    // Betting opens again: the side bets are still down, and last round's results are gone, so
+    // nothing shows a lost or won circle while you bet.
+    room.setRebet('ana', false);
+    await pass(6_000);
+    assert.equal(room.phase, 'betting');
+    assert.deepEqual(room.view().players[0].sideResults, []);
+    assert.deepEqual(room.view().players[0].sides, { pairs: 5, ladies: 5, bust: 5 });
   });
 
   test('Bust It makes the dealer draw out a hand nobody is still playing', async () => {

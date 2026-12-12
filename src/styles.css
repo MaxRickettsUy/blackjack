@@ -4388,6 +4388,24 @@ a.door:hover .art-holdem .card {
   border-left: 1px solid rgb(255 255 255 / 0.18);
 }
 
+/* Blackjack's, at the top of your seat between the chat and reaction buttons: over the seat, not
+   in its flow, so your cards stay put as it comes and goes. (Hold'em's sits in its row.) */
+.c-me > .c-me-state {
+  padding-left: 0;
+  border-left: 0;
+  position: absolute;
+  top: 16px;
+  left: 60px;
+  right: 60px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
 /* Phone-width chrome around the compact table. */
 @media (max-width: 760px) {
   .topbar {
@@ -6262,10 +6280,91 @@ a.door:hover .art-holdem .card {
    main circle) sends the dock's chips to it, and the chosen circle glows; the line above the chips
    says what a side bet pays. During the round they hold their chips, then glow or fade. */
 
+/* A crescent under the wager: Pairs and Bust It raised at either end, Ladies lowest in the middle.
+   Each has its own column, so the curve holds when only some are down. */
 .side-circles {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  column-gap: 6px;
   justify-content: center;
-  gap: 18px;
+  align-items: start;
+}
+
+.side-circles .side-circle[data-kind='pairs'] {
+  grid-column: 1;
+  transform: translateY(-14px);
+}
+
+.side-circles .side-circle[data-kind='ladies'] {
+  grid-column: 2;
+}
+
+.side-circles .side-circle[data-kind='bust'] {
+  grid-column: 3;
+  transform: translateY(-14px);
+}
+
+/* Your seat on a phone, in two rows: the wager with Pairs and Bust It either side (a touch lower,
+   to curve), then Ladies under the wager, between hit and stand on your turn. The three make a
+   crescent under the wager, and hit and stand sit on the bottom row. */
+.c-me-base {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+}
+
+.c-me-base .c-ring {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+}
+
+/* All three the same width, whatever their labels, so Pairs and Bust It sit the same distance
+   from the wager. */
+.c-me-base .side-circle {
+  width: 58px;
+}
+
+.c-me-base .side-circle[data-kind='pairs'] {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+  /* Pulled in so its ring sits 52px from the wager's centre (Bust It mirrors it). */
+  margin-right: -16px;
+  transform: translateY(6px);
+}
+
+.c-me-base .side-circle[data-kind='bust'] {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: start;
+  margin-left: -16px;
+  transform: translateY(6px);
+}
+
+.c-me-base .side-circle[data-kind='ladies'] {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: center;
+}
+
+.c-me-base .c-me-act {
+  height: 40px;
+  max-width: none;
+}
+
+.c-me-hit {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.c-me-stand {
+  grid-column: 3;
+  grid-row: 2;
 }
 
 .side-circle {
@@ -6342,6 +6441,11 @@ button.c-ring {
   opacity: 0.4;
 }
 
+/* Nothing on it this round. */
+.side-circle.idle {
+  opacity: 0.45;
+}
+
 /* Above the chips while betting: how to bet on the side, or what the chosen side bet pays. */
 .side-hint {
   width: 100%;
@@ -6360,8 +6464,9 @@ button.c-ring {
   color: var(--text);
 }
 
-/* On a phone, the side bet circles add a row under your wager: your chips move up by as much, so
-   they stay clear of hit and stand. */
-.c-me:has(> .side-circles) .c-bank {
-  bottom: 124px;
+
+
+/* Your chips sit beside Bust It, a little above the bottom row so they never touch stand. */
+.c-me:has(> .c-me-base) .c-bank {
+  bottom: 64px;
 }

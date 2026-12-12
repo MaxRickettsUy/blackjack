@@ -8,7 +8,8 @@ import { Countdown } from './Countdown.tsx';
 import { ActionButtons } from './Dock.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
-import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SideCircles, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
+import { SIDE_BETS } from '../../shared/sidebets.ts';
+import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, SideCircle, circleStake, seatState, showNet, staked, type TableProps } from './Table.tsx';
 
 /**
  * The table on a phone, sized to fit one screen without scrolling. Your own hand is the largest
@@ -137,6 +138,7 @@ function MySeat({
   const stake = circleStake(p, table);
   // While you bet, your circles choose where the dock's chips go: this one, or a side bet's.
   const picking = !!onTarget && table.phase === 'betting' && !p.ready;
+
   const n = p.hands.length;
   // Shrink cards as hands multiply so four split hands still fit across a phone.
   const cw = n > 2 ? 46 : n === 2 ? 62 : 76;
@@ -150,6 +152,15 @@ function MySeat({
       {/* Reactions, from the top-right corner of your seat, and quick chat from the top-left. */}
       <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
       <ChatButton onSay={(line) => send({ t: 'react', emoji: line })} />
+      {/* What you're doing, at the top of your seat between the chat and reaction buttons. */}
+      {state && (
+        <span class="c-me-state">
+          {state}
+          {/* While bets are open, your wager sits beside "Betting" or "Ready". */}
+          {table.phase === 'betting' && p.bet > 0 && <span class="c-me-wager"> {money(p.bet)}</span>}
+          {!turn && p.insurance ? `, insured for ${money(p.insurance)}` : ''}
+        </span>
+      )}
       {/* Your bankroll in chips, bottom right of your seat; tap them to hear them. */}
       <div class="c-bank">
         {/* Three stacks at most (the biggest chips), so split hands don't run into them. */}
@@ -164,13 +175,10 @@ function MySeat({
           ))
         )}
       </div>
-      <div class={`c-me-row${turn ? ' turn' : ''}`}>
-        {/* On your turn, hit and stand flank your wager; the dock keeps the rarer moves. */}
-        {turn && (
-          <div class="c-me-act">
-            <ActionButtons table={table} me={p} send={send} only={['hit']} />
-          </div>
-        )}
+      {/* Two rows at the foot of your seat: your wager with Pairs and Bust It either side, then
+          Ladies under it, flanked on your turn by hit and stand. The three side bets make a
+          crescent under the wager, and hit and stand stay on the bottom row. */}
+      <div class={`c-me-base${n > 0 ? ' in-round' : ''}`}>
         {/* The chips alone show the wager; the amount is in the dock and read out here. */}
         {picking ? (
           <button
@@ -188,21 +196,21 @@ function MySeat({
             <ChipStack amount={stake} size={28} max={4} />
           </div>
         )}
-        {state && (
-          <span class="c-me-state">
-            {state}
-            {/* While bets are open, your wager sits beside "Betting" or "Ready". */}
-            {table.phase === 'betting' && p.bet > 0 && <span class="c-me-wager"> · {money(p.bet)}</span>}
-            {!turn && p.insurance ? `, insured for ${money(p.insurance)}` : ''}
-          </span>
-        )}
+        {SIDE_BETS.map((k) => (
+          <SideCircle key={k} p={p} table={table} kind={k} target={target} onTarget={onTarget} />
+        ))}
+        {/* On your turn; the dock keeps the rarer moves. */}
         {turn && (
-          <div class="c-me-act">
-            <ActionButtons table={table} me={p} send={send} only={['stand']} />
-          </div>
+          <>
+            <div class="c-me-act c-me-hit">
+              <ActionButtons table={table} me={p} send={send} only={['hit']} />
+            </div>
+            <div class="c-me-act c-me-stand">
+              <ActionButtons table={table} me={p} send={send} only={['stand']} />
+            </div>
+          </>
         )}
       </div>
-      <SideCircles p={p} table={table} target={target} onTarget={onTarget} />
       {turn && table.deadline && <Countdown deadline={table.deadline} skew={skew} bar />}
       <Reactions list={reactions} playerId={p.id} />
     </section>

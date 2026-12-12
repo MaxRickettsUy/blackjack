@@ -318,64 +318,72 @@ export function staked(p: PlayerView) {
  * (it's shown leaving as the badge heading to the dealer); a push or a win stays until the felt
  * clears. A partial loss (a surrender, or one losing hand of a split) leaves the rest.
  */
-/**
- * A player's side bets as small circles beside their wager, one each for Perfect Pairs, Lucky
- * Ladies and Bust It. While you're betting, all three show in your seat, and tapping one sends the
- * dock's chips to it (`onTarget`); the chosen circle is highlighted. During the round each holds
- * its chips, then shows how it went: a win glows with what it won, a loss empties and fades.
- */
-export function SideCircles({
+/** One side bet's circle: its chips, and its name, stake or result under it (see SideCircles). */
+export function SideCircle({
   p,
   table,
+  kind: k,
   target,
   onTarget,
   size = 22,
 }: {
   p: PlayerView;
   table: BlackjackView;
+  kind: SideBet;
   target?: BetTarget;
   onTarget?: (t: BetTarget) => void;
   size?: number;
 }) {
-  const settled = new Map(p.sideResults.map((r) => [r.kind, r]));
   const picking = !!onTarget && table.phase === 'betting' && !p.ready;
-  // Your own seat shows every circle while you bet; otherwise only the bets that are down.
-  const kinds = picking ? SIDE_BETS : SIDE_BETS.filter((k) => p.sides[k] || settled.has(k));
+  // How it went this round; while betting, there's no result yet (whatever the last round left).
+  const r = table.phase === 'betting' ? undefined : p.sideResults.find((x) => x.kind === k);
+  const stake = r ? (r.net > 0 ? r.bet : 0) : (p.sides[k] ?? 0);
+  // Just its name: the chips show the stake, and a win glows while a loss fades.
+  const label = SIDE_INFO[k].short;
+  // A circle with nothing on it, once betting has closed, sits dimmed: not in this round.
+  const idle = !picking && !r && !stake;
+  const cls = `side-circle${r ? (r.net > 0 ? ' won' : ' lost') : ''}${picking && target === k ? ' on' : ''}${idle ? ' idle' : ''}`;
+  const ring = (
+    <>
+      <span class="side-ring" style={{ '--chip': `${size}px` }}>
+        <ChipStack amount={stake} size={size} max={3} />
+      </span>
+      <span class="side-label">{label}</span>
+    </>
+  );
+  return picking ? (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={target === k}
+      data-kind={k}
+      class={cls}
+      onClick={() => onTarget!(target === k ? 'main' : k)}
+      title={`${SIDE_INFO[k].name}: ${SIDE_INFO[k].summary}`}
+    >
+      {ring}
+    </button>
+  ) : (
+    <div class={cls} data-kind={k} title={r ? `${SIDE_INFO[k].name}: ${r.label}` : SIDE_INFO[k].name}>
+      {ring}
+    </div>
+  );
+}
+
+/**
+ * A player's side bets as small circles in a crescent under their wager, one each for Perfect
+ * Pairs, Lucky Ladies and Bust It: on the wide table, the bets they've put down. (Your own seat on
+ * a phone lays the three out around your wager itself: see CompactTable.)
+ */
+export function SideCircles({ p, table, target, onTarget }: { p: PlayerView; table: BlackjackView; target?: BetTarget; onTarget?: (t: BetTarget) => void }) {
+  const picking = !!onTarget && table.phase === 'betting' && !p.ready;
+  const kinds = picking ? SIDE_BETS : SIDE_BETS.filter((k) => p.sides[k] || p.sideResults.some((r) => r.kind === k));
   if (kinds.length === 0) return null;
   return (
     <div class="side-circles" role={picking ? 'radiogroup' : undefined} aria-label="Side bets">
-      {kinds.map((k) => {
-        const r = settled.get(k);
-        const stake = r ? (r.net > 0 ? r.bet : 0) : (p.sides[k] ?? 0);
-        // Its name, with what's on it once there's a stake; once settled, how it went.
-        const label = r ? money(r.net, { sign: true }) : stake ? `${SIDE_INFO[k].short} ${money(stake)}` : SIDE_INFO[k].short;
-        const cls = `side-circle${r ? (r.net > 0 ? ' won' : ' lost') : ''}${picking && target === k ? ' on' : ''}`;
-        const ring = (
-          <>
-            <span class="side-ring" style={{ '--chip': `${size}px` }}>
-              <ChipStack amount={stake} size={size} max={3} />
-            </span>
-            <span class="side-label">{label}</span>
-          </>
-        );
-        return picking ? (
-          <button
-            key={k}
-            type="button"
-            role="radio"
-            aria-checked={target === k}
-            class={cls}
-            onClick={() => onTarget!(target === k ? 'main' : k)}
-            title={`${SIDE_INFO[k].name}: ${SIDE_INFO[k].summary}`}
-          >
-            {ring}
-          </button>
-        ) : (
-          <div key={k} class={cls} title={r ? `${SIDE_INFO[k].name}: ${r.label}` : SIDE_INFO[k].name}>
-            {ring}
-          </div>
-        );
-      })}
+      {kinds.map((k) => (
+        <SideCircle key={k} p={p} table={table} kind={k} target={target} onTarget={onTarget} />
+      ))}
     </div>
   );
 }

@@ -773,6 +773,8 @@ export class Room extends Table<Player, Npc> {
       p.insurance = null;
       p.insuranceDecided = false;
       p.riding = {};
+      // Last round's side bet results go as its cards do: the circles are fresh for new bets.
+      p.sideResults = [];
       if (p.leaving) {
         p.seat = null;
         p.leaving = false;

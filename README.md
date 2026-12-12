@@ -8,6 +8,7 @@ Formerly BLKJK. Multiplayer casino games in the browser: blackjack, Texas Hold'e
 pnpm install
 pnpm dev          # http://localhost:3100, with hot reload for the client
 pnpm dev:inspect  # the same, but your turns never run out, for inspecting the UI
+pnpm storybook    # http://localhost:6006: the client's components on their own (stories sit beside them as *.stories.tsx)
 pnpm test         # the server's tests: every game's rules and money, NPCs, table codes, saves and the leaderboard
 ```
 

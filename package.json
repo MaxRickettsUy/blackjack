@@ -13,6 +13,8 @@
     "build": "vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc --noEmit",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
@@ -26,8 +28,10 @@
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@storybook/preact-vite": "^11.0.5",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
+    "storybook": "^11.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

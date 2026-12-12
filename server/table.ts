@@ -20,6 +20,9 @@ export class GameError extends Error {}
  * inspected at leisure. The turn clock still runs and its bar still shows, but it starts over
  * instead of acting for you; other countdowns have no clock. A production server ignores it.
  */
+/** How many of a player's latest rounds or hands the win/loss tracker over their seat shows. */
+export const RECENT = 10;
+
 export const NO_TIMERS = process.env.NODE_ENV !== 'production' && process.env.NO_TIMERS === '1';
 
 /** A house NPC as the table sees it: how long they'll stay, and whether they've promised their seat. */

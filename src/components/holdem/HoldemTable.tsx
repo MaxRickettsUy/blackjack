@@ -11,7 +11,7 @@ import type { Reaction } from '../../net.ts';
 import { HintButton } from '../Dock.tsx';
 import { type PokerChoice, TurnButtons, usePokerAdvice } from './HoldemDock.tsx';
 import { useShowTotals, useTotalsToggle } from '../../settings.ts';
-import { COMPACT_BELOW, FeltTexture, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
+import { COMPACT_BELOW, FeltTexture, H, NpcTag, type Pt, RecentResults, W, at, useBox } from '../Table.tsx';
 
 /**
  * Texas Hold'em on an oval table, like a poker room's: players sit all the way around and face
@@ -530,6 +530,8 @@ function OvalSeat({
           </span>
           <span class="plate-bank">{money(p.stack)}</span>
           {state && <span class={`plate-state${p.won ? ' pk-win' : ''}`}>{state}</span>}
+          {/* Your win/loss tracker, along the foot of your plate, as at blackjack. */}
+          {mine && <RecentResults list={p.recent} poker />}
           {turn && view.deadline && <Countdown deadline={view.deadline} skew={skew} bar />}
         </div>
       </div>
@@ -672,6 +674,8 @@ function MySeat({
       <ReactButton onReact={onReact} />
       <ChatButton onSay={onReact} />
       <HintButton />
+      {/* Your win/loss tracker, centred on your seat's top border, as at blackjack. */}
+      <RecentResults list={p.recent} poker />
       {/* What you're doing, at the top of your seat between the chat and reaction buttons, as at
           blackjack. On your turn the buttons say it all. */}
       {!acting && (state || p.bet > 0) && (

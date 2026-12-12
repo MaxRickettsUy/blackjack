@@ -20,7 +20,7 @@ import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcSides, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { DEAL_STEP } from '../shared/holdem.ts';
 import { themeMinBet } from '../shared/themes.ts';
-import { GameError, NO_TIMERS, type Seat, Table, type Vacate, newId } from './table.ts';
+import { GameError, NO_TIMERS, RECENT, type Seat, Table, type Vacate, newId } from './table.ts';
 import type { Wallets } from './wallets.ts';
 
 export { GameError, NO_TIMERS, isGameError } from './table.ts';
@@ -42,8 +42,6 @@ const TIMING = {
 
 const MAX_HANDS = 4;
 const HISTORY = 80;
-/** How many of a player's latest rounds the tracker over their seat shows. */
-const RECENT = 10;
 
 interface Hand {
   id: string;

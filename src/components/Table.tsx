@@ -433,11 +433,13 @@ export function showNet(p: PlayerView, table: BlackjackView) {
  * Your latest rounds since you sat down, as a row of dots, oldest first: green a win, red a loss,
  * an empty ring a push (side bets count, as the round's result does). Nothing until you've played one.
  */
-export function RecentResults({ list }: { list: number[] }) {
+export function RecentResults({ list, poker = false }: { list: number[]; poker?: boolean }) {
   if (!list.length) return null;
   const won = list.filter((n) => n > 0).length;
   const lost = list.filter((n) => n < 0).length;
-  const summary = `Your last ${list.length === 1 ? 'round' : `${list.length} rounds`}: ${won} won, ${lost} lost, ${list.length - won - lost} pushed`;
+  // At Hold'em they're hands, and an empty ring is one that broke even (a free fold, most often).
+  const [one, many, even] = poker ? ['hand', 'hands', 'even'] : ['round', 'rounds', 'pushed'];
+  const summary = `Your last ${list.length === 1 ? one : `${list.length} ${many}`}: ${won} won, ${lost} lost, ${list.length - won - lost} ${even}`;
   return (
     <div class="recent" role="img" aria-label={summary} title={summary}>
       {list.map((n, i) => (

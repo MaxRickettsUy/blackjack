@@ -385,3 +385,31 @@ describe('NPC seats', () => {
     assert.equal(npcs().length, 0);
   });
 });
+
+describe('the win/loss tracker', () => {
+  test("each hand you're dealt adds what it made or cost you; sitting down again starts afresh", async () => {
+    const { room, sit } = setup();
+    const ana = sit('t-ana', 'Ana');
+    const bo = sit('t-bo', 'Bo');
+    assert.deepEqual(room.view().players.map((p) => p.recent), [[], []], 'nothing before the first hand');
+    await untilFirstTurn(2);
+    // Heads-up, the small blind acts first and folds: $1 to the big blind.
+    actFor(room, 'fold');
+    await pass(1000);
+    assert.deepEqual([ana.recent, bo.recent].map((r) => r[0]).sort(), [-1, 1]);
+    assert.deepEqual(room.view().players.map((p) => p.recent.length), [1, 1]);
+
+    await pass(5100);
+    room.leave('t-ana');
+    sit('t-ana', 'Ana');
+    assert.deepEqual(ana.recent, [], 'a fresh tracker each time you sit down');
+    assert.equal(bo.recent.length, 1);
+  });
+
+  test('a restart keeps it', () => {
+    const { room, sit, wallets } = setup();
+    sit('t-ana', 'Ana').recent = [5, -2, 0];
+    const back = HoldemRoom.restore(room.snapshot(), () => {}, wallets);
+    assert.deepEqual(back.players.get('t-ana')!.recent, [5, -2, 0]);
+  });
+});

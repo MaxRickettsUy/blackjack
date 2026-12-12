@@ -5262,9 +5262,10 @@ a.door:hover .art-holdem .card {
   font-size: 9.5px;
 }
 
-/* Room at the top of your seat for what you're doing ("Small blind $1"), clear of your cards. */
+/* Room at the top of your seat for the win/loss tracker on its border and what you're doing
+   ("Small blind $1") under it, clear of your cards. */
 .c-me.pk-me {
-  padding-top: 28px;
+  padding-top: 34px;
 }
 
 .pk-me-cards {

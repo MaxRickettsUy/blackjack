@@ -3,7 +3,7 @@ import { describeHand } from '../../shared/poker.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
 import { npcName, randInt } from '../npc.ts';
 import { RULES } from '../rules.ts';
-import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
+import { GameError, NO_TIMERS, RECENT, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type HandPlayer, HoldemHand } from './hand.ts';
 import { type PokerNpc, type Seen, decide, newPokerNpc, thinkMs } from './npc.ts';
@@ -48,6 +48,8 @@ export interface HoldemPlayer extends Seat {
   sittingOut: boolean;
   /** Turns in a row their clock ran out on. */
   timeouts: number;
+  /** Each hand's net since they last sat down, newest last (the latest RECENT), for the tracker over their seat. */
+  recent: number[];
 }
 
 /** What survives a restart: who sat where, with how many chips. A hand in play is void. */
@@ -59,7 +61,8 @@ export interface HoldemSnapshot {
   public: boolean;
   stakes: Stakes;
   button: number | null;
-  players: { token: string; id: string; name: string; seat: number | null; chips: number; sittingOut: boolean }[];
+  /** `recent` is missing in saves from before the tracker. */
+  players: { token: string; id: string; name: string; seat: number | null; chips: number; sittingOut: boolean; recent?: number[] }[];
 }
 
 const holdemStats = (w: Wallet): HoldemStats => {
@@ -107,7 +110,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   }
 
   protected newPlayer(seat: Seat & { npc: PokerNpc | null }): HoldemPlayer {
-    const p: HoldemPlayer = { ...seat, chips: 0, handStart: 0, sittingOut: false, timeouts: 0 };
+    const p: HoldemPlayer = { ...seat, chips: 0, handStart: 0, sittingOut: false, timeouts: 0, recent: [] };
     // An NPC sits down with a full buy-in from their own money.
     if (p.npc) this.npcBuys(p);
     return p;
@@ -136,6 +139,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
 
   /** Sitting down buys in: the most allowed, or the whole bankroll if that's less. */
   protected onSit(p: HoldemPlayer) {
+    p.recent = []; // a fresh tracker each time they sit down
     if (p.npc || p.chips > 0) return;
     const amount = Math.min(this.buyIn.max, p.wallet.bankroll);
     if (amount < this.stakes.big) {
@@ -433,6 +437,9 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       if (!p) continue;
       const delta = hp.stack - p.handStart;
       p.chips = hp.stack;
+      // Every hand they were dealt, by what it made or cost them (a free fold breaks even).
+      p.recent.push(delta);
+      if (p.recent.length > RECENT) p.recent.splice(0, p.recent.length - RECENT);
       // The hand is settled: a restart now keeps these chips rather than voiding it.
       p.handStart = p.chips;
       if (!p.npc) {
@@ -545,6 +552,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         last: hp?.last ?? null,
         best,
         won: hp && hand!.finished ? hp.won || null : null,
+        recent: p.recent,
         // Everything you have: the bankroll, chips at other tables, and the chips in front of you
         // here (what's already in the pot is counted once the hand is settled).
         bank: mine && !p.npc ? p.wallet.bankroll + (p.wallet.onTables ?? 0) - this.chipsHeld(p.token) + (hp ? hp.stack + hp.bet : p.chips) : null,
@@ -590,7 +598,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       // A hand in play is void: everyone keeps the chips they had when it was dealt.
       players: [...this.players.values()]
         .filter((p) => !p.npc)
-        .map((p) => ({ token: p.token, id: p.id, name: p.name, seat: p.seat, chips: this.chipsHeld(p.token), sittingOut: p.sittingOut })),
+        .map((p) => ({ token: p.token, id: p.id, name: p.name, seat: p.seat, chips: this.chipsHeld(p.token), sittingOut: p.sittingOut, recent: p.recent })),
     };
   }
 
@@ -618,6 +626,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         handStart: q.chips,
         sittingOut: q.sittingOut,
         timeouts: 0,
+        recent: Array.isArray(q.recent) ? q.recent.filter((n) => typeof n === 'number').slice(-RECENT) : [],
       });
     }
     return room;

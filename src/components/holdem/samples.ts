@@ -185,6 +185,8 @@ export function sampleTable(scenario: Scenario, count: number, theme: string | n
       best,
       won: plan.street === 'showdown' && mine ? 303 : null,
       bank: mine ? 800 + s.stack : null,
+      // A few hands already played, for the win/loss tracker over your seat.
+      recent: mine ? [24, -12, 0, -6, 60, -2] : [],
     };
   });
   const seated = players.map((p) => p.seat).sort((a, b) => a - b);

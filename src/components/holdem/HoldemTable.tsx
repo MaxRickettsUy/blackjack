@@ -8,6 +8,7 @@ import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { Reaction } from '../../net.ts';
+import { HintButton } from '../Dock.tsx';
 import { type PokerChoice, TurnButtons, usePokerAdvice } from './HoldemDock.tsx';
 import { useShowTotals, useTotalsToggle } from '../../settings.ts';
 import { COMPACT_BELOW, FeltTexture, H, NpcTag, type Pt, W, at, useBox } from '../Table.tsx';
@@ -92,6 +93,7 @@ export function HoldemTable(props: HoldemTableProps) {
       {width > 0 && !compact && props.view.players.some((p) => p.id === props.me) && (
         <>
           <ChatButton onSay={props.onReact} />
+          <HintButton />
           <ReactButton onReact={props.onReact} />
         </>
       )}
@@ -669,6 +671,7 @@ function MySeat({
       {/* Reactions from the top-right corner of your seat and quick chat from the top-left, as at blackjack. */}
       <ReactButton onReact={onReact} />
       <ChatButton onSay={onReact} />
+      <HintButton />
       {view.button === p.seat && <span class="pk-dealer-btn pk-me-btn">D</span>}
       <div class="c-bank">
         <BankStacks amount={p.stack} size={20} max={8} kinds={3} label={`Your chips: ${money(p.stack)}`} />

@@ -5,7 +5,7 @@ import { feltPrint } from '../../shared/themes.ts';
 import { useShowTotals } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { Countdown } from './Countdown.tsx';
-import { ActionButtons } from './Dock.tsx';
+import { ActionButtons, HintButton } from './Dock.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 import { SIDE_BETS } from '../../shared/sidebets.ts';
@@ -152,6 +152,7 @@ function MySeat({
       {/* Reactions, from the top-right corner of your seat, and quick chat from the top-left. */}
       <ReactButton onReact={(emoji) => send({ t: 'react', emoji })} />
       <ChatButton onSay={(line) => send({ t: 'react', emoji: line })} />
+      <HintButton />
       {/* What you're doing, at the top of your seat between the chat and reaction buttons. */}
       {/* (While you're picking chips for a side bet, its pay table takes the top of your seat.) */}
       {state && !(picking && target && target !== 'main') && (

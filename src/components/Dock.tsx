@@ -1,4 +1,4 @@
-import { Check, ChevronUp } from 'lucide-preact';
+import { Check, ChevronUp, Lightbulb } from 'lucide-preact';
 import { SIDE_INFO, SIDE_LIMITS, sideTotal } from '../../shared/sidebets.ts';
 import type { BetTarget } from './Table.tsx';
 import { BUYBACK_BELOW } from '../../shared/buyback.ts';
@@ -64,6 +64,28 @@ export function useHints(): [boolean, () => void] {
     window.dispatchEvent(new Event(HINT_EVENT));
   };
   return [hints, toggle];
+}
+
+/**
+ * The hints toggle, beside quick chat: bottom left of the wide table, top left of your seat on a
+ * phone. Lit while hints are on; the advice itself shows in the dock on your turn.
+ */
+export function HintButton() {
+  const [hints, toggle] = useHints();
+  return (
+    <div class="react-fab chat-fab hint-fab">
+      <button
+        type="button"
+        class={`react-toggle${hints ? ' on' : ''}`}
+        onClick={toggle}
+        aria-pressed={hints}
+        aria-label="Strategy hints"
+        title={hints ? 'Hints on: the dock suggests a move on your turn' : 'Hints off'}
+      >
+        <Lightbulb size={20} aria-hidden="true" />
+      </button>
+    </div>
+  );
 }
 
 /** The play buttons for your current hand. On a phone, hit and stand sit above your cards instead. */
@@ -196,7 +218,7 @@ export function Dock({
   /** The circle in your seat the chips go to: the main bet or a side bet (TableProps.betTarget). */
   target?: BetTarget;
 }) {
-  const [hints, toggleHints] = useHints();
+  const [hints] = useHints();
   const [showTotals] = useShowTotals();
   useBetSounds(table, me);
 
@@ -442,12 +464,7 @@ export function Dock({
               </span>
             )}
           </span>
-          <span class="hint-line">
-            <button class={`hint-toggle${hints ? ' on' : ''}`} onClick={toggleHints} aria-pressed={hints}>
-              Hints {hints ? 'on' : 'off'}
-            </button>
-            {hints && advice && <span class="hint">Basic strategy says {advice}.</span>}
-          </span>
+          {hints && advice && <span class="hint">Basic strategy says {advice}.</span>}
         </div>
         <div class="dock-buttons actions">
           <ActionButtons table={table} me={me} send={send} />

@@ -150,8 +150,7 @@ export function HoldemDock({
 
   const [to, setTo] = raise;
 
-  // Hints (the same toggle as blackjack's): worked out once per decision, from what you can see.
-  const [hints, toggleHints] = useHints();
+  // Hints (the same toggle as blackjack's, beside quick chat): worked out once per decision, from what you can see.
   const advice = usePokerAdvice(view, me);
   const advised = (kinds: PokerAction['kind'][]) => (advice && kinds.includes(advice.move) ? ' advised' : '');
   const sizeLabel = { half: '½ pot', 'three-quarters': '¾ pot', pot: 'Pot' } as const;
@@ -262,12 +261,7 @@ export function HoldemDock({
   return (
     <section class="dock pk-dock">
       <div class="dock-row pk-turn">
-        <span class="hint-line pk-hint">
-          <button type="button" class={`hint-toggle${hints ? ' on' : ''}`} onClick={toggleHints} aria-pressed={hints}>
-            Hints {hints ? 'on' : 'off'}
-          </button>
-          {advice && <span class="hint">{advice.why}</span>}
-        </span>
+        {advice && <span class="hint pk-hint">{advice.why}</span>}
         {canRaise && (
           <div class="pk-sizing">
             <div class="pk-presets">

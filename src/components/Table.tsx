@@ -9,7 +9,7 @@ import { useShowTotals, useTotalsToggle } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { CompactTable } from './CompactTable.tsx';
 import { Countdown } from './Countdown.tsx';
-import { ActionButtons } from './Dock.tsx';
+import { ActionButtons, HintButton } from './Dock.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from './Emoji.tsx';
 import type { Reaction } from '../net.ts';
 
@@ -93,6 +93,7 @@ export function Table(props: TableProps) {
       {width > 0 && !compact && props.table.players.some((p) => p.id === props.me) && (
         <>
           <ChatButton onSay={(line) => props.send({ t: 'react', emoji: line })} />
+          <HintButton />
           <ReactButton onReact={(emoji) => props.send({ t: 'react', emoji })} />
         </>
       )}

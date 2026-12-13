@@ -29,17 +29,24 @@ const ODDS_TIMES: Record<Point, number> = { 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3 
 /** Laid odds are at most six times the bet, so a win pays at most what full odds taken would. */
 const LAY_TIMES = 6;
 
-/** The one-roll bets in the proposition box, by id: the totals each wins on and what it pays. */
-const PROPS = {
-  any7: { label: 'Any 7', totals: [7], pays: 4 },
-  anycraps: { label: 'Any craps', totals: [2, 3, 12], pays: 7 },
-  aces: { label: 'Aces', totals: [2], pays: 30 },
-  acedeuce: { label: 'Ace-deuce', totals: [3], pays: 15 },
-  yo: { label: 'Yo', totals: [11], pays: 15 },
-  twelve: { label: 'Twelve', totals: [12], pays: 30 },
-} as const;
-export type PropId = keyof typeof PROPS;
-export const PROP_IDS = Object.keys(PROPS) as PropId[];
+/**
+ * The one-roll bets in the proposition box, by id: what each pays on the totals it wins on, and
+ * the steps it goes in. The Horn is one bet split four ways across 2, 3, 11 and 12: the quarter on
+ * the number thrown is paid (30 to 1 on 2 or 12, 15 to 1 on 3 or 11) and the other three lose, so on
+ * the whole bet a 2 or 12 nets 27 to 4 and a 3 or 11 nets 3 to 1; it goes in $4s. C and E is split
+ * half on any craps and half on 11: craps nets 3 to 1 on the whole bet, 11 nets 7 to 1; it goes in $2s.
+ */
+const PROPS: Record<string, { label: string; wins: Partial<Record<number, Pays>>; step: number }> = {
+  any7: { label: 'Any 7', wins: { 7: [4, 1] }, step: 1 },
+  anycraps: { label: 'Any craps', wins: { 2: [7, 1], 3: [7, 1], 12: [7, 1] }, step: 1 },
+  aces: { label: 'Aces', wins: { 2: [30, 1] }, step: 1 },
+  acedeuce: { label: 'Ace-deuce', wins: { 3: [15, 1] }, step: 1 },
+  yo: { label: 'Yo', wins: { 11: [15, 1] }, step: 1 },
+  twelve: { label: 'Twelve', wins: { 12: [30, 1] }, step: 1 },
+  horn: { label: 'Horn', wins: { 2: [27, 4], 3: [3, 1], 11: [3, 1], 12: [27, 4] }, step: 4 },
+  ce: { label: 'C and E', wins: { 2: [3, 1], 3: [3, 1], 11: [7, 1], 12: [3, 1] }, step: 2 },
+};
+export const PROP_IDS = Object.keys(PROPS);
 
 export const LIMITS = {
   /** Pass, Don't Pass, Come, Don't Come, Place and the Field. */
@@ -112,7 +119,10 @@ export const BETS: ReadonlyMap<string, BetSpot> = (() => {
   }
   add({ id: 'field', kind: 'field', label: 'Field', staysUp: true });
   for (const n of HARDWAYS) add({ id: `hard${n}`, kind: 'hard', number: n, label: `Hard ${n}`, min: prop.min, max: prop.max, staysUp: true });
-  for (const id of PROP_IDS) add({ id, kind: 'prop', label: PROPS[id].label, min: prop.min, max: prop.max, staysUp: true });
+  for (const id of PROP_IDS) {
+    const step = PROPS[id].step;
+    add({ id, kind: 'prop', label: PROPS[id].label, step, min: Math.max(prop.min, step), max: Math.floor(prop.max / step) * step, staysUp: true });
+  }
   return m;
 })();
 
@@ -139,8 +149,17 @@ export function paysLabel(id: string, point: Point | null = null): string {
       return frac(HARD[b.number as keyof typeof HARD]);
     case 'field':
       return '1 to 1, 2 pays double, 12 triple';
-    case 'prop':
-      return `${PROPS[id as PropId].pays} to 1`;
+    case 'prop': {
+      // One payout ("15 to 1"), or each one with the totals it's paid on.
+      const groups = new Map<string, number[]>();
+      for (const [total, w] of Object.entries(PROPS[id].wins)) {
+        const key = frac(w!);
+        groups.set(key, [...(groups.get(key) ?? []), Number(total)]);
+      }
+      if (groups.size === 1) return [...groups.keys()][0];
+      const list = (ns: number[]) => (ns.length === 1 ? String(ns[0]) : `${ns.slice(0, -1).join(', ')} or ${ns[ns.length - 1]}`);
+      return [...groups].map(([pays, ns]) => `${pays} on ${list(ns)}`).join(', ');
+    }
     default:
       return '1 to 1';
   }
@@ -171,6 +190,8 @@ export const EDGES: Record<string, number> = {
   twelve: 5 / 36,
   acedeuce: 1 / 9,
   yo: 1 / 9,
+  horn: 1 / 8,
+  ce: 1 / 9,
 };
 
 /** A bet's house edge, by its id: Come bets on a number count as Come, odds as odds. */
@@ -237,7 +258,7 @@ export function maxOddsChanges(bets: Bets, point: Point | null): Bets {
 }
 
 /** Each bet's house edge as a percentage for the felt: "1.52%". */
-export const edgeLabel = (id: string) => `${(edgeOf(id) * 100).toFixed(2).replace(/\.00$/, '')}%`;
+export const edgeLabel = (id: string) => `${(edgeOf(id) * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
 
 // ─── What a bet can do once it's down ───────────────────────────────────────
 
@@ -465,8 +486,8 @@ export function judge(bets: Bets, point: Point | null, dice: Dice): Judged {
         else lose(id, stake);
         break;
       case 'prop': {
-        const p = PROPS[id as PropId];
-        if ((p.totals as readonly number[]).includes(t)) win(id, stake, stake * p.pays);
+        const pays = PROPS[id].wins[t];
+        if (pays) win(id, stake, pay(stake, pays));
         else lose(id, stake);
         break;
       }

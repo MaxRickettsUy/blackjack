@@ -163,7 +163,23 @@ export function Felt({
       </div>
       <p class="cp-props-head">One roll</p>
       <div class="cp-oneroll">
-        {spot('any7', 'cp-prop wide', <span class="cp-prop-name">Any 7 pays {paysLabel('any7')}</span>)}
+        {/* Two to a row, so the whole box fits a phone's drawer. */}
+        {spot(
+          'any7',
+          'cp-prop',
+          <>
+            <span class="cp-prop-name">Any 7</span>
+            <span class="cp-prop-pays">pays {paysLabel('any7')}</span>
+          </>,
+        )}
+        {spot(
+          'anycraps',
+          'cp-prop',
+          <>
+            <span class="cp-prop-name">Any craps</span>
+            <span class="cp-prop-pays">pays {paysLabel('anycraps')}</span>
+          </>,
+        )}
         {(
           [
             ['aces', 1, 1],
@@ -186,7 +202,23 @@ export function Felt({
             </>,
           ),
         )}
-        {spot('anycraps', 'cp-prop wide', <span class="cp-prop-name">Any craps pays {paysLabel('anycraps')}</span>)}
+        {/* Split bets: what they cover here, what they pay when pressed (and in the rules). */}
+        {spot(
+          'horn',
+          'cp-prop',
+          <>
+            <span class="cp-prop-name">Horn</span>
+            <span class="cp-prop-pays">2, 3, 11 or 12</span>
+          </>,
+        )}
+        {spot(
+          'ce',
+          'cp-prop',
+          <>
+            <span class="cp-prop-name">C and E</span>
+            <span class="cp-prop-pays">Craps or 11</span>
+          </>,
+        )}
       </div>
     </div>
   );

@@ -117,6 +117,16 @@ export function CrapsRules({ onClose }: { onClose: () => void }) {
               <dd>
                 Bets on the next throw only. Any 7 pays {pays('any7')}. Any craps, meaning a 2, 3 or 12, pays {pays('anycraps')}. A bet on 2 alone, or on 12 alone, pays {pays('aces')}. A bet on 3 alone, or on 11 alone, pays {pays('yo')}. Find them under Props.
               </dd>
+
+              <dt>Horn</dt>
+              <dd>
+                One bet split equally across 2, 3, 11 and 12, so it goes up in $4 steps. Only the part on the number thrown wins, and the other three parts lose. On the whole bet, a 2 or 12 pays 27 to 4, and a 3 or 11 pays 3 to 1. Find it under Props.
+              </dd>
+
+              <dt>C and E</dt>
+              <dd>
+                One bet split in half: half on any craps (2, 3 or 12) and half on 11, so it goes up in $2 steps. On the whole bet, craps pays 3 to 1 and 11 pays 7 to 1. Find it under Props.
+              </dd>
             </dl>
           </section>
 
@@ -149,7 +159,7 @@ export function CrapsRules({ onClose }: { onClose: () => void }) {
               <li>A winning bet usually stays down for the next throw, and you're paid the winnings. Odds and Come bets are different: they come back to you with their winnings.</li>
               <li>Every throw is independent. The dice don't remember what came before.</li>
               <li>
-                Most bets are ${LIMITS.main.min} to ${LIMITS.main.max.toLocaleString('en-US')}. Hardways and one-roll bets are ${LIMITS.prop.min} to ${LIMITS.prop.max}.
+                Most bets are ${LIMITS.main.min} to ${LIMITS.main.max.toLocaleString('en-US')}. Hardways and one-roll bets are ${LIMITS.prop.min} to ${LIMITS.prop.max} (a Horn at least $4, and C and E at least $2).
               </li>
             </ul>
           </section>

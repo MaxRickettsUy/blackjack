@@ -17,6 +17,7 @@ import {
   maxOdds,
   nextPoint,
   oddsStep,
+  paysLabel,
   stickmanCall,
 } from '../shared/craps.ts';
 import { type CrapsKind, crapsNpcBets, crapsNpcOf } from '../server/craps/npc.ts';
@@ -70,12 +71,12 @@ function exactEdge(start: Bets, point: Point | null, id: string): number {
 describe('the bets', () => {
   test('every bet on the felt, by id', () => {
     const ids = [...BETS.keys()];
-    for (const id of ['pass', 'dont', 'come', 'dontcome', 'odds-pass', 'odds-dont', 'field', 'any7', 'anycraps', 'aces', 'acedeuce', 'yo', 'twelve'])
+    for (const id of ['pass', 'dont', 'come', 'dontcome', 'odds-pass', 'odds-dont', 'field', 'any7', 'anycraps', 'aces', 'acedeuce', 'yo', 'twelve', 'horn', 'ce'])
       assert.ok(BETS.has(id), id);
     for (const n of POINTS) for (const id of [`come${n}`, `dontcome${n}`, `odds-come${n}`, `odds-dontcome${n}`, `place${n}`]) assert.ok(BETS.has(id), id);
     for (const n of [4, 6, 8, 10]) assert.ok(BETS.has(`hard${n}`));
     assert.ok(!BETS.has('hard5') && !BETS.has('place7') && !BETS.has('come7'));
-    assert.equal(ids.length, 6 + 6 * 5 + 1 + 4 + 6);
+    assert.equal(ids.length, 6 + 6 * 5 + 1 + 4 + 8);
   });
 
   test("every edge in the plan's table comes out of the 36 ways the dice fall", () => {
@@ -101,6 +102,8 @@ describe('the bets', () => {
       ['Twelve', { twelve: 30 }, 6, 'twelve', 13.89],
       ['Ace-deuce', { acedeuce: 30 }, null, 'acedeuce', 11.11],
       ['Yo', { yo: 30 }, 8, 'yo', 11.11],
+      ['Horn', { horn: 32 }, null, 'horn', 12.5],
+      ['C and E', { ce: 30 }, 5, 'ce', 11.11],
     ];
     for (const [name, bets, point, id, percent] of cases) {
       const edge = exactEdge(bets, point, id);
@@ -220,6 +223,23 @@ describe('a throw', () => {
     assert.equal(t({ any7: 5, yo: 5 }, 4, [2, 2]).net, -10);
   });
 
+  test('the Horn: a quarter on each of 2, 3, 11 and 12, the other three quarters lose', () => {
+    // $4: a 2 pays 30 to 1 on its $1 and the other $3 lose, so +$27; a 3 pays 15 to 1 on its $1, so +$12.
+    assert.equal(t({ horn: 4 }, null, [1, 1]).net, 27);
+    assert.equal(t({ horn: 4 }, null, [6, 6]).net, 27);
+    assert.equal(t({ horn: 4 }, null, [1, 2]).net, 12);
+    assert.equal(t({ horn: 4 }, null, [5, 6]).net, 12);
+    assert.equal(t({ horn: 4 }, null, [3, 4]).net, -4);
+    assert.deepEqual(t({ horn: 8 }, null, [5, 6]).left, { horn: 8 }, 'a winner stays up');
+  });
+
+  test('C and E: half on any craps, half on 11', () => {
+    // $2: craps pays 7 to 1 on its $1 and the 11 half loses, so +$6; an 11 pays 15 to 1 on its $1, so +$14.
+    for (const d of [[1, 1], [1, 2], [6, 6]] as Dice[]) assert.equal(t({ ce: 2 }, null, d).net, 6);
+    assert.equal(t({ ce: 2 }, null, [5, 6]).net, 14);
+    assert.equal(t({ ce: 2 }, null, [3, 4]).net, -2);
+  });
+
   test('every payout is whole dollars, for any bets that pass the checks', () => {
     for (let i = 0; i < 3000; i++) {
       const point = Math.random() < 0.3 ? null : POINTS[Math.floor(Math.random() * 6)];
@@ -270,7 +290,7 @@ function randomLegalBets(point: Point | null, funds: number): Bets {
   for (const p of POINTS) if (Math.random() < 0.3) bets[`place${p}`] = units(BETS.get(`place${p}`)!.step);
   if (Math.random() < 0.3) bets.field = units(5);
   for (const h of [4, 6, 8, 10]) if (Math.random() < 0.15) bets[`hard${h}`] = units(1, 10);
-  for (const id of ['any7', 'anycraps', 'aces', 'acedeuce', 'yo', 'twelve']) if (Math.random() < 0.1) bets[id] = units(1, 10);
+  for (const id of ['any7', 'anycraps', 'aces', 'acedeuce', 'yo', 'twelve', 'horn', 'ce']) if (Math.random() < 0.1) bets[id] = units(BETS.get(id)!.step, 10);
   if (betTotal(bets) > funds) return {};
   return bets;
 }
@@ -312,6 +332,12 @@ describe('steps, limits and what a bet can do once it is down', () => {
     assert.match(betsProblem({}, { pass: 1_001 }, null, 10_000)!, /at most \$1,000/);
     assert.match(betsProblem({}, { yo: 101 }, null, 10_000)!, /at most \$100/);
     assert.equal(betsProblem({}, { yo: 1, hard4: 1 }, null, 10_000), null);
+    assert.match(betsProblem({}, { horn: 6 }, null, 10_000)!, /\$4s/);
+    assert.match(betsProblem({}, { ce: 3 }, null, 10_000)!, /\$2s/);
+    assert.equal(betsProblem({}, { horn: 100, ce: 100 }, null, 10_000), null);
+    assert.equal(paysLabel('horn'), '27 to 4 on 2 or 12, 3 to 1 on 3 or 11');
+    assert.equal(paysLabel('ce'), '3 to 1 on 2, 3 or 12, 7 to 1 on 11');
+    assert.equal(paysLabel('yo'), '15 to 1');
     assert.match(betsProblem({}, { pass: 5.5 }, null, 100)!, /whole dollars/);
     assert.match(betsProblem({}, { pass: '5' }, null, 100)!, /whole dollars/);
     assert.match(betsProblem({}, { nope: 5 }, null, 100)!, /isn't a bet/);

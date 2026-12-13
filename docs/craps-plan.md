@@ -55,6 +55,8 @@ Each has a recommendation. Change it before building if you'd rather go another 
   | **Any craps** | 2, 3 or 12 | 7:1 | 11.11% |
   | **Aces** (2) / **Twelve** (12) | That total | 30:1 | 13.89% |
   | **Ace-deuce** (3) / **Yo** (11) | That total | 15:1 | 11.11% |
+  | **Horn** | 2, 3, 11 or 12, a quarter of the bet on each (the others lose) | 27:4 on 2 or 12, 3:1 on 3 or 11 | 12.50% |
+  | **C and E** | Any craps or 11, half the bet on each | 3:1 on craps, 7:1 on 11 | 11.11% |
 
   With full 3-4-5x odds, Pass comes to 0.37% of everything bet. `shared/craps.ts` keeps the bets, their payouts and steps, and a judge for a throw, and a test works every edge out exactly from the 36 ways two dice fall, as `shared/sidebets.ts` does for blackjack's side bets.
 
@@ -153,7 +155,7 @@ A craps table saves its code, look, listing, throw count, the last 20 throws, it
 
 ## 5.11 Later
 
-- **More bets:** buy and lay bets, Big 6 and 8, the Horn and the World, hop bets, C and E.
+- **More bets:** buy and lay bets, Big 6 and 8, the World, hop bets. (The Horn and C and E came soon after 0.13.0.)
 - **The Fire bet:** a side bet paid by how many different points the shooter makes before sevening out. It rewards the long hand everyone's already cheering for.
 - **Working on the come-out:** a switch to keep Place bets and Come odds working when a new come-out starts.
 - **Press and regress:** one tap to double a Place bet after it hits, or to take it back to its first size.

@@ -7425,6 +7425,9 @@ button.c-ring {
     var(--felt-lo);
   background-blend-mode: normal, soft-light, normal;
   box-shadow: 0 0 0 1px var(--hair), 0 -10px 30px rgb(0 0 0 / 0.5);
+  /* On a short phone the box scrolls inside the drawer, never under the buttons below it. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: cp-drawer 0.2s var(--ease-out) both;
 }
 

@@ -6918,10 +6918,9 @@ button.c-ring {
   padding: 10px 14px 0;
   border-radius: 12px;
   overflow: hidden;
-  background:
-    linear-gradient(color-mix(in srgb, var(--felt-lo) 55%, transparent) 0 0),
-    var(--felt-texture) 0 0 / 110px,
-    var(--felt);
+  /* The weave laid over with soft-light, as every other felt is: on its own it reads as grain. */
+  background: var(--felt-texture) 0 0 / 110px, linear-gradient(180deg, var(--felt-lo), color-mix(in oklab, var(--felt), var(--felt-lo)));
+  background-blend-mode: soft-light, normal;
   box-shadow: inset 0 0 0 1px var(--hair), inset 0 10px 22px -10px rgb(0 0 0 / 0.8);
 }
 
@@ -7055,7 +7054,7 @@ button.c-ring {
 }
 
 .cp-felt {
-  --line: rgb(245 237 220 / 0.82);
+  --line: rgb(245 237 220 / 0.55);
   --gold: #f2cf73;
   position: relative;
   display: flex;
@@ -7066,10 +7065,8 @@ button.c-ring {
   max-height: 560px;
   padding: 8px;
   border-radius: 12px;
-  background:
-    linear-gradient(color-mix(in srgb, var(--felt) 62%, transparent) 0 0),
-    var(--felt-texture) 0 0 / 110px,
-    radial-gradient(ellipse at 50% 30%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
+  background: var(--felt-texture) 0 0 / 110px, radial-gradient(ellipse at 50% 30%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
+  background-blend-mode: soft-light, normal;
   box-shadow: 0 0 0 5px var(--rail), 0 0 0 6px var(--brass-lo), 0 14px 30px -12px rgb(0 0 0 / 0.8);
   touch-action: none;
   user-select: none;
@@ -7087,8 +7084,8 @@ button.c-ring {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-rows: minmax(90px, 2.3fr) repeat(4, minmax(36px, 1fr)) auto;
-  gap: 5px;
+  grid-template-rows: minmax(96px, 2.4fr) minmax(38px, 1fr) minmax(44px, 1.1fr) minmax(38px, 1fr) minmax(42px, 1.1fr) auto;
+  gap: 6px;
 }
 
 .cp-spot {
@@ -7100,8 +7097,9 @@ button.c-ring {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  border: 2px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 8px;
+  background: rgb(0 0 0 / 0.07);
   color: var(--ivory);
   text-align: center;
   cursor: pointer;
@@ -7135,7 +7133,7 @@ button.c-ring {
 }
 
 .cp-label.big {
-  font-size: clamp(18px, 5.4vw, 28px);
+  font-size: clamp(17px, 5vw, 28px);
 }
 
 .cp-label.small {
@@ -7164,7 +7162,8 @@ button.c-ring {
 
 .cp-box {
   display: grid;
-  grid-template-rows: 0.6fr 1.7fr 0.8fr;
+  /* Slim strips, so the number keeps room for its own label and the Place bets under it. */
+  grid-template-rows: 18px minmax(0, 1fr) 22px;
   gap: 3px;
   min-height: 0;
 }
@@ -7174,15 +7173,15 @@ button.c-ring {
 }
 
 .cp-strip {
-  border-width: 1px;
-  border-style: dashed;
+  border: 0;
+  background: rgb(0 0 0 / 0.2);
 }
 
 .cp-strip::before {
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--faint);
+  letter-spacing: 0.08em;
+  color: rgb(255 255 255 / 0.32);
 }
 
 .cp-strip.dc::before { content: "DC"; }
@@ -7192,7 +7191,8 @@ button.c-ring {
   /* The sans: in the serif, a 4 reads as a 1 from across the table. */
   font-family: var(--sans);
   font-weight: 800;
-  font-size: clamp(15px, 4.6vw, 26px);
+  font-size: clamp(14px, 4.4vw, 26px);
+  line-height: 1;
   letter-spacing: 0.02em;
   color: var(--gold);
 }
@@ -7201,8 +7201,16 @@ button.c-ring {
   background: rgb(255 255 255 / 0.09);
 }
 
+.cp-num {
+  justify-content: flex-start;
+  padding-top: 6px;
+}
+
+/* Place bets sit under the number, so it stays readable. */
 .cp-num > .cp-chips {
-  top: 72%;
+  top: auto;
+  bottom: 12px;
+  transform: scale(0.85);
 }
 
 /* The puck: black OFF on a come-out, white ON over the point. */
@@ -7255,6 +7263,17 @@ button.c-ring {
   opacity: 0.45;
 }
 
+/* Odds: the word at the top, the chips under it. */
+.cp-odds {
+  justify-content: flex-start;
+  padding-top: 5px;
+}
+
+.cp-odds > .cp-chips {
+  top: auto;
+  bottom: 13px;
+}
+
 .cp-field-numbers {
   font-family: var(--sans);
   font-weight: 800;
@@ -7284,6 +7303,11 @@ button.c-ring {
   color: var(--muted);
 }
 
+/* On a phone the circles on 2 and 12 say it, and pressing the Field spells it out. */
+.cp-felt:not(.wide) .cp-field-note {
+  display: none;
+}
+
 /* Chips on the felt: a stack per seat for each bet on a spot, odds offset beside the bet. */
 .cp-chips {
   position: absolute;
@@ -7299,13 +7323,26 @@ button.c-ring {
   position: absolute;
   left: 0;
   top: 0;
-  transform: translateX(calc(var(--g) * 20px));
+  transform: translateX(calc(var(--g) * var(--gap, 20px)));
 }
 
-/* On the long bets the chips sit to the right, clear of the printing. */
+/* On the long bets the chips sit at the right-hand end, clear of the printing. */
 .cp-row > .cp-spot:not(.cp-odds) > .cp-chips,
 .cp-field > .cp-chips {
-  left: 80%;
+  left: calc(100% - 22px);
+}
+
+/* Chips a little smaller on the felt than on the roulette layout: the spots are busier. */
+.cp-chips .rl-chip {
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  font-size: 8.5px;
+}
+
+.cp-group {
+  --gap: 18px;
 }
 
 .cp-group.odds .rl-chip {
@@ -7356,10 +7393,8 @@ button.c-ring {
   z-index: 7;
   padding: 10px;
   border-radius: 10px;
-  background:
-    linear-gradient(color-mix(in srgb, var(--felt-lo) 70%, transparent) 0 0),
-    var(--felt-texture) 0 0 / 110px,
-    var(--felt-lo);
+  background: var(--felt-texture) 0 0 / 110px, var(--felt-lo);
+  background-blend-mode: soft-light, normal;
   box-shadow: 0 0 0 1px var(--hair), 0 -10px 30px rgb(0 0 0 / 0.5);
   animation: cp-drawer 0.2s var(--ease-out) both;
 }
@@ -7455,6 +7490,7 @@ button.c-ring {
 }
 
 .cp-waiting {
+  align-self: center;
   padding: 0 6px;
   font-size: 13px;
   color: var(--muted);

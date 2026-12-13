@@ -95,12 +95,12 @@ function CrapsHow() {
     <section class="room-how" aria-label="How a hand goes">
       <h2 class="open-title">How a hand goes</h2>
       <ol>
-        <li>Bet the Pass Line, then the shooter throws: 7 or 11 wins, 2, 3 or 12 loses.</li>
-        <li>Any other number becomes the point, and the puck goes ON.</li>
-        <li>The point again before a 7 wins. A 7 first loses, and the dice move on.</li>
-        <li>Once there's a point, add odds behind your bet: they pay true odds, with no house edge.</li>
+        <li>Bet the Pass Line, then the shooter throws. A 7 or 11 wins, and a 2, 3 or 12 loses.</li>
+        <li>Any other number becomes the point, and the puck on its box shows ON.</li>
+        <li>If the point comes up again before a 7, you win. If a 7 comes first, you lose and the dice move on.</li>
+        <li>Once there's a point, you can add odds behind your bet. They pay true odds, so the house has no edge on them.</li>
       </ol>
-      <p class="room-how-note">Pass with full odds is the best bet on the table; the one-roll props are the worst. Every throw is independent.</p>
+      <p class="room-how-note">Pass Line with full odds is the best bet on the table. The one-roll bets are the worst. Every throw is independent.</p>
     </section>
   );
 }
@@ -181,7 +181,7 @@ function StakesPicker({ stakes, onPick }: { stakes: string; onPick: (id: string)
       {STAKES.map((s) => (
         <button key={s.id} type="button" role="radio" aria-checked={s.id === stakes} class={`stack-choice${s.id === stakes ? ' on' : ''}`} onClick={() => onPick(s.id)}>
           {stakesLabel(s)}
-          <span class="stakes-buyin"> · up to ${(s.big * 100).toLocaleString('en-US')}</span>
+          <span class="stakes-buyin">, bring up to ${(s.big * 100).toLocaleString('en-US')}</span>
         </button>
       ))}
     </div>
@@ -307,9 +307,12 @@ function OpenTables({
               {t.private && <span class="open-private">{t.theme && isThemeCode(t.theme) ? THEMES[t.theme].name : 'private'}</span>}
               {t.themed && <span class="open-private">Themed table</span>}
               {t.stakes && <span class="open-private">{t.stakes}</span>}
-              {t.npcs > 0 && ` · ${t.npcs} 🤖`}
-              {` · ${t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`}`}
-              {t.playing && ' · in a hand'}
+              {/* The rest as plain words: "2 seats open, 3 🤖, in a hand". */}
+              <span class="open-facts">
+                {[t.open === 0 ? 'full' : `${t.open} ${t.open === 1 ? 'seat' : 'seats'} open`, t.npcs > 0 && `${t.npcs} 🤖`, t.playing && 'in a hand']
+                  .filter(Boolean)
+                  .join(', ')}
+              </span>
             </span>
           </div>
           <button type="button" class="btn ghost small" disabled={busy || t.open === 0} onClick={() => (canJoin ? onJoin(t.code) : onNeedName())}>
@@ -811,7 +814,7 @@ export function Lobby({
   const tables = useOpenTables(!code);
 
   useEffect(() => {
-    document.title = info ? `${info.name} · buddies.casino` : 'buddies.casino';
+    document.title = info ? `${info.name} | buddies.casino` : 'buddies.casino';
   }, [info]);
 
   const page = code ? (

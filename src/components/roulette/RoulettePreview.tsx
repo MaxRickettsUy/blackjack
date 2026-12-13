@@ -33,7 +33,7 @@ export function RoulettePreview() {
     const next = new URLSearchParams({ players: String(count), ...(theme ? { theme } : {}), ...(targets ? { targets: '1' } : {}) });
     history.replaceState(null, '', `/roulette-preview?${next}`);
   }, [count, theme, targets]);
-  document.title = 'Roulette preview · buddies.casino';
+  document.title = 'Roulette preview | buddies.casino';
 
   const [phase, setPhase] = useState<RoulettePhase>('betting');
   const [spin, setSpin] = useState(12);

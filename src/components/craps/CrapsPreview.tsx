@@ -74,7 +74,7 @@ export function CrapsPreview() {
     const next = new URLSearchParams({ players: String(count), shooter: shooterIs, ...(theme ? { theme } : {}) });
     history.replaceState(null, '', `/craps-preview?${next}`);
   }, [count, theme, shooterIs]);
-  document.title = 'Craps preview · buddies.casino';
+  document.title = 'Craps preview | buddies.casino';
 
   const [phase, setPhase] = useState<CrapsPhase>('betting');
   const [point, setPoint] = useState<Point | null>(null);

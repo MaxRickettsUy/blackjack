@@ -2935,6 +2935,10 @@ a.door:hover .art-holdem .card {
   color: var(--muted);
 }
 
+.open-facts {
+  margin-left: 8px;
+}
+
 .open-private {
   margin-left: 6px;
   padding: 0 6px;

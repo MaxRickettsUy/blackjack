@@ -316,7 +316,7 @@ function ProfileDetails({
 export function ProfilePage() {
   const [profile, setProfile] = useProfile(true);
   useEffect(() => {
-    document.title = 'Profile · buddies.casino';
+    document.title = 'Profile | buddies.casino';
   }, []);
   const table = lastTable();
   return (

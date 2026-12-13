@@ -50,7 +50,7 @@ export function LeaderboardPage() {
   };
 
   useEffect(() => {
-    document.title = 'Leaderboard · buddies.casino';
+    document.title = 'Leaderboard | buddies.casino';
     const load = async () => {
       try {
         // Your token goes in a header so the server can mark your row; it never appears in a URL.

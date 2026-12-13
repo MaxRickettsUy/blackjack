@@ -520,6 +520,23 @@ describe('a craps table', () => {
     assert.throws(() => room.roll('t-ana'), /already out/);
   });
 
+  test('Ready only counts while betting is open, so it never carries into the next round', async () => {
+    const { room, sit } = setup();
+    sit('t-ana', 'Ana');
+    room.setBets('t-ana', { pass: 10 });
+    await pass(TIMING.rollWakes);
+    room.roll('t-ana');
+    assert.throws(() => room.setReady('t-ana', true), /Wait for betting/);
+    await pass(TIMING.throw);
+    assert.equal(room.phase, 'result');
+    assert.throws(() => room.setReady('t-ana', true), /Wait for betting/);
+    await pass(TIMING.result);
+    assert.equal(room.phase, 'betting');
+    assert.equal(room.players.get('t-ana')!.ready, false);
+    room.setReady('t-ana', true);
+    assert.equal(room.players.get('t-ana')!.ready, true);
+  });
+
   test("only the shooter throws, and only with a line bet on a come-out", async () => {
     const { room, sit, shooter } = setup();
     sit('t-ana', 'Ana');

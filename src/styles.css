@@ -7531,6 +7531,7 @@ button.c-ring {
 
 .cp-roll {
   min-width: 100px;
+  white-space: nowrap;
 }
 
 /* The rack's chips and eraser a size down from roulette's, so the chip you've picked (raised a

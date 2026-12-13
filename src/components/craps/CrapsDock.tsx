@@ -1,4 +1,4 @@
-import { Eraser, Undo2 } from 'lucide-preact';
+import { Check, Eraser, Undo2 } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { BUYBACK_BELOW } from '../../../shared/buyback.ts';
 import { type Bets, type CrapsMove, type CrapsPlayerView, type CrapsView, betTotal, canTakeDown, maxOddsChanges } from '../../../shared/craps.ts';
@@ -77,6 +77,8 @@ export function CrapsDock({
   const broke = me.bank < BUYBACK_BELOW && total === 0;
   const wakes = view.rollFrom !== null && now < view.rollFrom ? Math.ceil((view.rollFrom - now) / 1000) : 0;
 
+  // The dice have just landed and the felt is being settled: nothing to press until betting opens.
+  const settling = view.phase === 'result';
   let main: preact.ComponentChildren;
   if (mineToShoot || (!shooter && me.shoots)) {
     const needLine = comingOut && !lineBet;
@@ -84,7 +86,7 @@ export function CrapsDock({
       <button
         type="button"
         class="btn primary cp-roll"
-        disabled={needLine || wakes > 0}
+        disabled={settling || needLine || wakes > 0}
         onClick={() => onMove({ kind: 'roll' })}
         title={needLine ? "Bet the Pass Line or Don't Pass to shoot" : undefined}
       >
@@ -93,8 +95,16 @@ export function CrapsDock({
     );
   } else if (shooter?.npc) {
     main = (
-      <button type="button" class={`btn ${me.ready ? 'ghost' : 'primary'} cp-roll`} onClick={() => onMove({ kind: 'ready', ready: !me.ready })}>
-        {me.ready ? 'Waiting for the throw' : 'Ready'}
+      <button
+        type="button"
+        class={`btn ${me.ready ? 'ghost' : 'primary'} cp-roll`}
+        disabled={settling}
+        aria-pressed={me.ready}
+        onClick={() => onMove({ kind: 'ready', ready: !me.ready })}
+        title={me.ready ? `${shooter.name} throws once everyone is ready. Tap again for more time to bet.` : `Done betting: ${shooter.name} throws once everyone is ready.`}
+      >
+        {me.ready && <Check size={16} aria-hidden="true" />}
+        Ready
       </button>
     );
   } else {

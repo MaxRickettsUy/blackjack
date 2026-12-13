@@ -277,7 +277,9 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
   /** Done betting (or not) for this throw. An NPC shooter throws as soon as every person here is. */
   setReady(token: string, ready: boolean) {
     const p = this.seated(token);
-    if (this.phase === 'throwing') throw new GameError('The dice are already out.');
+    // Only while betting is open: pressed while the last throw is being settled, it would carry into
+    // the next betting round and send an NPC's throw off before anyone had time to bet.
+    if (this.phase !== 'betting') throw new GameError('Wait for betting to open.');
     p.ready = ready;
     this.startClock();
     this.emit();

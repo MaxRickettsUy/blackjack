@@ -4,7 +4,7 @@ Part 5 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roule
 
 The lobby's fourth door. One person at a time is the **shooter** and throws two dice; everyone at the table bets on that throw and the ones after it, together, against the house. It's the loudest game in a real casino because the whole table wins at once when the shooter makes a point, and loses at once on a seven. That shared fortune, and the shooter being one of us rather than the dealer, is what makes it fit buddies.casino. It also has the most to learn of any game here, so the layout has to teach it (5.7).
 
-Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Phase 5a, the engine, is built (`shared/craps.ts`, `server/craps/room.ts`, `test/craps.test.ts`); craps isn't open to players until its table is (5c).
+Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Phases 5a and 5b, the engine and its NPCs, are built (`shared/craps.ts`, `server/craps/`, `test/craps.test.ts`; the NPCs' numbers are in `docs/npcs.md`); craps isn't open to players until its table is (5c).
 
 ## 5.1 Decisions
 
@@ -83,7 +83,7 @@ Craps has no rounds: a shooter's hand runs as long as they keep from sevening ou
 Then betting opens again.
 
 - **The shooter's clock:** 20 seconds from when the Roll button wakes. If it runs out, the stickman throws for them so the table isn't held up (on a come-out, only if they've bet the line; otherwise the dice pass); twice in a row and the dice pass on. A shooter who leaves, switches **Shoot** off or is away on a come-out passes the dice. With a point on, the next shooter carries on with it, as at a casino.
-- **An NPC shooter** throws 4 to 8 seconds after betting opens, or at once if every connected person has pressed **Ready**.
+- **An NPC shooter** bets the line if they need to, then throws 4 to 8 seconds after betting opens, or at once if every connected person has pressed **Ready** (a move only people send, meaning "done betting"). NPCs throw only while a person is connected.
 - **Passing the dice:** the dice go to the next seat round that's connected and has **Shoot** on, and that shooter has their clock to bet the line. If nobody else can take them (someone alone who let them pass, say), nobody holds them until a person bets the line on a come-out or presses **Roll**. Nobody watching, nobody throws: the clock stops while no person at the table is connected.
 - **Joining:** someone who sits down mid-hand bets straight away, and joins the shooting order after the current shooter.
 
@@ -139,7 +139,7 @@ A craps table saves its code, look, listing, throw count, the last 20 throws, it
 - `server/craps/npc.ts`: the six personalities, and NPCs as shooters.
 - `src/games/craps.tsx` and `src/components/craps/`: the table, the layout, the dice, the props drawer and the dock, with a preview of pretend throws at `/craps-preview` in development, as roulette has.
 - **Registering the game:** `GameKind` and `GAME_KINDS` (`shared/types.ts`), `OPEN_GAMES` and `openTable`/restore (`server/games.ts`), the lobby's `GAMES` and door art (`src/components/Lobby.tsx`, a felt with two dice), the top bar's bankroll (`src/main.tsx`), the leaderboard's views (`src/components/LeaderboardPage.tsx`) and the profile.
-- **Protocol:** one message type, `{ t: 'craps'; move: CrapsMove }`: `bets` (some of your bets set to new amounts, 0 taking one down, all checked together), `clear`, `roll` and `shoot`. **Ready** comes with NPC shooters (5b).
+- **Protocol:** one message type, `{ t: 'craps'; move: CrapsMove }`: `bets` (some of your bets set to new amounts, 0 taking one down, all checked together), `clear`, `roll` and `shoot`. and `ready`, which hurries an NPC shooter.
 
 ## 5.10 Phases
 

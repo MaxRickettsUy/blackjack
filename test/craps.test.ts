@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomInt } from 'node:crypto';
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import {
   BETS,
@@ -18,6 +19,7 @@ import {
   oddsStep,
   stickmanCall,
 } from '../shared/craps.ts';
+import { type CrapsKind, crapsNpcBets, crapsNpcOf } from '../server/craps/npc.ts';
 import { CrapsRoom, type CrapsSnapshot, TIMING } from '../server/craps/room.ts';
 import { reconcileChips } from '../server/games.ts';
 import { Wallets, holdings } from '../server/wallets.ts';
@@ -346,14 +348,15 @@ async function pass(ms: number, step = 50) {
   }
 }
 
-function setup() {
+function setup({ npcs = false } = {}) {
   const rooms = new Map<string, CrapsRoom>();
   const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null));
   const views: CrapsView[] = [];
-  const room = new CrapsRoom('DICE', (r) => views.push(r.view()), wallets);
+  const room = new CrapsRoom('DICE', (r) => views.push(r.view()), wallets, { npcs });
   rooms.set('DICE', room);
+  // Dice the test chooses, or fair ones once it runs out.
   const dice: Dice[] = [];
-  room.rollDice = () => dice.shift() ?? [1, 2];
+  room.rollDice = () => dice.shift() ?? [randomInt(1, 7), randomInt(1, 7)];
   const sit = (token: string, name = token) => {
     room.join(token, name, 'UTC');
     room.connect(token);
@@ -686,5 +689,177 @@ describe('a craps table', () => {
     }
     assert.ok(room.throws >= 1500);
     await pass(0);
+  });
+});
+
+// ─── NPCs ────────────────────────────────────────────────────────────────
+
+/**
+ * One NPC alone at a table of fair dice for `throws` throws, with every change it asks for put
+ * through a person's checks: what it bet on, how many changes were refused, and the most it had
+ * on any one bet.
+ */
+function playAlone(kind: CrapsKind, shooting: boolean, throws = 3000) {
+  const npc = crapsNpcOf(kind);
+  let bets: Bets = {};
+  let point: Point | null = null;
+  let outcomes: ReturnType<typeof judge>['outcomes'] = [];
+  const placed = new Set<string>();
+  const most: Record<string, number> = {};
+  let refused = 0;
+  for (let i = 0; i < throws; i++) {
+    for (const [id, amount] of Object.entries(crapsNpcBets(npc, bets, point, outcomes, shooting))) {
+      const next = { ...bets, [id]: amount };
+      if (betsProblem(bets, next, point, 1_000_000)) {
+        refused++;
+        continue;
+      }
+      bets = Object.fromEntries(Object.entries(next).filter(([, v]) => v > 0));
+      placed.add(id);
+    }
+    for (const [id, v] of Object.entries(bets)) most[id] = Math.max(most[id] ?? 0, v);
+    const dice: Dice = [randomInt(1, 7), randomInt(1, 7)];
+    const r = judge(bets, point, dice);
+    bets = r.left;
+    for (const id of Object.keys(bets)) placed.add(id);
+    outcomes = r.outcomes;
+    point = nextPoint(point, dice[0] + dice[1]);
+  }
+  return { placed: [...placed].sort(), refused, most, npc };
+}
+
+describe('NPCs', () => {
+  const comeNumbers = (ids: string[]) => ids.filter((id) => /^come\d+$/.test(id));
+
+  test('every personality bets only what a person could, over thousands of throws', () => {
+    for (const kind of ['right', 'dark', 'come', 'sixeight', 'ironcross', 'hardway'] as CrapsKind[]) {
+      for (const shooting of [false, true]) assert.equal(playAlone(kind, shooting).refused, 0, `${kind}${shooting ? ', shooting' : ''}`);
+    }
+  });
+
+  test('the right bettor: Pass with full odds', () => {
+    const { placed } = playAlone('right', false);
+    assert.deepEqual(placed, ['odds-pass', 'pass']);
+  });
+
+  test("the dark side: Don't Pass, laying full odds", () => {
+    const { placed, most } = playAlone('dark', false);
+    assert.deepEqual(placed, ['dont', 'odds-dont']);
+    assert.equal(most['odds-dont'], 60, 'six times the $10 line bet');
+  });
+
+  test('the come builder: Pass and Come bets with odds, up to three numbers', () => {
+    const { placed } = playAlone('come', false);
+    assert.ok(['pass', 'odds-pass', 'come'].every((id) => placed.includes(id)));
+    assert.ok(comeNumbers(placed).length >= 4, 'Come bets reach most numbers over a session');
+    assert.ok(comeNumbers(placed).every((id) => placed.includes(`odds-${id}`)), 'with odds on each');
+    assert.ok(placed.every((id) => /^(pass|odds-pass|come|come\d+|odds-come\d+)$/.test(id)), placed.join());
+  });
+
+  test('six and eight: only Place 6 and 8, pressed after hits; the line only to shoot', () => {
+    const watching = playAlone('sixeight', false);
+    assert.deepEqual(watching.placed, ['place6', 'place8']);
+    assert.ok(watching.most.place6 > 12 && watching.most.place6 <= 48, `pressed to ${watching.most.place6}`);
+    assert.ok(watching.most.place6 % 6 === 0);
+    assert.deepEqual(playAlone('sixeight', true).placed, ['pass', 'place6', 'place8']);
+  });
+
+  test('the iron cross: Place 5, 6 and 8, and the Field', () => {
+    const { placed, most } = playAlone('ironcross', false);
+    assert.deepEqual(placed, ['field', 'place5', 'place6', 'place8']);
+    assert.deepEqual([most.place5, most.place6, most.field], [10, 12, 10]);
+  });
+
+  test('the hardway dreamer: Pass, small odds, the Hardways, and a Yo when shooting', () => {
+    const watching = playAlone('hardway', false);
+    assert.deepEqual(watching.placed, ['hard10', 'hard4', 'hard6', 'hard8', 'odds-pass', 'pass']);
+    assert.ok(watching.most['odds-pass'] <= 10, 'about one times');
+    assert.ok(playAlone('hardway', true).placed.includes('yo'));
+  });
+
+  test('an NPC shooter throws 4 to 8 seconds after betting opens, or at once when everyone is ready', async () => {
+    const { room, shooter } = setup({ npcs: true });
+    // At 0.1, NPCs take the open seats and wait 1.4 s past Roll waking.
+    mock.method(Math, 'random', () => 0.1);
+    room.join('t-ana', 'Ana', 'UTC');
+    const npcs = [...room.players.values()].filter((p) => p.npc);
+    assert.ok(npcs.length > 0, 'NPCs sat down');
+    assert.ok(room.players.get(shooter()!)!.npc, 'an NPC has the dice while Ana is still connecting');
+    assert.equal(room.view().deadline, null, "and doesn't throw with nobody watching");
+    room.connect('t-ana');
+    assert.ok(room.players.get(shooter()!)!.bets.pass || room.players.get(shooter()!)!.bets.dont, 'the shooter bet the line');
+    await pass(TIMING.rollWakes + 1_350);
+    assert.equal(room.phase, 'betting');
+    await pass(100);
+    assert.equal(room.phase, 'throwing', 'they threw');
+    await pass(TIMING.throw + TIMING.result);
+    if (room.players.get(shooter()!)?.npc) {
+      room.setReady('t-ana', true);
+      await pass(50);
+      assert.equal(room.phase, 'throwing', 'Ana was ready, so they threw at once');
+    }
+  });
+
+  test('NPCs come and go between hands, shoot their turn, and never leave while shooting', async () => {
+    const { room, sit, shooter } = setup({ npcs: true });
+    const people = [sit('t-ana', 'Ana'), sit('t-bo', 'Bo')];
+    for (const p of people) p.wallet.bankroll = 1_000_000;
+    const start = new Map(people.map((p) => [p.token, holdings(p.wallet)]));
+    const npcsSeen = new Set<string>();
+    let npcThrows = 0;
+    for (let i = 0; i < 1200; i++) {
+      for (const p of people) {
+        const wish = Object.entries(randomLegalBets(room.point, p.wallet.bankroll)).filter(([id]) => !/^(dont)?come\d/.test(id));
+        try {
+          room.setBets(p.token, Object.fromEntries(wish.filter(() => Math.random() < 0.2)));
+        } catch {
+          // Not allowed with what's down: fine.
+        }
+      }
+      for (const p of room.players.values()) if (p.npc) npcsSeen.add(p.token);
+      let who = shooter();
+      if (!who) {
+        room.setBets('t-ana', room.point === null ? { pass: 5 } : {});
+        who = shooter() ?? 't-ana';
+      }
+      const holder = room.players.get(who)!;
+      assert.ok(holder.seat !== null, 'the shooter is seated');
+      if (holder.npc) {
+        npcThrows++;
+        for (const p of people) room.setReady(p.token, true);
+        mock.timers.tick(1);
+      } else {
+        if (room.point === null && !holder.bets.pass && !holder.bets.dont) room.setBets(who, { pass: 5 });
+        mock.timers.tick(TIMING.rollWakes);
+        room.roll(who);
+      }
+      assert.equal(room.phase, 'throwing', `throw ${i}`);
+      assert.ok(room.players.has(shooter()!), 'the shooter stays while the dice are out');
+      mock.timers.tick(TIMING.throw);
+      mock.timers.tick(TIMING.result);
+      for (const p of people) {
+        assert.equal(holdings(p.wallet), start.get(p.token)! + (p.wallet.games?.craps?.net ?? 0), `${p.name} after throw ${i}`);
+        assert.equal(p.wallet.onTables ?? 0, room.chipsHeld(p.token));
+      }
+      for (const p of room.players.values()) {
+        if (!p.npc) continue;
+        assert.ok(p.wallet.bankroll >= 0, `${p.name}'s bankroll`);
+        assert.ok(Object.values(p.bets).every((v) => Number.isInteger(v) && v > 0));
+      }
+    }
+    assert.equal(room.npcRefused, 0, 'no NPC bet was refused');
+    assert.ok(npcThrows > 50, `NPCs shot ${npcThrows} times`);
+    const seatedNow = [...room.players.values()].filter((p) => p.npc).length;
+    assert.ok(npcsSeen.size > seatedNow, 'NPCs came and went');
+  });
+
+  test('the last person leaving takes every NPC with them, bets and all', () => {
+    mock.method(Math, 'random', () => 0.1);
+    const { room, sit } = setup({ npcs: true });
+    sit('t-ana', 'Ana');
+    assert.ok([...room.players.values()].some((p) => p.npc));
+    room.leave('t-ana');
+    assert.ok(![...room.players.values()].some((p) => p.npc));
+    assert.equal(room.view().shooter, null);
   });
 });

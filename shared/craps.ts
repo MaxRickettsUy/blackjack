@@ -496,6 +496,8 @@ export interface CrapsPlayerView {
   bets: Bets;
   /** Taking their turn with the dice when it comes. */
   shoots: boolean;
+  /** Done betting for this throw (people only; it hurries an NPC shooter). */
+  ready: boolean;
   /** What the last throw did to their bets (until the next one). */
   outcomes: Outcome[];
   /** Their result on the last throw. */
@@ -538,5 +540,7 @@ export type CrapsMove =
   | { kind: 'clear' }
   /** The shooter throws. */
   | { kind: 'roll' }
+  /** Done betting for this throw, or not: an NPC shooter throws once every person here is. */
+  | { kind: 'ready'; ready: boolean }
   /** Take your turn with the dice when it comes, or let them pass you by. */
   | { kind: 'shoot'; on: boolean };

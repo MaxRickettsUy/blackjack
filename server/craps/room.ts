@@ -20,9 +20,11 @@ import {
   tidy,
 } from '../../shared/craps.ts';
 import type { CrapsStats } from '../../shared/types.ts';
+import { npcName, randInt } from '../npc.ts';
 import { RULES } from '../rules.ts';
-import { GameError, type HouseNpc, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
+import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
+import { type CrapsNpc, crapsNpcBankroll, crapsNpcBets, crapsNpcLow, newCrapsNpc } from './npc.ts';
 
 /**
  * A craps table (docs/craps-plan.md, part 5): six seats round one layout, and the dice going round
@@ -48,13 +50,11 @@ export const TIMING = {
   shooterClock: 20_000, // from then until the stickman throws for them (or the dice pass, on a come-out)
   throw: 1_500, // the dice tumbling, with nobody told how they'll land
   result: 3_000, // the throw called and the felt settled, before betting opens again
+  npcThrow: [1_000, 5_000], // an NPC shooter's wait after Roll wakes: 4 to 8 seconds after betting opens
 };
 
 /** Missed throws in a row before the dice pass to the next shooter. */
 const MISSES_TO_PASS = 2;
-
-/** House players at craps come in phase 5b (docs/craps-plan.md); until then a table seats people only. */
-export type CrapsNpc = HouseNpc;
 
 export interface CrapsPlayer extends Seat {
   npc: CrapsNpc | null;
@@ -62,6 +62,8 @@ export interface CrapsPlayer extends Seat {
   bets: Bets;
   /** Takes the dice when they come round. */
   shoots: boolean;
+  /** Done betting for this throw: when every person here is, an NPC shooter throws at once. */
+  ready: boolean;
   outcomes: Outcome[];
   lastNet: number | null;
   /** Winnings less losses in this shooter's hand, and whether they've had money on a throw of it. */
@@ -109,6 +111,12 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
   private misses = 0;
   /** Who last let the dice pass them by, so they aren't handed straight back. */
   private declined: string | null = null;
+  /** How long an NPC shooter waits once Roll wakes, unless everyone's ready sooner. */
+  private npcWait = 0;
+  /** A shooter's hand ended since NPCs last came and went. */
+  private handEnded = false;
+  /** NPC bets the checks refused: none, if their personalities are right (test/craps.test.ts). */
+  npcRefused = 0;
   /** When the shooter may throw. */
   private rollFrom: number | null = null;
   /** The dice in the air, or on the felt: drawn as they're thrown, shown only once they've landed. */
@@ -123,9 +131,9 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     code: string,
     private readonly onChange: (room: CrapsRoom) => void,
     wallets: Wallets,
-    opts: { look?: string | null } = {},
+    opts: { look?: string | null; npcs?: boolean } = {},
   ) {
-    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: false }, opts.look ?? null);
+    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: opts.npcs }, opts.look ?? null);
   }
 
   // ─── The shared table's hooks (server/table.ts) ────────────────────────
@@ -136,11 +144,24 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
   }
 
   protected newPlayer(seat: Seat & { npc: CrapsNpc | null }): CrapsPlayer {
-    return { ...seat, bets: {}, shoots: true, outcomes: [], lastNet: null, handNet: 0, inHand: false };
+    return { ...seat, bets: {}, shoots: true, ready: false, outcomes: [], lastNet: null, handNet: 0, inHand: false };
   }
 
-  protected newNpc(): { name: string; npc: CrapsNpc } {
-    throw new GameError('Craps has no house players yet.');
+  protected newNpc(taken: Set<string>) {
+    return { name: npcName(taken), npc: newCrapsNpc() };
+  }
+
+  protected npcBankroll(npc: CrapsNpc) {
+    return crapsNpcBankroll(npc);
+  }
+
+  /** An NPC leaving with the dice passes them first. Their chips on the felt go with them (NPC money isn't anyone's). */
+  protected npcLeaves(p: CrapsPlayer, why: string) {
+    if (this.shooter === p.token) {
+      p.seat = null;
+      this.passDice(null);
+    }
+    super.npcLeaves(p, why);
   }
 
   protected vacate(p: CrapsPlayer, _why: Vacate) {
@@ -167,10 +188,12 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
   }
 
   protected onSeated() {
+    this.npcBets();
     this.offerDice();
   }
 
   protected onSeatsChanged() {
+    this.clearOutNpcs();
     this.offerDice();
   }
 
@@ -251,6 +274,15 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     this.emit();
   }
 
+  /** Done betting (or not) for this throw. An NPC shooter throws as soon as every person here is. */
+  setReady(token: string, ready: boolean) {
+    const p = this.seated(token);
+    if (this.phase === 'throwing') throw new GameError('The dice are already out.');
+    p.ready = ready;
+    this.startClock();
+    this.emit();
+  }
+
   /** The shooter throws. */
   roll(token: string) {
     const p = this.seated(token);
@@ -273,10 +305,16 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     return (p.bets.pass ?? 0) > 0 || (p.bets.dont ?? 0) > 0;
   }
 
-  /** A seat with bets that can't come down, or chips in the air, is in play and can't be freed. */
+  /**
+   * A seat with bets that can't come down, or chips in the air, is in play and can't be freed. So is
+   * an NPC with the dice: they never leave while they're shooting.
+   */
   private afterChange() {
     for (const p of this.players.values()) {
-      p.inRound = betTotal(contractBets(p.bets, this.point)) > 0 || (this.phase === 'throwing' && betTotal(p.bets) > 0);
+      p.inRound =
+        betTotal(contractBets(p.bets, this.point)) > 0 ||
+        (this.phase === 'throwing' && betTotal(p.bets) > 0) ||
+        (!!p.npc && p.token === this.shooter);
     }
   }
 
@@ -326,6 +364,10 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
       this.addLog(`${p.name} has the dice`, 'info');
     }
     this.declined = null;
+    this.npcWait = randInt(TIMING.npcThrow[0], TIMING.npcThrow[1]);
+    // An NPC handed the dice on a come-out bets the line so they can shoot.
+    if (p.npc && this.phase === 'betting') this.npcBet(p);
+    this.afterChange();
     this.startClock();
   }
 
@@ -342,6 +384,7 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     this.shooter = null;
     this.rollFrom = null;
     this.declined = why && from ? from.token : null;
+    this.afterChange();
     const next = this.nextShooter(from?.seat ?? this.lastShooterSeat, this.declined);
     if (next) this.giveDice(next);
     else if (this.phase === 'betting') this.clearTimer();
@@ -352,8 +395,24 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     if (this.phase !== 'betting') return;
     if (!this.shooter || !this.anyoneHere()) return this.clearTimer();
     if (this.rollFrom === null) this.rollFrom = Date.now() + TIMING.rollWakes;
+    const holder = this.players.get(this.shooter);
+    if (holder?.npc) {
+      // An NPC shooter takes their time, but goes at once when every person here says they're ready.
+      const everyone = this.seatedPlayers().every((q) => q.npc || q.sockets === 0 || q.ready);
+      const at = everyone ? Date.now() : this.rollFrom + this.npcWait;
+      this.setDeadline(Math.max(0, at - Date.now()), () => this.npcThrows());
+      return;
+    }
     if (NO_TIMERS) return this.clearTimer();
     this.setDeadline(Math.max(0, this.rollFrom + TIMING.shooterClock - Date.now()), () => this.shooterTimedOut());
+  }
+
+  /** The NPC with the dice throws, if they can: on a come-out they need a line bet, or the dice pass. */
+  private npcThrows() {
+    const p = this.shooter ? this.players.get(this.shooter) : undefined;
+    if (!p?.npc || this.phase !== 'betting') return;
+    if (this.point === null && !this.hasLineBet(p)) return this.passDice(`${p.name} passed the dice`);
+    this.startThrow();
   }
 
   /** The shooter's clock ran out: the stickman throws for them, or on a come-out without a line bet, the dice pass. */
@@ -380,6 +439,7 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     this.call = null;
     for (const p of this.players.values()) {
       p.outcomes = [];
+      p.ready = false;
       if (betTotal(p.bets) > 0) p.inHand = true;
     }
     this.afterChange();
@@ -418,6 +478,8 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
         p.wallet.lastSeen = Date.now();
         p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll + (p.wallet.onTables ?? 0));
       }
+      // People's results go in the log; with NPCs too, a busy table would fill it every throw.
+      if (p.npc) continue;
       if (net > 0) this.addLog(`${p.name} won $${fmt(net)}`, 'win');
       else if (net < 0) this.addLog(`${p.name} lost $${fmt(-net)}`, 'lose');
     }
@@ -453,7 +515,13 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     else if (shooter && !shooter.shoots) this.passDice(`${shooter.name} passed the dice`);
     else if (shooter && this.misses >= MISSES_TO_PASS) this.passDice(`${shooter.name} missed their throws, so the dice pass`);
     this.seatWaiting();
-    this.manageNpcs();
+    // NPCs come and go between shooters' hands, not between throws.
+    if (this.handEnded) {
+      this.handEnded = false;
+      this.manageNpcs();
+    }
+    this.clearOutNpcs();
+    this.npcBets();
     this.offerDice();
   }
 
@@ -476,13 +544,60 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
         p.wallet.history.push(p.wallet.bankroll + (p.wallet.onTables ?? 0));
         if (p.wallet.history.length > HISTORY) p.wallet.history.splice(0, p.wallet.history.length - HISTORY);
       }
-      if (p.inHand && p.npc) p.npc.staying--;
+      if (p.npc && p.seat !== null) p.npc.staying--;
       p.inHand = false;
       p.handNet = 0;
     }
     this.handThrows = 0;
     this.handPoints = 0;
     this.misses = 0;
+    this.handEnded = true;
+  }
+
+  // ─── NPCs ──────────────────────────────────────────────────────────────
+
+  /** Every seated NPC makes their bets for the coming throw. */
+  private npcBets() {
+    if (this.phase !== 'betting') return;
+    for (const p of this.seatedPlayers()) if (p.npc) this.npcBet(p);
+    this.afterChange();
+  }
+
+  /**
+   * One NPC's bets, each change put through a person's checks in turn (a refusal is counted, and
+   * skipped). Low on chips with nothing on the felt, they buy more first.
+   */
+  private npcBet(p: CrapsPlayer) {
+    const npc = p.npc!;
+    if (p.wallet.bankroll < crapsNpcLow(npc) && betTotal(p.bets) === 0) {
+      p.wallet.bankroll += crapsNpcBankroll(npc);
+      p.wallet.history.push(p.wallet.bankroll);
+      this.addLog(`${p.name} bought more chips`, 'info');
+    }
+    const wants = crapsNpcBets(npc, p.bets, this.point, p.outcomes, this.shooter === p.token);
+    for (const [id, amount] of Object.entries(wants)) {
+      const next = { ...p.bets, [id]: amount };
+      const problem = betsProblem(p.bets, next, this.point, p.wallet.bankroll);
+      if (problem) {
+        // Not enough chips is their bankroll's doing, not their personality's.
+        if (!/bankroll/.test(problem)) this.npcRefused++;
+        continue;
+      }
+      this.move(p, amount - (p.bets[id] ?? 0));
+      p.bets = tidy(next);
+    }
+  }
+
+  /** With no person seated, every NPC goes, whatever they have down (NPC money is nobody's). */
+  private clearOutNpcs() {
+    if (this.seatedPlayers().some((p) => !p.npc)) return;
+    for (const p of this.seatedPlayers()) this.players.delete(p.token);
+    if (this.shooter && !this.players.has(this.shooter)) {
+      this.shooter = null;
+      this.rollFrom = null;
+      this.endHand();
+      this.clearTimer();
+    }
   }
 
   // ─── Views ─────────────────────────────────────────────────────────────
@@ -527,6 +642,7 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
       bank: p.wallet.bankroll,
       bets: { ...p.bets },
       shoots: p.shoots,
+      ready: p.ready,
       outcomes: this.phase === 'throwing' ? [] : p.outcomes,
       lastNet: this.phase === 'throwing' ? null : p.lastNet,
       handNet: p.handNet,

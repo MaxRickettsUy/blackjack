@@ -12,6 +12,9 @@ House players, or NPCs, keep tables lively when friends aren't around. They sit 
 | `test/holdem-npc.test.ts` | The poker brain's tests, including a measure of each personality |
 | `server/roulette/npc.ts` | Roulette's personalities and how each bets |
 | `test/roulette.test.ts` | Roulette's NPC tests, including how much of the wheel each personality covers |
+| `server/craps/npc.ts` | Craps' personalities and what each bets |
+| `server/craps/room.ts` | How craps NPCs bet before each throw, shoot when the dice come round, and buy more chips |
+| `test/craps.test.ts` | Craps' NPC tests: each personality alone over thousands of throws, and a table of them with people |
 
 ## Coming and going (every game)
 
@@ -39,7 +42,8 @@ Weekends add 0.2, up to a maximum of 0.95. A weekend runs from Friday 5pm to Mon
   - Two short of the target or more: two arrive.
   - One short: one arrives half the time.
   - Over the target: one leaves 35% of the time.
-- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30) and then "cashes out" or "leaves the table".
+- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30, craps 2 to 6 shooters' hands) and then "cashes out" or "leaves the table".
+- **Craps counts in hands, not throws:** NPCs arrive and leave only when a shooter's hand ends, never while they hold the dice, and the last person leaving takes them all, whatever they have on the felt.
 - **Hold'em's floor:** a poker table always has at least **two** NPCs while a person is seated, whatever the hour, in whatever seats people (and anyone waiting for one) leave free. Five people leave room for one, six for none. One who leaves is replaced straight away, rather than drifting back in with the next hand. The floor is `npcFloor` in `server/table.ts`, set by `server/holdem/room.ts`; the other games have none.
 - **Making room:** when people take seats, NPCs over the new limit "leave to make room", from the highest-numbered seat down.
 - **The last person leaving** takes every NPC with them.
@@ -196,6 +200,22 @@ They put their chips down the moment betting opens, so they're on the layout bef
 
 - **Bankroll:** they sit down with 30 to 80 times their chip, at least $50, and buy that much again once they can't cover one chip.
 - **Within limits:** bets they can't cover are cut from the end until they can, so they never go over their bankroll or $5,000.
+
+## Craps NPCs
+
+Before every throw, each NPC says what it would like to change on the felt, and the table puts each change through exactly the checks a person's bets go through, one at a time. One it can't cover is left off; one the rules refuse is counted (`npcRefused`), and the tests require none. They buy more chips (40 to 100 times their unit, at least $200) once they're below four units with nothing on the felt.
+
+| Kind | Weight | Unit | How they bet |
+|---|---|---|---|
+| Right bettor | 3 | $5, $10, $25 or $50 | Pass every come-out, then full 3-4-5x odds |
+| Dark side | 1 | $5, $10 or $25 | Don't Pass every come-out, then lays full 6x odds |
+| Come builder | 2 | $5, $10 or $15 | Pass with full odds, then a Come bet each throw until two or three numbers are covered (the Pass Line counts as one), with full odds on each |
+| Six and eight | 2 | $6, $12, $18 or $30 | Place 6 and 8 once there's a point. After a hit, 35% of the time they press it (double it), up to four times their unit. The line only when shooting, at $5 |
+| Iron cross | 1 | $5, $10 or $20 | Place 5 at their unit, Place 6 and 8 at the nearest $6 step to 1.2 units, and the Field every throw, so only a 7 loses. The line only when shooting, at $5 |
+| Hardway dreamer | 2 | $5 or $10 | Pass with about one times odds, every Hardway at a fifth of their unit, and a Yo 40% of the time when shooting |
+
+- **Sitting out:** a line bettor skips a come-out 8% of the time, unless they're shooting.
+- **Shooting:** an NPC handed the dice on a come-out bets the line first (the table minimum, for the Place bettors). They throw 1 to 5 seconds after the Roll button wakes, so 4 to 8 seconds after betting opens, or at once when every person at the table has pressed **Ready**. They never throw with no person connected.
 
 ## Adjusting them
 

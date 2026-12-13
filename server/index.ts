@@ -793,6 +793,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           else if (move?.kind === 'clear') craps(room).clearBets(token);
           else if (move?.kind === 'roll') craps(room).roll(token);
           else if (move?.kind === 'shoot') craps(room).setShoots(token, Boolean(move.on));
+          else if (move?.kind === 'ready') craps(room).setReady(token, Boolean(move.ready));
           break;
         }
 

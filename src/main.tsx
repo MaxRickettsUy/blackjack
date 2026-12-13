@@ -15,6 +15,7 @@ import { BuybackModal } from './components/Buyback.tsx';
 import { Daily } from './components/Daily.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
+import { CrapsPreview } from './components/craps/CrapsPreview.tsx';
 import { RoulettePreview } from './components/roulette/RoulettePreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby, gamePath } from './components/Lobby.tsx';
@@ -25,6 +26,7 @@ import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { BlackjackBank, BlackjackBankrolls, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
 import { HoldemBank, HoldemPlay, HoldemPlayers, HoldemSeatSettings } from './games/holdem.tsx';
+import { CrapsBank, CrapsPlay, CrapsPlayers, CrapsSeatSettings } from './games/craps.tsx';
 import { RouletteBank, RoulettePlay, RoulettePlayers } from './games/roulette.tsx';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
@@ -86,7 +88,7 @@ function App() {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    // Your chips at this table: blackjack's bankroll (or stack), your Hold'em stack, or your bankroll at roulette.
+    // Your chips at this table: blackjack's bankroll (or stack), your Hold'em stack, or your bankroll at roulette and craps.
     const chips = me ? ('bankroll' in me ? me.bankroll : 'stack' in me ? me.stack : me.bank) : null;
     // Away from a table, the lobby names its own page.
     if (conn.table) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
@@ -156,8 +158,13 @@ function App() {
     if (me) bank = <RouletteBank me={me} />;
     menuBottom = <RoulettePlayers table={table} me={conn.playerId} />;
   } else {
-    // Craps' table comes in phase 5c (docs/craps-plan.md); until then no table can be opened.
-    play = <p class="notice">Craps is coming soon.</p>;
+    const me = table.players.find((p) => p.id === conn.playerId);
+    play = <CrapsPlay table={table} conn={conn} />;
+    if (me) {
+      bank = <CrapsBank me={me} />;
+      menuTop = <CrapsSeatSettings me={me} send={conn.send} />;
+    }
+    menuBottom = <CrapsPlayers table={table} me={conn.playerId} />;
   }
 
   return (
@@ -234,7 +241,7 @@ function App() {
 
 const path = location.pathname.replace(/\/$/, '');
 render(
-  // The card gallery and the Hold'em and roulette previews are development tools: production builds leave them out.
+  // The card gallery and the Hold'em, roulette and craps previews are development tools: production builds leave them out.
   path === '/leaderboard' ? (
     <LeaderboardPage />
   ) : path === '/profile' ? (
@@ -245,6 +252,8 @@ render(
     <HoldemPreview />
   ) : import.meta.env.DEV && path === '/roulette-preview' ? (
     <RoulettePreview />
+  ) : import.meta.env.DEV && path === '/craps-preview' ? (
+    <CrapsPreview />
   ) : (
     <App />
   ),

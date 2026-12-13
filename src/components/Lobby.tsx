@@ -11,11 +11,12 @@ import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 import { Welcome } from './Welcome.tsx';
 import { BANKROLL_CHANGED } from './Daily.tsx';
+import { Die } from './craps/Dice.tsx';
 
 /*
  * The front of the casino, in three rooms:
  *   /          the entrance: a door for each game, and joining by code
- *   /blackjack, /poker, /roulette
+ *   /blackjack, /poker, /roulette, /craps
  *              a game's own room: its house rules, its open tables, and opening a new one
  *   /t/CODE    an invite: pick a name and sit down at that table
  */
@@ -78,7 +79,31 @@ export const GAMES: GameInfo[] = [
     blurb: 'One wheel, one layout, everyone’s chips in their own colour.',
     stakes: 'Chips from $1',
   },
+  {
+    game: 'craps',
+    path: '/craps',
+    name: 'Craps',
+    tagline: 'The dice go round, and the table wins together',
+    blurb: 'Take your turn with the dice. Make the point and the whole table cheers.',
+    stakes: 'Line bets from $5',
+  },
 ];
+
+/** How a hand of craps goes, in the craps room (docs/craps-plan.md, 5.7). */
+function CrapsHow() {
+  return (
+    <section class="room-how" aria-label="How a hand goes">
+      <h2 class="open-title">How a hand goes</h2>
+      <ol>
+        <li>Bet the Pass Line, then the shooter throws: 7 or 11 wins, 2, 3 or 12 loses.</li>
+        <li>Any other number becomes the point, and the puck goes ON.</li>
+        <li>The point again before a 7 wins. A 7 first loses, and the dice move on.</li>
+        <li>Once there's a point, add odds behind your bet: they pay true odds, with no house edge.</li>
+      </ol>
+      <p class="room-how-note">Pass with full odds is the best bet on the table; the one-roll props are the worst. Every throw is independent.</p>
+    </section>
+  );
+}
 
 /** Which room an address is: the entrance (`null`), or a game's. Anything unknown is the entrance. */
 export const gameAt = (path: string): GameKind | null => GAMES.find((g) => g.path === path.replace(/\/$/, ''))?.game ?? null;
@@ -189,8 +214,18 @@ const ART: Record<Exclude<GameKind, 'roulette' | 'craps'>, Card[]> = {
 };
 
 function GameArt({ game }: { game: GameKind }) {
-  // Craps has no door yet: its art comes with its table (docs/craps-plan.md, 5c).
-  if (game === 'craps') return null;
+  if (game === 'craps') {
+    return (
+      <div class="art art-craps" aria-hidden="true">
+        <div class="art-felt">
+          <div class="art-dice">
+            <Die face={5} size={30} />
+            <Die face={2} size={30} />
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (game === 'roulette') {
     return (
       <div class="art art-roulette" aria-hidden="true">
@@ -661,6 +696,7 @@ function GameRoom({
             {playing && <span class="room-count">{playing}</span>}
           </div>
           <OpenTables tables={listed} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} onNeedName={needName} />
+          {info.game === 'craps' && <CrapsHow />}
         </section>
 
         <form class="room-open" onSubmit={open}>

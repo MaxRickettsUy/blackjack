@@ -466,8 +466,15 @@ input {
 /* A door for each game: its table in miniature over its name. */
 .doors {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(12px, 2vw, 20px);
+}
+
+/* Four doors: two by two until there's room for all four across. */
+@media (max-width: 1100px) {
+  .doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .door {
@@ -663,6 +670,36 @@ a.door:hover .art-podium .first {
   border-radius: 999px;
   width: 92%;
   height: 82%;
+}
+
+/* Craps: two dice come to rest on the felt. */
+.art-craps .art-felt {
+  border-radius: 14px;
+}
+
+.art-dice {
+  display: flex;
+  gap: 10px;
+}
+
+.art-dice .cp-die:first-child {
+  transform: rotate(-14deg) translateY(-3px);
+}
+
+.art-dice .cp-die:last-child {
+  transform: rotate(9deg) translateY(4px);
+}
+
+a.door:hover .art-dice .cp-die {
+  transition: transform 0.35s var(--ease-out);
+}
+
+a.door:hover .art-dice .cp-die:first-child {
+  transform: rotate(-30deg) translate(-4px, -6px);
+}
+
+a.door:hover .art-dice .cp-die:last-child {
+  transform: rotate(24deg) translate(4px, 6px);
 }
 
 /* Roulette: a wheel on its felt. */
@@ -6799,4 +6836,705 @@ button.c-ring {
 /* Your chips sit beside Bust It, a little above the bottom row so they never touch stand. */
 .c-me:has(> .c-me-base) .c-bank {
   bottom: 64px;
+}
+
+/* ─── Craps ──────────────────────────────────────────────────────────────
+   One end of a craps table (docs/craps-plan.md, 5.7), drawn by src/components/craps and sketched
+   in the development-only /craps-preview: the last throws and the players, the dice tray with its
+   back wall, then the felt. Chips are each seat's colour, as at roulette (.rl-chip). */
+
+.cp-table-area {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cp-head {
+  padding: 8px 12px 4px;
+  min-width: 0;
+}
+
+/* The last throws, newest first: each total on a little ivory die, sevens in red, made points ringed. */
+.cp-recent {
+  display: flex;
+  gap: 4px;
+  margin: -3px -3px 0;
+  padding: 3px;
+  list-style: none;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, #000 80%, transparent);
+}
+
+.cp-throw {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-throw.seven {
+  background: var(--pip-red);
+  color: var(--ivory);
+}
+
+.cp-throw.made {
+  box-shadow: 0 0 0 2px var(--up);
+}
+
+.cp-throw.latest {
+  outline: 2px solid var(--brass-hi);
+  outline-offset: 1px;
+}
+
+.rl-player.shooting {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--brass-hi);
+}
+
+.cp-shooter-dice {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* The dice tray: the back wall of rubber pyramids along the top, the dice where they came to rest,
+   and the stickman's call. */
+.cp-tray {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 74px;
+  margin: 4px 12px 4px;
+  padding: 10px 14px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    linear-gradient(color-mix(in srgb, var(--felt-lo) 55%, transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    var(--felt);
+  box-shadow: inset 0 0 0 1px var(--hair), inset 0 10px 22px -10px rgb(0 0 0 / 0.8);
+}
+
+.cp-wall {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 9px;
+  background: conic-gradient(from 135deg at 50% 100%, var(--brass-lo) 0 90deg, transparent 0) 0 0 / 9px 9px repeat-x, var(--rail);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+.cp-tray-dice {
+  flex: none;
+  min-width: 92px;
+}
+
+.cp-call {
+  flex: 1;
+  margin: 0;
+  text-align: right;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--ivory);
+}
+
+.cp-call.loud {
+  font-size: 17px;
+  font-weight: 600;
+  animation: fade-in 0.25s ease both;
+}
+
+.cp-call.quiet {
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cp-hand {
+  color: var(--faint);
+}
+
+/* A die: ivory, dark pips, the ace in red. */
+.cp-die {
+  --die: 40px;
+  flex: none;
+  display: inline-grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: var(--die);
+  height: var(--die);
+  padding: calc(var(--die) * 0.12);
+  border-radius: calc(var(--die) * 0.2);
+  background: linear-gradient(145deg, #fffaf0, var(--ivory) 55%, var(--ivory-lo));
+  box-shadow: inset 0 calc(var(--die) * -0.05) 0 rgb(0 0 0 / 0.12), 0 calc(var(--die) * 0.08) calc(var(--die) * 0.15) calc(var(--die) * -0.04) rgb(0 0 0 / 0.6);
+}
+
+.cp-pip {
+  margin: 14%;
+  border-radius: 50%;
+}
+
+.cp-pip.on {
+  background: var(--ink);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+.cp-pip.red {
+  background: var(--pip-red);
+}
+
+.cp-dice {
+  display: flex;
+  gap: 8px;
+}
+
+/* Thrown from the shooter's end, off the back wall, and settling. */
+.cp-dice.rolling {
+  animation: cp-throw 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.cp-dice.rolling .cp-die {
+  animation: cp-tumble 0.32s linear infinite;
+}
+
+.cp-dice.rolling .second {
+  animation-duration: 0.27s;
+  animation-direction: reverse;
+}
+
+.cp-dice.landed .cp-die {
+  animation: cp-settle 0.45s var(--ease-out) both;
+}
+
+.cp-dice.landed .second {
+  animation-delay: 0.06s;
+}
+
+@keyframes cp-throw {
+  0% { transform: translate(min(60vw, 520px), 18px); }
+  55% { transform: translate(-10px, -10px); }
+  75% { transform: translate(8px, 3px); }
+  100% { transform: none; }
+}
+
+@keyframes cp-tumble {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cp-settle {
+  0% { transform: rotate(-28deg) scale(1.1); }
+  100% { transform: none; }
+}
+
+/* The felt. */
+.cp-felt-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  padding: 6px 18px 12px;
+}
+
+.cp-felt {
+  --line: rgb(245 237 220 / 0.82);
+  --gold: #f2cf73;
+  position: relative;
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  max-height: 560px;
+  padding: 8px;
+  border-radius: 12px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--felt) 62%, transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    radial-gradient(ellipse at 50% 30%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
+  box-shadow: 0 0 0 5px var(--rail), 0 0 0 6px var(--brass-lo), 0 14px 30px -12px rgb(0 0 0 / 0.8);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.cp-felt.wide {
+  max-width: 1000px;
+  max-height: 600px;
+}
+
+.cp-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(90px, 2.3fr) repeat(4, minmax(36px, 1fr)) auto;
+  gap: 5px;
+}
+
+.cp-spot {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  color: var(--ivory);
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.cp-felt.closed .cp-spot {
+  cursor: default;
+}
+
+.cp-spot.on {
+  background: rgb(240 200 120 / 0.22);
+}
+
+.cp-spot.won {
+  box-shadow: 0 0 0 2px var(--up), 0 0 18px rgb(143 240 164 / 0.4);
+  animation: cp-won 0.9s ease-in-out 2 both;
+}
+
+@keyframes cp-won {
+  50% { background: rgb(143 240 164 / 0.16); }
+}
+
+.cp-label {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+.cp-label.big {
+  font-size: clamp(18px, 5.4vw, 28px);
+}
+
+.cp-label.small {
+  font-size: 11px;
+}
+
+.cp-label.tiny {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.cp-bar {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+/* The six point boxes: Don't Come's strip on top, the number (a Place bet) in the middle, Come's
+   strip below. */
+.cp-boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 0;
+}
+
+.cp-box {
+  display: grid;
+  grid-template-rows: 0.6fr 1.7fr 0.8fr;
+  gap: 3px;
+  min-height: 0;
+}
+
+.cp-box > .cp-spot {
+  border-radius: 6px;
+}
+
+.cp-strip {
+  border-width: 1px;
+  border-style: dashed;
+}
+
+.cp-strip::before {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+.cp-strip.dc::before { content: "DC"; }
+.cp-strip.c::before { content: "COME"; }
+
+.cp-num-label {
+  /* The sans: in the serif, a 4 reads as a 1 from across the table. */
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: clamp(15px, 4.6vw, 26px);
+  letter-spacing: 0.02em;
+  color: var(--gold);
+}
+
+.cp-box.point .cp-num {
+  background: rgb(255 255 255 / 0.09);
+}
+
+.cp-num > .cp-chips {
+  top: 72%;
+}
+
+/* The puck: black OFF on a come-out, white ON over the point. */
+.cp-puck {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  animation: rl-pop 0.3s var(--ease-out) both;
+}
+
+.cp-puck.on {
+  top: -6px;
+  right: -6px;
+  background: #fff;
+  color: #111;
+  box-shadow: inset 0 0 0 2px #111, 0 3px 6px rgb(0 0 0 / 0.55);
+}
+
+.cp-puck.off {
+  top: -6px;
+  right: -6px;
+  background: #111;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fff, 0 3px 6px rgb(0 0 0 / 0.55);
+}
+
+.cp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 5px;
+  min-height: 0;
+}
+
+.cp-line-row {
+  grid-template-columns: minmax(0, 1fr) 74px;
+}
+
+.cp-come .cp-label {
+  color: #ef6a5c;
+}
+
+.cp-odds.idle {
+  opacity: 0.45;
+}
+
+.cp-field-numbers {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.cp-field-numbers .double,
+.cp-field-numbers .triple {
+  display: inline-grid;
+  place-items: center;
+  width: 1.45em;
+  height: 1.45em;
+  margin: 0 0.05em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  letter-spacing: 0;
+}
+
+.cp-field .cp-label {
+  font-size: 13px;
+}
+
+.cp-field-note {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+/* Chips on the felt: a stack per seat for each bet on a spot, odds offset beside the bet. */
+.cp-chips {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cp-group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateX(calc(var(--g) * 20px));
+}
+
+/* On the long bets the chips sit to the right, clear of the printing. */
+.cp-row > .cp-spot:not(.cp-odds) > .cp-chips,
+.cp-field > .cp-chips {
+  left: 80%;
+}
+
+.cp-group.odds .rl-chip {
+  outline: 1px dashed rgb(255 255 255 / 0.6);
+  outline-offset: 1px;
+}
+
+/* Under the felt: quick chat, the Props tab, reactions. */
+.cp-corners {
+  position: relative;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.cp-props-tab {
+  grid-column: 2;
+  padding: 6px 18px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.3);
+  color: var(--brass-hi);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.cp-props-tab.open {
+  background: var(--brass);
+  color: var(--ink);
+}
+
+/* The proposition box: beside the felt on a wide screen; a drawer over it on a phone. */
+.cp-props-wrap {
+  flex: 0 0 236px;
+  min-height: 0;
+}
+
+.cp-props-wrap.drawer {
+  position: absolute;
+  inset: 8px 8px 50px;
+  z-index: 7;
+  padding: 10px;
+  border-radius: 10px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--felt-lo) 70%, transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    var(--felt-lo);
+  box-shadow: 0 0 0 1px var(--hair), 0 -10px 30px rgb(0 0 0 / 0.5);
+  animation: cp-drawer 0.2s var(--ease-out) both;
+}
+
+@keyframes cp-drawer {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+.cp-props {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+}
+
+.cp-props-head {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cp-hardways,
+.cp-oneroll {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.cp-hardways {
+  flex: 1.2;
+  grid-auto-rows: 1fr;
+}
+
+.cp-oneroll {
+  flex: 2;
+  grid-auto-rows: 1fr;
+}
+
+.cp-prop {
+  min-height: 44px;
+  gap: 3px;
+}
+
+.cp-prop.wide {
+  grid-column: span 2;
+}
+
+.cp-prop-dice {
+  display: flex;
+  gap: 3px;
+}
+
+.cp-prop-pays {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.cp-prop-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cp-prop > .cp-chips {
+  left: 84%;
+}
+
+/* What you're pressing, named above your thumb (the roulette peek, a little wider). */
+.cp-peek {
+  max-width: 280px;
+  white-space: normal;
+  text-align: center;
+}
+
+/* The dock. */
+.cp-dock {
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  min-height: calc(150px + env(safe-area-inset-bottom));
+}
+
+.cp-dock .timer-bar {
+  top: 0;
+  bottom: auto;
+}
+
+.cp-roll {
+  min-width: 100px;
+}
+
+.cp-waiting {
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cp-result {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+.cp-felt-total {
+  color: var(--muted);
+}
+
+/* A wide screen: a bigger tray, and the props beside the felt. */
+.cp-table-area.wide .cp-tray {
+  width: min(1000px, calc(100% - 48px));
+  height: 92px;
+  margin: 6px auto;
+}
+
+.cp-table-area.wide .cp-felt-wrap {
+  padding: 10px 24px 16px;
+}
+
+.cp-felt.wide .cp-main {
+  grid-template-rows: minmax(120px, 2.3fr) repeat(4, minmax(46px, 1fr)) auto;
+}
+
+.cp-felt.wide .cp-line-row {
+  grid-template-columns: minmax(0, 1fr) 120px;
+}
+
+.cp-felt.wide .cp-field-numbers {
+  font-size: 20px;
+}
+
+.cp-felt.wide .cp-label.small {
+  font-size: 13px;
+}
+
+/* A short phone: a tighter tray and dock, so the felt keeps its height. */
+@media (max-height: 740px) {
+  .cp-tray {
+    height: 60px;
+  }
+  .cp-dock {
+    gap: 6px;
+    padding-top: 6px;
+    min-height: calc(118px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-dice.rolling,
+  .cp-dice.rolling .cp-die,
+  .cp-dice.landed .cp-die {
+    animation: none;
+  }
+}
+
+/* The craps room's four lines on how a hand goes. */
+.room-how {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.15);
+}
+
+.room-how ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.room-how-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* At craps, what you have down on the felt, beside the bankroll in the top bar. */
+.topbar-felt {
+  font-size: 0.8em;
+  color: var(--muted);
 }

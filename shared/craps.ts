@@ -203,6 +203,42 @@ export function maxOdds(bets: Bets, id: string, point: Point | null): number {
   return flat * (b.kind === 'odds' ? ODDS_TIMES[n] : LAY_TIMES);
 }
 
+/**
+ * What tapping a chip of `chip` dollars onto `id` makes it: the next amount that suits its steps
+ * and limits (a $5 chip on Place 6 makes it $6, odds stop at their most), or null if it can't grow.
+ * The dock uses this, so a tap never asks for a bet the table would refuse for its size.
+ */
+export function addChip(bets: Bets, id: string, chip: number, point: Point | null): number | null {
+  const b = BETS.get(id);
+  if (!b) return null;
+  const now = bets[id] ?? 0;
+  if (b.kind === 'odds' || b.kind === 'lay') {
+    const most = maxOdds(bets, id, point);
+    if (!most) return null;
+    const step = oddsStep(id, point);
+    const next = Math.min(most, Math.max(now + step, Math.round((now + chip) / step) * step));
+    return next > now ? next : null;
+  }
+  let next = Math.max(b.min, Math.round((now + chip) / b.step) * b.step);
+  if (next <= now) next = now + b.step;
+  next = Math.min(next, b.max);
+  return next > now ? next : null;
+}
+
+/** Full odds behind every bet of yours that can take them and hasn't got them all: Max odds. */
+export function maxOddsChanges(bets: Bets, point: Point | null): Bets {
+  const out: Bets = {};
+  for (const [id, b] of BETS) {
+    if (b.kind !== 'odds' && b.kind !== 'lay') continue;
+    const most = maxOdds(bets, id, point);
+    if (most > (bets[id] ?? 0)) out[id] = most;
+  }
+  return out;
+}
+
+/** Each bet's house edge as a percentage for the felt: "1.52%". */
+export const edgeLabel = (id: string) => `${(edgeOf(id) * 100).toFixed(2).replace(/\.00$/, '')}%`;
+
 // ─── What a bet can do once it's down ───────────────────────────────────────
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;

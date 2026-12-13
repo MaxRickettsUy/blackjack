@@ -11,7 +11,7 @@ import { Felt, targetOf } from './Felt.tsx';
 
 /**
  * A craps table (docs/craps-plan.md, 5.7): the last throws and who's playing across the top, the
- * dice tray with its back wall and the stickman's call, then the felt with everyone's chips. On a
+ * dice tray with the stickman's call, then the felt with everyone's chips. On a
  * wide screen the proposition box stands beside the felt; on a phone it's a drawer.
  */
 
@@ -77,7 +77,7 @@ function usePayouts(view: CrapsView, me: string | null, area: { current: HTMLEle
 
 /**
  * A flick up the tray throws the dice, for the shooter on a phone: a quick swipe upwards (or
- * towards the back wall) from anywhere on it. A tap does nothing, so it can't throw by accident.
+ * sideways) from anywhere on it. A tap does nothing, so it can't throw by accident.
  */
 function useFlick(onThrow: (() => void) | undefined) {
   const start = useRef<{ x: number; y: number; at: number } | null>(null);
@@ -148,7 +148,7 @@ export function CrapsTable({
   onReact?: (emoji: string) => void;
   /** Throw the dice: given only while you can (you're the shooter and Roll has woken). */
   onThrow?: () => void;
-  /** Throw the dice across the felt, against a back wall along its top, instead of in the tray (useDiceOnFelt). */
+  /** Throw the dice across the felt instead of in the tray (useDiceOnFelt). */
   diceOnFelt?: boolean;
 }) {
   const area = useRef<HTMLElement>(null);
@@ -209,7 +209,6 @@ export function CrapsTable({
       <div class={`cp-tray${onThrow ? ' ready' : ''}${diceOnFelt ? ' slim' : ''}`} {...flick}>
         {!diceOnFelt && (
           <>
-            <div class="cp-wall" aria-hidden="true" />
             <div class="cp-tray-dice">
               <DicePair dice={view.dice} rolling={view.phase === 'throwing'} size={wide ? 46 : 38} throwKey={view.throws} />
             </div>
@@ -229,7 +228,6 @@ export function CrapsTable({
           wide={wide}
           corners={onReact ? [<ChatButton key="chat" onSay={onReact} />, <ReactButton key="react" onReact={onReact} />] : undefined}
           onRules={() => setRules(true)}
-          wall={diceOnFelt}
         />
         {diceOnFelt && <FeltDice dice={view.dice} phase={view.phase} throws={view.throws} size={wide ? 40 : 30} />}
         <div class="rl-reaction-layer">

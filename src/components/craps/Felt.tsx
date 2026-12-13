@@ -83,7 +83,6 @@ export function Felt({
   wide = false,
   corners,
   onRules,
-  wall = false,
 }: {
   seats: SeatBets[];
   /** Your own bets, as you see them now, for what a strip or odds target can do. */
@@ -100,8 +99,6 @@ export function Felt({
   corners?: [preact.ComponentChildren, preact.ComponentChildren];
   /** Open the rules. */
   onRules?: () => void;
-  /** A back wall along the felt's top edge, for dice thrown across it. */
-  wall?: boolean;
 }) {
   const felt = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<{ target: string; x: number; y: number } | null>(null);
@@ -200,7 +197,7 @@ export function Felt({
   return (
     <div
       ref={felt}
-      class={`cp-felt${wide ? ' wide' : ''}${disabled ? ' closed' : ''}${propsUp ? ' props-up' : ''}${wall ? ' walled' : ''}`}
+      class={`cp-felt${wide ? ' wide' : ''}${disabled ? ' closed' : ''}${propsUp ? ' props-up' : ''}`}
       onPointerDown={(e) => {
         if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
         if ((e.target as HTMLElement).closest('button')) return;
@@ -238,7 +235,6 @@ export function Felt({
         if (e.pointerType === 'mouse') setPressed(null);
       }}
     >
-      {wall && <div class="cp-felt-wall" aria-hidden="true" />}
       <div class="cp-main">
         <div class="cp-boxes">
           {POINTS.map((n) => (

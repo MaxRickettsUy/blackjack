@@ -6845,7 +6845,7 @@ button.c-ring {
 /* ─── Craps ──────────────────────────────────────────────────────────────
    One end of a craps table (docs/craps-plan.md, 5.7), drawn by src/components/craps and sketched
    in the development-only /craps-preview: the last throws and the players, the dice tray with its
-   back wall, then the felt. Chips are each seat's colour, as at roulette (.rl-chip). */
+   stickman's call, then the felt. Chips are each seat's colour, as at roulette (.rl-chip). */
 
 .cp-table-area {
   /* How much of the felt's weave is washed out at craps: the felt's own colour laid back over it.
@@ -6913,7 +6913,7 @@ button.c-ring {
   gap: 2px;
 }
 
-/* The dice tray: the back wall of rubber pyramids along the top, the dice where they came to rest,
+/* The dice tray: the dice where they came to rest,
    and the stickman's call. */
 .cp-tray {
   position: relative;
@@ -6922,7 +6922,7 @@ button.c-ring {
   gap: 12px;
   height: 74px;
   margin: 4px 12px 4px;
-  padding: 14px 14px 0;
+  padding: 0 14px;
   border-radius: 12px;
   overflow: hidden;
   /* The weave laid over with soft-light, as every other felt is: on its own it reads as grain. */
@@ -6939,26 +6939,6 @@ button.c-ring {
   touch-action: none;
   cursor: grab;
   box-shadow: inset 0 0 0 1.5px var(--brass), inset 0 10px 22px -10px rgb(0 0 0 / 0.8);
-}
-
-/* One rubber pyramid seen from above, for the back walls: the four faces of a square, the top and
-   left catching the light, the right and bottom in shadow. Tiled to make the wall. */
-.cp-table-area,
-.cp-felt {
-  --pyramids: conic-gradient(from -45deg, #7a7a76 0 25%, #303030 0 50%, #141414 0 75%, #4c4c4a 0);
-}
-
-.cp-wall {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 14px;
-  background: var(--pyramids) 0 0 / 7px 7px, #111;
-  box-shadow:
-    inset 0 -1px 0 rgb(0 0 0 / 0.7),
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 3px 6px rgb(0 0 0 / 0.55);
 }
 
 .cp-tray-dice {
@@ -7025,7 +7005,7 @@ button.c-ring {
   gap: 8px;
 }
 
-/* Thrown from the shooter's end, off the back wall, and settling. */
+/* Thrown from the shooter's end, across the tray, and settling. */
 .cp-dice.rolling {
   animation: cp-throw 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
@@ -7738,33 +7718,13 @@ button.c-ring {
 }
 
 /* ─── Craps: dice thrown across the felt (an experiment, useDiceOnFelt) ───────────────────────
-   The tray keeps only the stickman's call; the felt gets a back wall down its left side, and the
-   dice fly in from the shooter's end (past the right-hand edge), crack off the wall about 0.8s in,
+   The tray keeps only the stickman's call, and the dice fly in from the shooter's end (past the
+   felt's right-hand edge), bounce off the far edge on the left about 0.8s in,
    roll back and settle on the left of the layout. They're drawn away as betting opens. */
 
 .cp-tray.slim {
   height: 44px;
   padding-top: 0;
-}
-
-.cp-felt.walled {
-  padding-left: 26px;
-}
-
-/* The back wall: two columns of small rubber pyramids, each face shaded as if lit from the top
-   left (--pyramids), set in a dark rubber strip that throws a shadow onto the felt. */
-.cp-felt-wall {
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 5px;
-  width: 16px;
-  border-radius: 3px;
-  background: var(--pyramids) 0 0 / 8px 8px, #111;
-  box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.7),
-    inset 1px 0 0 rgb(255 255 255 / 0.08),
-    3px 0 6px rgb(0 0 0 / 0.55);
 }
 
 .cp-felt-dice {
@@ -7786,7 +7746,7 @@ button.c-ring {
   filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45));
 }
 
-/* In the air: big and spinning, smaller as it comes down onto the felt, off the wall, settling. */
+/* In the air: big and spinning, smaller as it comes down onto the felt, off the far edge, settling. */
 .cp-felt-dice.thrown .cp-felt-die {
   animation: cp-fly 1.5s var(--delay) both;
 }

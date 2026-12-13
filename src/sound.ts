@@ -32,7 +32,7 @@ const CLIPS = {
   // (5.1-6.8s) and settling; played to 7.6s (WHEEL_FADE). Fetched only at a roulette table (265 KB).
   wheel: { url: '/sounds/wheel.mp3', start: 0, gain: 0.3 },
   // Dice shaken in a hand (0.1-2.4s, quiet) and thrown down (2.74-3.16s). Played from 2.06s: a
-  // moment's rattle as they leave the hand, then the clatter as they hit the back wall. Recorded
+  // moment's rattle as they leave the hand, then the clatter as they hit the far end. Recorded
   // quiet (it peaks 18 dB down), hence the gain, set a little under the chips so the throw doesn't
   // jump out. Fetched only at a craps table (64 KB).
   dice: { url: '/sounds/dice.mp3', start: 2.06, gain: 1.7 },
@@ -552,7 +552,7 @@ function thud(at: number, gain: number) {
  * A throw, in step with the dice crossing the tray (CrapsTable's 1.5s throw), which reach the back
  * wall about 0.8s in. The recording, started 0.12s after the throw so its clatter (0.68s into the
  * part played) lands on the wall; or, until it has loaded, a synthesised one: a couple of soft
- * landings on the felt, the two dice cracking off the back wall, then bounces back that quicken
+ * landings on the felt, the two dice cracking off the far end, then bounces back that quicken
  * and die away as they settle.
  */
 export function playDiceThrow() {
@@ -562,7 +562,7 @@ export function playDiceThrow() {
   thud(t + 0.32, 0.12);
   thud(t + 0.5, 0.1);
   clack(t + 0.62, 0.12, 0.9);
-  // The back wall: both dice, a beat apart.
+  // The far end: both dice, a beat apart.
   clack(t + 0.8, 0.34);
   clack(t + 0.835, 0.28, 1.08);
   let at = t + 0.98;

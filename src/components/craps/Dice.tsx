@@ -67,7 +67,7 @@ function seeded(seed: number) {
 
 /**
  * Where each die goes on throw `n`, as positions in the felt's box, travelling east to west:
- * thrown in from past the felt's right-hand edge (the shooter's end), against the back wall down
+ * thrown in from past the felt's right-hand edge (the shooter's end), off the far edge on the left,
  * its left side, a bounce back, and where it rests, somewhere on the left of the layout. The second
  * die follows the first, a little apart.
  */
@@ -97,7 +97,7 @@ function pathFor(n: number) {
 
 /**
  * The dice thrown across the felt (useDiceOnFelt): they fly in from the shooter's end on the right,
- * bounce off the back wall on the left and settle on the layout, tumbling through random faces until the real ones
+ * bounce off the far edge on the left and settle on the layout, tumbling through random faces until the real ones
  * arrive. They stay while the throw is called, then are drawn away as betting opens, so they never
  * sit over a bet someone wants. Laid over the felt, they let every tap through.
  */

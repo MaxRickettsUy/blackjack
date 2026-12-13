@@ -21,7 +21,7 @@ export const BUYBACK_NAMES: Record<BuybackGame, string> = {
   wheel: 'Prize wheel',
   plinko: 'Chip drop',
   scratch: 'Scratch card',
-  highlow: 'High–low',
+  highlow: 'High-low',
 };
 
 /** What the browser is shown of a buyback in progress (never anything it shouldn't know yet). */

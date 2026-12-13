@@ -128,7 +128,7 @@ function Scratch({ view, move }: { view: Extract<BuybackView, { game: 'scratch' 
   );
 }
 
-/** High–low: guess the next card; each right guess climbs the ladder; cash out whenever. */
+/** High-low: guess the next card; each right guess climbs the ladder; cash out whenever. */
 function HighLow({ view, move }: { view: Extract<BuybackView, { game: 'highlow' }>; move: (m: BuybackMove) => void }) {
   const note = view.last === 'right' ? 'Right!' : view.last === 'wrong' ? 'Wrong guess' : view.last === 'tie' ? 'Same rank: guess again' : 'Higher or lower than this card?';
   return (

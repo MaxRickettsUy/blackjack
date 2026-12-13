@@ -179,7 +179,7 @@ export function HoldemDock({
       note = `You're out of chips, and your bankroll is below ${money(BUYBACK_BELOW)}.`;
       button = (
         <button type="button" class="btn primary" onClick={onBuyback}>
-          Play for a buyback · win up to {money(BUYBACK_MAX)}
+          Play for a buyback and win up to {money(BUYBACK_MAX)}
         </button>
       );
     } else if (onLeave && bank < view.blinds.big) {

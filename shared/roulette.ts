@@ -38,7 +38,7 @@ export interface Spot {
   kind: SpotKind;
   numbers: readonly number[];
   pays: number;
-  /** How it reads: "17", "Split 14–17", "Red". */
+  /** How it reads: "17", "Split 14 and 17", "Red". */
   label: string;
 }
 
@@ -56,25 +56,25 @@ export const SPOTS: ReadonlyMap<string, Spot> = (() => {
 
   for (let n = 0; n <= 36; n++) add(`n${n}`, 'straight', [n], String(n));
 
-  for (const n of [1, 2, 3]) add(`s0-${n}`, 'split', [0, n], `Split 0–${n}`);
+  for (const n of [1, 2, 3]) add(`s0-${n}`, 'split', [0, n], `Split 0 and ${n}`);
   for (let n = 1; n <= 36; n++) {
-    if (column(n) < 3) add(`s${n}-${n + 1}`, 'split', [n, n + 1], `Split ${n}–${n + 1}`);
-    if (n <= 33) add(`s${n}-${n + 3}`, 'split', [n, n + 3], `Split ${n}–${n + 3}`);
+    if (column(n) < 3) add(`s${n}-${n + 1}`, 'split', [n, n + 1], `Split ${n} and ${n + 1}`);
+    if (n <= 33) add(`s${n}-${n + 3}`, 'split', [n, n + 3], `Split ${n} and ${n + 3}`);
   }
 
-  for (let n = 1; n <= 34; n += 3) add(`st${n}`, 'street', [n, n + 1, n + 2], `Street ${n}–${n + 2}`);
-  add('t0-1-2', 'trio', [0, 1, 2], 'Trio 0–1–2');
-  add('t0-2-3', 'trio', [0, 2, 3], 'Trio 0–2–3');
+  for (let n = 1; n <= 34; n += 3) add(`st${n}`, 'street', [n, n + 1, n + 2], `Street ${n} to ${n + 2}`);
+  add('t0-1-2', 'trio', [0, 1, 2], 'Trio 0, 1 and 2');
+  add('t0-2-3', 'trio', [0, 2, 3], 'Trio 0, 2 and 3');
 
   for (let n = 1; n <= 32; n++) {
-    if (column(n) < 3) add(`c${n}-${n + 4}`, 'corner', [n, n + 1, n + 3, n + 4], `Corner ${n}–${n + 4}`);
+    if (column(n) < 3) add(`c${n}-${n + 4}`, 'corner', [n, n + 1, n + 3, n + 4], `Corner ${n}, ${n + 1}, ${n + 3} and ${n + 4}`);
   }
   add('f', 'first-four', [0, 1, 2, 3], 'First four');
 
-  for (let n = 1; n <= 31; n += 3) add(`l${n}`, 'line', [n, n + 1, n + 2, n + 3, n + 4, n + 5], `Six line ${n}–${n + 5}`);
+  for (let n = 1; n <= 31; n += 3) add(`l${n}`, 'line', [n, n + 1, n + 2, n + 3, n + 4, n + 5], `Six line ${n} to ${n + 5}`);
 
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  for (const d of [1, 2, 3]) add(`d${d}`, 'dozen', range(d * 12 - 11, d * 12), `${d * 12 - 11}–${d * 12}`);
+  for (const d of [1, 2, 3]) add(`d${d}`, 'dozen', range(d * 12 - 11, d * 12), `${d * 12 - 11} to ${d * 12}`);
   for (const c of [1, 2, 3]) add(`col${c}`, 'column', range(1, 36).filter((n) => column(n) === c), `Column ${c}`);
 
   const all = range(1, 36);
@@ -82,8 +82,8 @@ export const SPOTS: ReadonlyMap<string, Spot> = (() => {
   add('black', 'even-money', all.filter((n) => colourOf(n) === 'black'), 'Black');
   add('odd', 'even-money', all.filter((n) => n % 2 === 1), 'Odd');
   add('even', 'even-money', all.filter((n) => n % 2 === 0), 'Even');
-  add('low', 'even-money', range(1, 18), '1–18');
-  add('high', 'even-money', range(19, 36), '19–36');
+  add('low', 'even-money', range(1, 18), '1 to 18');
+  add('high', 'even-money', range(19, 36), '19 to 36');
   return spots;
 })();
 

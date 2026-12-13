@@ -105,7 +105,7 @@ export function RouletteDock({
           <div class="dock-row">
             <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
             <button type="button" class="btn primary" onClick={onBuyback}>
-              Play for a buyback · win up to $1,000
+              Play for a buyback and win up to $1,000
             </button>
           </div>
         ) : (
@@ -171,7 +171,7 @@ export function RouletteDock({
   if (view.phase === 'spinning') {
     return (
       <section class="dock rl-dock">
-        <p class="dock-note rl-dock-note">{riding ? `No more bets · ${money(riding)} on the wheel` : "No more bets. You're in on the next spin."}</p>
+        <p class="dock-note rl-dock-note">{riding ? `No more bets. You have ${money(riding)} on the wheel.` : "No more bets. You're in on the next spin."}</p>
       </section>
     );
   }

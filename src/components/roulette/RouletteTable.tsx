@@ -196,7 +196,7 @@ export function RouletteTable({
               {showNet ? (
                 <span class={`rl-player-bet ${p.lastNet! > 0 ? 'up' : p.lastNet! < 0 ? 'down' : ''}`}>{money(p.lastNet!, { sign: true })}</span>
               ) : (
-                <span class="rl-player-bet">{betTotal(bets) ? money(betTotal(bets)) : '–'}</span>
+                betTotal(bets) > 0 && <span class="rl-player-bet">{money(betTotal(bets))}</span>
               )}
             </li>
           );

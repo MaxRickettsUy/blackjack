@@ -92,7 +92,7 @@ export interface HoldemView extends TableCommon {
 /** The felt's two printed lines at a Hold'em table. */
 export function holdemPrint(view: Pick<HoldemView, 'blinds' | 'buyIn'>): readonly [string, string] {
   const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
-  return [`No-limit Hold'em`, `Blinds ${$(view.blinds.small)}/${$(view.blinds.big)} · Buy in ${$(view.buyIn.min)} to ${$(view.buyIn.max)}`];
+  return [`No-limit Hold'em`, `Blinds ${$(view.blinds.small)}/${$(view.blinds.big)}. Buy in ${$(view.buyIn.min)} to ${$(view.buyIn.max)}`];
 }
 
 /** Everything in the middle: the pots plus the bets in front of players. */

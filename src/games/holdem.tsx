@@ -117,7 +117,7 @@ export function HoldemSeatSettings({ table, me, send }: { table: HoldemView; me:
     <>
       <div class="stack-setting">
         <span>
-          Your chips · {money(chips)}
+          Your chips: {money(chips)}
           {me.bank !== null && ` of ${money(me.bank)}`}
           <span class="listed-note">
             Blinds {stakesLabel(table.blinds)}. Bring up to {money(table.buyIn.max)} from your bankroll; it goes back when you leave.

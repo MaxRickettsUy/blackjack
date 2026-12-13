@@ -39,7 +39,7 @@ function SideHint({ target }: { target: BetTarget }) {
         'Tap a side bet circle in your seat to bet on it'
       ) : (
         <>
-          <strong>{SIDE_INFO[target].name}</strong> · {SIDE_INFO[target].summary}
+          <strong>{SIDE_INFO[target].name}:</strong> {SIDE_INFO[target].summary}
         </>
       )}
     </p>
@@ -338,7 +338,7 @@ export function Dock({
       <div class="dock-row">
         <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
         <button class="btn primary" onClick={() => send({ t: 'buyback' })}>
-          Play for a buyback · win up to $1,000
+          Play for a buyback and win up to $1,000
         </button>
       </div>
     );

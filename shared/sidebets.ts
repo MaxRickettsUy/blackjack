@@ -27,7 +27,7 @@ export const SIDE_INFO: Record<SideBet, { name: string; short: string; wins: str
     name: 'Perfect Pairs',
     short: 'Pairs',
     wins: 'Your first two cards are a pair',
-    summary: 'Pair 6:1 · same colour 12:1 · same suit 25:1',
+    summary: 'Pair 6:1, same colour 12:1, same suit 25:1',
     pays: [
       ['Mixed pair (red and black)', 6],
       ['Coloured pair (same colour)', 12],
@@ -38,7 +38,7 @@ export const SIDE_INFO: Record<SideBet, { name: string; short: string; wins: str
     name: 'Lucky Ladies',
     short: 'Ladies',
     wins: 'Your first two cards total 20',
-    summary: '20 4:1 · suited 10:1 · matched 25:1 · Q♥ Q♥ 200:1',
+    summary: 'Any 20 4:1, suited 10:1, matched 25:1, Q♥ Q♥ 200:1',
     pays: [
       ['Any 20', 4],
       ['Suited 20', 10],
@@ -51,7 +51,7 @@ export const SIDE_INFO: Record<SideBet, { name: string; short: string; wins: str
     name: 'Bust It',
     short: 'Bust It',
     wins: 'The dealer busts',
-    summary: '3 cards 1:1 · 4 cards 2:1 · 5 cards 9:1 · 6+ 50:1 up',
+    summary: '3 cards 1:1, 4 cards 2:1, 5 cards 9:1, 6 or more 50:1 and up',
     pays: [
       ['Busts with 3 cards', 1],
       ['With 4 cards', 2],

@@ -572,7 +572,7 @@ function CompactHoldem({ view, me, skew, reactions, onReact, onAct, raise }: Hol
             <BankStacks amount={total - side} size={18} max={4} kinds={4} label={`Pot: ${money(total - side)}`} denominations={POKER_DENOMINATIONS} />
             <span>
               Pot {money(total - side)}
-              {side > 0 && <span class="pk-c-side"> · Side {money(side)}</span>}
+              {side > 0 && <span class="pk-c-side">, side pot {money(side)}</span>}
             </span>
           </span>
         ) : (
@@ -681,7 +681,7 @@ function MySeat({
       {!acting && (state || p.bet > 0) && (
         <span class="c-me-state">
           {state}
-          {p.bet > 0 && !p.last?.amount && <span class="c-me-wager">{state ? ' · ' : 'Bet '}{money(p.bet)}</span>}
+          {p.bet > 0 && !p.last?.amount && <span class="c-me-wager">{state ? ' ' : 'Bet '}{money(p.bet)}</span>}
         </span>
       )}
       {view.button === p.seat && <span class="pk-dealer-btn pk-me-btn">D</span>}

@@ -9,7 +9,7 @@
  *   small type, set in a code font when `mono`. The top curve holds about 30 characters at full
  *   size and the bottom about 55; longer lines shrink to fit (see Table.tsx).
  */
-const RULES_LINE = 'Blackjack pays 3 to 2 · Dealer stands on all 17s';
+const RULES_LINE = 'Blackjack pays 3 to 2. Dealer stands on all 17s';
 
 export const THEMES = {
   XMAS: { name: 'Holiday table', minBet: 25, print: ['Happy holidays', RULES_LINE] },

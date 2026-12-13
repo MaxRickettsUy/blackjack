@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { BETS, type Bets, type CrapsView, betTotal } from '../../../shared/craps.ts';
+import { BETS, type Bets, type CrapsView, type Outcome, betTotal } from '../../../shared/craps.ts';
 import { money } from '../../format.ts';
 import type { Reaction } from '../../net.ts';
 import { ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
@@ -110,12 +110,59 @@ function useWide(box: { current: HTMLElement | null }) {
   return wide;
 }
 
+/** How a bet is named in a sentence: "Place 6", "the Field", "your Come bet". */
+const betName = (id: string) => {
+  const label = BETS.get(id)?.label ?? id;
+  return ['field', 'pass'].includes(id) ? `The ${label}` : label;
+};
+
+/** The most bets the line spells out; the rest are counted. */
+const MOST_LISTED = 3;
+
+/**
+ * What the last throw did to your bets, in plain sentences: "Place 6 won $7. The Field lost $5.
+ * Come moved to 8." Wins first, then losses, then bets that came back, stood or moved. Bets the throw
+ * left alone aren't mentioned. Null if it touched none of yours.
+ */
+export function throwSummary(outcomes: readonly Outcome[]): string | null {
+  const rank = { win: 0, lose: 1, push: 2, stand: 3, travel: 4 } as const;
+  const lines = [...outcomes]
+    .sort((a, b) => rank[a.outcome] - rank[b.outcome])
+    .map((o) => {
+      const name = betName(o.bet);
+      switch (o.outcome) {
+        case 'win':
+          return `${name} won ${money(o.paid!)}.`;
+        case 'lose':
+          return `${name} lost ${money(o.amount)}.`;
+        case 'push':
+          return `${name} came back to you.`;
+        case 'stand':
+          return `${name} stands on 12.`;
+        case 'travel':
+          return `${name} moved to ${o.to!.replace(/\D/g, '')}.`;
+      }
+    });
+  if (!lines.length) return null;
+  const more = lines.length - MOST_LISTED;
+  return more > 0 ? `${lines.slice(0, MOST_LISTED).join(' ')} And ${more} more.` : lines.join(' ');
+}
+
 /** What the tray says: who's shooting, no more bets, or the stickman's call for the last throw. */
 function Call({ view, me, flick }: { view: CrapsView; me: string | null; flick: boolean }) {
   const shooter = view.players.find((p) => p.id === view.shooter);
   const who = shooter ? (shooter.id === me ? 'You have' : `${shooter.name} has`) : null;
   if (view.phase === 'throwing') return <p class="cp-call">Dice are out</p>;
-  if (view.phase === 'result' && view.call) return <p class="cp-call loud">{view.call}</p>;
+  if (view.phase === 'result' && view.call) {
+    const mine = view.players.find((p) => p.id === me);
+    const summary = mine ? throwSummary(mine.outcomes) : null;
+    return (
+      <div class="cp-call-stack">
+        <p class="cp-call loud">{view.call}</p>
+        {summary && <p class="cp-mine">{summary}</p>}
+      </div>
+    );
+  }
   if (flick) return <p class="cp-call quiet">Flick the dice up the felt, or press Roll.</p>;
   if (!who) return <p class="cp-call quiet">Bet the Pass Line to take the dice.</p>;
   return (

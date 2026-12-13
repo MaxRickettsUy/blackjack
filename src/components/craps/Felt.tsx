@@ -60,16 +60,17 @@ function Chips({ target, seats }: { target: string; seats: SeatBets[] }) {
 function describe(target: string, point: Point | null, mine: Bets): { title: string; line: string } {
   const m = /^odds-(dont)?come(\d+)$/.exec(target);
   if (m && !mine[`${m[1] ?? ''}come${m[2]}`]) {
-    return { title: `${m[1] ? "Don't Come" : 'Come'} bets on ${m[2]}`, line: `land here when ${m[2]} is thrown` };
+    return { title: `${m[1] ? "Don't Come" : 'Come'} bets on ${m[2]}`, line: `They move here when ${m[2]} is thrown.` };
   }
   const b = BETS.get(target)!;
   if ((target === 'odds-pass' && !mine.pass) || (target === 'odds-dont' && !mine.dont)) {
-    return { title: b.label, line: point ? `true odds, behind your ${target === 'odds-pass' ? 'Pass Line' : "Don't Pass"} bet` : 'once there is a point' };
+    const line = target === 'odds-pass' ? 'Pass Line' : "Don't Pass";
+    return { title: b.label, line: point ? `Put a ${line} bet down first. Odds go behind it.` : `Odds go behind your ${line} bet once there is a point.` };
   }
   const odds = b.kind === 'odds' || b.kind === 'lay';
   const step = odds ? oddsStep(target, point) : b.step;
-  const steps = step > 1 ? ` · in $${step}s` : '';
-  return { title: b.label, line: `pays ${paysLabel(target, point)} · ${odds ? 'no house edge' : `${edgeLabel(target)} edge`}${steps}` };
+  const steps = step > 1 ? ` Bet in $${step} steps.` : '';
+  return { title: b.label, line: `Pays ${paysLabel(target, point)}. ${odds ? 'No house edge.' : `House edge ${edgeLabel(target)}.`}${steps}` };
 }
 
 export function Felt({
@@ -154,7 +155,7 @@ export function Felt({
                 <Die face={n / 2} size={15} />
               </span>
               <span class="cp-prop-pays">
-                Hard {n} · {paysLabel(`hard${n}`)}
+                Hard {n} pays {paysLabel(`hard${n}`)}
               </span>
             </>,
           ),
@@ -162,7 +163,7 @@ export function Felt({
       </div>
       <p class="cp-props-head">One roll</p>
       <div class="cp-oneroll">
-        {spot('any7', 'cp-prop wide', <span class="cp-prop-name">Any 7 · {paysLabel('any7')}</span>)}
+        {spot('any7', 'cp-prop wide', <span class="cp-prop-name">Any 7 pays {paysLabel('any7')}</span>)}
         {(
           [
             ['aces', 1, 1],
@@ -180,12 +181,12 @@ export function Felt({
                 <Die face={b} size={15} />
               </span>
               <span class="cp-prop-pays">
-                {BETS.get(id)!.label} · {paysLabel(id)}
+                {BETS.get(id)!.label} pays {paysLabel(id)}
               </span>
             </>,
           ),
         )}
-        {spot('anycraps', 'cp-prop wide', <span class="cp-prop-name">Any craps · {paysLabel('anycraps')}</span>)}
+        {spot('anycraps', 'cp-prop wide', <span class="cp-prop-name">Any craps pays {paysLabel('anycraps')}</span>)}
       </div>
     </div>
   );
@@ -271,7 +272,7 @@ export function Felt({
               <span class="double">2</span> 3 4 9 10 11 <span class="triple">12</span>
             </span>
             <span class="cp-label">Field</span>
-            <span class="cp-field-note">2 pays double · 12 pays triple</span>
+            <span class="cp-field-note">2 pays double, 12 pays triple</span>
           </>,
         )}
         <div class="cp-row cp-line-row">

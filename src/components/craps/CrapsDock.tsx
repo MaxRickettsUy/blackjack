@@ -65,7 +65,7 @@ export function CrapsDock({
   if (view.phase === 'throwing') {
     return (
       <section class="dock cp-dock">
-        <p class="dock-note rl-dock-note">{total ? `Dice are out · ${money(total)} on the felt` : 'Dice are out'}</p>
+        <p class="dock-note rl-dock-note">{total ? `Dice are out. You have ${money(total)} on the felt.` : 'Dice are out.'}</p>
       </section>
     );
   }
@@ -108,7 +108,7 @@ export function CrapsDock({
         <div class="dock-row">
           <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
           <button type="button" class="btn primary" onClick={onBuyback}>
-            Play for a buyback · win up to $1,000
+            Play for a buyback and win up to $1,000
           </button>
         </div>
       ) : (

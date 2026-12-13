@@ -116,12 +116,12 @@ function Call({ view, me, flick }: { view: CrapsView; me: string | null; flick: 
   const who = shooter ? (shooter.id === me ? 'You have' : `${shooter.name} has`) : null;
   if (view.phase === 'throwing') return <p class="cp-call">Dice are out</p>;
   if (view.phase === 'result' && view.call) return <p class="cp-call loud">{view.call}</p>;
-  if (flick) return <p class="cp-call quiet">Flick the dice up the felt, or press Roll</p>;
+  if (flick) return <p class="cp-call quiet">Flick the dice up the felt, or press Roll.</p>;
+  if (!who) return <p class="cp-call quiet">Bet the Pass Line to take the dice.</p>;
   return (
     <p class="cp-call quiet">
-      {who ? `${who} the dice` : 'Bet the Pass Line to take the dice'}
-      {shooter && view.handThrows > 0 && <span class="cp-hand"> · throw {view.handThrows + 1}</span>}
-      {!view.point && <span class="cp-hand"> · coming out</span>}
+      {view.point ? `${who} the dice. ` : `${who} the dice for the come-out roll. `}
+      {view.handThrows > 0 && <span class="cp-hand">Throw {view.handThrows + 1}.</span>}
     </p>
   );
 }
@@ -196,7 +196,7 @@ export function CrapsTable({
               {showNet ? (
                 <span class={`rl-player-bet ${p.lastNet! > 0 ? 'up' : 'down'}`}>{money(p.lastNet!, { sign: true })}</span>
               ) : (
-                <span class="rl-player-bet">{betTotal(bets) ? money(betTotal(bets)) : '–'}</span>
+                betTotal(bets) > 0 && <span class="rl-player-bet">{money(betTotal(bets))}</span>
               )}
             </li>
           );

@@ -1359,6 +1359,14 @@ a.door:hover .art-holdem .card {
   animation: fade-in 0.4s ease both;
 }
 
+/* Hold'em's wide table: the message fits within the board's width (FitLine), clear of the cards
+   shown at the side seats. */
+.ov-message {
+  width: 480px;
+  text-align: center;
+  overflow: visible;
+}
+
 .message-text .countdown {
   display: inline-block;
   min-width: 1.2em;
@@ -4209,6 +4217,9 @@ a.door:hover .art-holdem .card {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* A long result is shrunk to fit this width rather than running off the screen (FitLine). */
+  min-width: 0;
+  padding: 0 12px;
   font-family: var(--serif);
   font-style: italic;
   font-size: 18px;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DEAL_FLIGHT, DEAL_STEP, type HoldemPlayerView, type HoldemView, type Pot, actionLabel, holdemPrint, holeCardDelays, potTotal } from '../../../shared/holdem.ts';
 import type { Card, PublicCard } from '../../../shared/types.ts';
 import { feltPrint } from '../../../shared/themes.ts';
@@ -236,6 +236,42 @@ function stateLine(p: HoldemPlayerView, view: HoldemView, mine = false): string 
   return p.last ? actionLabel(p.last) : '';
 }
 
+/** The least a felt message is shrunk to before it's left to run over (it never has, in practice). */
+const MIN_FIT = 0.55;
+
+/**
+ * A felt message on one line, shrunk just enough to fit the space it sits in: "Sebastian wins
+ * $1,240 with full house, kings full of sevens" won't fit a phone's width at full size. Kept to
+ * one line rather than wrapping, so nothing around it moves. Measured again when the text or the
+ * space changes.
+ */
+function FitLine({ children }: { children: preact.ComponentChildren }) {
+  const text = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const el = text.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const fit = () => {
+      // scrollWidth ignores the transform, so this is always the line's full width.
+      const need = el.scrollWidth;
+      const pad = getComputedStyle(box);
+      const room = box.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+      setScale(need > room && need > 0 ? Math.max(MIN_FIT, room / need) : 1);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <span ref={text} class="message-text" role="status" style={scale < 1 ? { transform: `scale(${scale})` } : undefined}>
+      {children}
+    </span>
+  );
+}
+
 /** The street, or the result, in a line on the felt. */
 function feltMessage(view: HoldemView, skew: number): preact.ComponentChildren {
   switch (view.street) {
@@ -407,9 +443,7 @@ function WideOval({ view, me, skew, reactions, onAct, raise, scale }: HoldemTabl
       })}
       {message && (
         <div class="felt-message ov-message" style={at([CENTER[0], 440])}>
-          <span class="message-text" role="status">
-            {message}
-          </span>
+          <FitLine>{message}</FitLine>
         </div>
       )}
 
@@ -563,9 +597,7 @@ function CompactHoldem({ view, me, skew, reactions, onReact, onAct, raise }: Hol
       </div>
       <div class="c-message">
         {message ? (
-          <span class="message-text" role="status">
-            {message}
-          </span>
+          <FitLine>{message}</FitLine>
         ) : total > 0 ? (
           <span class="pk-c-pot">
             {/* Everything in the middle, bets not yet gathered in included: the phone shows no bets at the seats. */}

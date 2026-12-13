@@ -7508,16 +7508,6 @@ button.c-ring {
   color: var(--muted);
 }
 
-.cp-result {
-  margin: 0;
-  text-align: center;
-  font-size: 14px;
-}
-
-.cp-felt-total {
-  color: var(--muted);
-}
-
 /* A wide screen: a bigger tray, and the props beside the felt. */
 .cp-table-area.wide .cp-tray {
   width: min(1000px, calc(100% - 48px));

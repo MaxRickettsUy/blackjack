@@ -11,7 +11,8 @@ import { Countdown } from '../Countdown.tsx';
  * eraser, Undo, Max odds and Clear, and the one thing to press, which depends on who has the dice:
  * Roll if it's you (it wakes after a moment, so everyone can bet), Ready if an NPC is shooting
  * (they throw once every person is), or nothing but a note if a friend is. While the dice are out,
- * what you have on the felt; once they land, how the throw went for you.
+ * what you have on the felt. How a throw went shows on the table (the stickman's call, and each
+ * player's result on their badge), not here.
  */
 
 export const CRAPS_CHIPS: Denomination[] = [1, 5, 25, 100, 500];
@@ -103,22 +104,6 @@ export function CrapsDock({
   return (
     <section class="dock cp-dock">
       {view.deadline && view.phase === 'betting' && <Countdown deadline={view.deadline} skew={skew} bar />}
-      {view.phase === 'result' && (
-        <p class="dock-note cp-result">
-          {me.lastNet === null || me.lastNet === 0 ? (
-            view.call
-          ) : me.lastNet > 0 ? (
-            <>
-              You won <strong class="up">{money(me.lastNet)}</strong>
-            </>
-          ) : (
-            <>
-              You lost <strong class="down">{money(-me.lastNet)}</strong>
-            </>
-          )}
-          {total > 0 && <span class="cp-felt-total"> · {money(total)} on the felt</span>}
-        </p>
-      )}
       {broke ? (
         <div class="dock-row">
           <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>

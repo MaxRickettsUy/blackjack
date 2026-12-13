@@ -33,8 +33,9 @@ const CLIPS = {
   wheel: { url: '/sounds/wheel.mp3', start: 0, gain: 0.3 },
   // Dice shaken in a hand (0.1-2.4s, quiet) and thrown down (2.74-3.16s). Played from 2.06s: a
   // moment's rattle as they leave the hand, then the clatter as they hit the back wall. Recorded
-  // quiet (it peaks 18 dB down), hence the gain. Fetched only at a craps table (64 KB).
-  dice: { url: '/sounds/dice.mp3', start: 2.06, gain: 2.4 },
+  // quiet (it peaks 18 dB down), hence the gain, set a little under the chips so the throw doesn't
+  // jump out. Fetched only at a craps table (64 KB).
+  dice: { url: '/sounds/dice.mp3', start: 2.06, gain: 1.7 },
 } as const;
 type Clip = keyof typeof CLIPS;
 

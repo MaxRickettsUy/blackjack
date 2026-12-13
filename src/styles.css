@@ -7728,9 +7728,9 @@ button.c-ring {
 }
 
 /* ─── Craps: dice thrown across the felt (an experiment, useDiceOnFelt) ───────────────────────
-   The tray keeps only the stickman's call; the felt gets a back wall along its top edge, and the
-   dice fly in from the shooter's end (below the felt), crack off the wall about 0.8s in, roll back
-   and settle over the point boxes. They're drawn away as betting opens. */
+   The tray keeps only the stickman's call; the felt gets a back wall down its left side, and the
+   dice fly in from the shooter's end (past the right-hand edge), crack off the wall about 0.8s in,
+   roll back and settle on the left of the layout. They're drawn away as betting opens. */
 
 .cp-tray.slim {
   height: 44px;
@@ -7738,18 +7738,19 @@ button.c-ring {
 }
 
 .cp-felt.walled {
-  padding-top: 20px;
+  padding-left: 20px;
 }
 
 .cp-felt-wall {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  top: 5px;
-  height: 9px;
+  top: 10px;
+  bottom: 10px;
+  left: 5px;
+  width: 9px;
   border-radius: 3px;
-  background: conic-gradient(from 135deg at 50% 100%, var(--brass-lo) 0 90deg, transparent 0) 0 0 / 9px 9px repeat-x, var(--rail);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
+  /* Rubber pyramids, pointing out across the felt. */
+  background: conic-gradient(from 45deg at 100% 50%, var(--brass-lo) 0 90deg, transparent 0) 0 0 / 9px 9px repeat-y, var(--rail);
+  box-shadow: 2px 0 4px rgb(0 0 0 / 0.5);
 }
 
 .cp-felt-dice {
@@ -7815,7 +7816,7 @@ button.c-ring {
 @keyframes cp-dice-away {
   to {
     opacity: 0;
-    transform: translateY(24px) scale(0.9);
+    transform: translateX(24px) scale(0.9);
   }
 }
 

@@ -66,27 +66,28 @@ function seeded(seed: number) {
 }
 
 /**
- * Where each die goes on throw `n`, as positions in the felt's box: thrown in from below the felt
- * (the shooter's end), against the back wall along the top, a bounce back, and where it rests,
- * somewhere over the point boxes. The second die follows the first, a little apart.
+ * Where each die goes on throw `n`, as positions in the felt's box, travelling east to west:
+ * thrown in from past the felt's right-hand edge (the shooter's end), against the back wall down
+ * its left side, a bounce back, and where it rests, somewhere on the left of the layout. The second
+ * die follows the first, a little apart.
  */
 function pathFor(n: number) {
   const r = seeded(n + 1);
-  const x0 = 40 + r() * 20;
+  const y0 = 38 + r() * 24;
   const wall = 22 + r() * 50;
-  const rest = Math.min(68, Math.max(16, wall + (r() - 0.5) * 24));
-  const restY = 9 + r() * 16;
+  const rest = Math.min(68, Math.max(22, wall + (r() - 0.5) * 24));
+  const restX = 10 + r() * 18;
   return [0, 1].map((i) => {
     const spread = i === 0 ? 0 : 1;
     return {
-      '--x0': `calc(${x0}% + ${spread * 26}px)`,
-      '--y0': `calc(100% + ${30 + spread * 10}px)`,
-      '--x1': `calc(${wall}% + ${spread * (14 + r() * 20)}px)`,
-      '--y1': `${2 + r() * 2}%`,
-      '--xb': `calc(${(wall + rest) / 2}% + ${spread * 30}px)`,
-      '--yb': `${restY + 8 + r() * 6}%`,
-      '--x2': `calc(${rest}% + ${spread * (34 + r() * 16)}px)`,
-      '--y2': `calc(${restY}% + ${spread * (r() * 22 - 11)}px)`,
+      '--x0': `calc(100% + ${30 + spread * 10}px)`,
+      '--y0': `calc(${y0}% + ${spread * 26}px)`,
+      '--x1': `${2 + r() * 2}%`,
+      '--y1': `calc(${wall}% + ${spread * (14 + r() * 20)}px)`,
+      '--xb': `${restX + 8 + r() * 6}%`,
+      '--yb': `calc(${(wall + rest) / 2}% + ${spread * 30}px)`,
+      '--x2': `calc(${restX}% + ${spread * (r() * 22 - 11)}px)`,
+      '--y2': `calc(${rest}% + ${spread * (34 + r() * 16)}px)`,
       '--spin': `${(r() < 0.5 ? -1 : 1) * ((2 + Math.floor(r() * 2)) * 360)}deg`,
       '--rest': `${Math.floor(r() * 50) - 25}deg`,
       '--delay': `${spread * 0.05}s`,
@@ -95,8 +96,8 @@ function pathFor(n: number) {
 }
 
 /**
- * The dice thrown across the felt (useDiceOnFelt): they fly in from the shooter's end, bounce off
- * the back wall and settle on the layout, tumbling through random faces until the real ones
+ * The dice thrown across the felt (useDiceOnFelt): they fly in from the shooter's end on the right,
+ * bounce off the back wall on the left and settle on the layout, tumbling through random faces until the real ones
  * arrive. They stay while the throw is called, then are drawn away as betting opens, so they never
  * sit over a bet someone wants. Laid over the felt, they let every tap through.
  */

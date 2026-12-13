@@ -39,7 +39,7 @@ export const Profile: StoryObj<{ newcomer: boolean }> = {
   args: { newcomer: false },
   parameters: {
     api: (args: { newcomer: boolean }) => ({
-      '/api/profile': args.newcomer ? sampleProfile({ name: null, emoji: null, total: 1000, bankroll: 1000, profit: 0, stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: 1000, rebuys: 0 }, backs: [], holdem: null, roulette: null }) : sampleProfile(),
+      '/api/profile': args.newcomer ? sampleProfile({ name: null, emoji: null, total: 1000, bankroll: 1000, profit: 0, stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: 1000, rebuys: 0 }, backs: [], holdem: null, roulette: null, craps: null }) : sampleProfile(),
     }),
   },
   render: (args) => <ProfilePage key={String(args.newcomer)} />,

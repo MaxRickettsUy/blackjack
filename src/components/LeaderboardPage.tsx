@@ -5,7 +5,7 @@ import { money } from '../format.ts';
 import { lastTable, playerToken } from '../net.ts';
 import { NameIcon } from './Emoji.tsx';
 
-/** What a view counts: hands at the card games, spins at roulette, and rounds of either overall. */
+/** What a view counts: hands at the card games and craps (a shooter's hand), spins at roulette, and rounds of any overall. */
 const unit = (game: LeaderGame): [string, string] => (game === 'roulette' ? ['spin', 'spins'] : game === 'all' ? ['round', 'rounds'] : ['hand', 'hands']);
 
 function Row({ row, game }: { row: LeaderRow; game: LeaderGame }) {
@@ -32,6 +32,7 @@ const VIEWS: { game: LeaderGame; label: string }[] = [
   { game: 'blackjack', label: 'Blackjack' },
   { game: 'holdem', label: "Hold'em" },
   { game: 'roulette', label: 'Roulette' },
+  { game: 'craps', label: 'Craps' },
 ];
 
 export function LeaderboardPage() {

@@ -227,6 +227,20 @@ function ProfileDetails({
               <span class={profile.roulette.net > 0 ? 'up' : profile.roulette.net < 0 ? 'down' : ''}>{money(profile.roulette.net, { sign: true })}</span>
             </p>
           )}
+          {/* Craps, once you've had money on a hand: hands, how many came out ahead, points you made
+              with the dice, your longest hand as shooter, and your net. */}
+          {profile.craps && profile.craps.hands > 0 && (
+            <p class="profile-stats">
+              Craps: {profile.craps.hands.toLocaleString()} {profile.craps.hands === 1 ? 'hand' : 'hands'}, {profile.craps.won} won
+              {profile.craps.pointsMade > 0 && (
+                <>
+                  , {profile.craps.pointsMade} {profile.craps.pointsMade === 1 ? 'point' : 'points'} made
+                </>
+              )}
+              {profile.craps.longestHand > 1 && <>, longest hand {profile.craps.longestHand} throws</>},{' '}
+              <span class={profile.craps.net > 0 ? 'up' : profile.craps.net < 0 ? 'down' : ''}>{money(profile.craps.net, { sign: true })}</span>
+            </p>
+          )}
         </>
       )}
 

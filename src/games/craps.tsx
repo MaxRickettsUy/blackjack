@@ -7,7 +7,7 @@ import { NameIcon } from '../components/Emoji.tsx';
 import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
-import { playBetChange, playChip } from '../sound.ts';
+import { playBetChange, playChip, useCrapsSounds } from '../sound.ts';
 
 /**
  * Craps' parts of the casino shell (src/main.tsx): the table and its dock, your bankroll in the
@@ -61,11 +61,44 @@ function useMyBets(view: CrapsView, me: CrapsPlayerView | undefined, conn: Conne
 }
 
 /** The table and its dock, or a note while you wait for a seat or after you've left it. */
+/**
+ * Whether you can throw now: you have the dice (or nobody does and you shoot), Roll has woken, and
+ * on a come-out you've bet the line. Ticks over as Roll wakes.
+ */
+function useCanThrow(view: CrapsView, me: CrapsPlayerView | undefined, bets: Bets, skew: number) {
+  const [, tick] = useState(0);
+  const now = Date.now() + skew;
+  useEffect(() => {
+    if (view.rollFrom === null || view.rollFrom <= now) return;
+    const t = setTimeout(() => tick((n) => n + 1), view.rollFrom - now + 20);
+    return () => clearTimeout(t);
+  }, [view.rollFrom]);
+  if (!me || view.phase !== 'betting') return false;
+  const holder = view.players.find((p) => p.id === view.shooter);
+  if (holder ? holder.id !== me.id : !me.shoots) return false;
+  if (view.rollFrom !== null && now < view.rollFrom) return false;
+  return view.point !== null || (bets.pass ?? 0) > 0 || (bets.dont ?? 0) > 0;
+}
+
 export function CrapsPlay({ table, conn }: { table: CrapsView; conn: Connection }) {
+  useCrapsSounds(table, conn.playerId);
   const me = table.players.find((p) => p.id === conn.playerId);
   const [placing, setPlacing] = useState<Placing>(5);
   const { shown, change, undo } = useMyBets(table, me, conn);
   const canBet = !!me && table.phase !== 'throwing';
+  const canThrow = useCanThrow(table, me, shown, conn.skew);
+  const roll = () => conn.send({ t: 'craps', move: { kind: 'roll' } });
+  // Space throws on a computer, unless you're typing somewhere.
+  useEffect(() => {
+    if (!canThrow) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || (e.target as HTMLElement).closest('input, textarea, select, button')) return;
+      e.preventDefault();
+      roll();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [canThrow]);
 
   const place = (target: string) => {
     if (!canBet) return;
@@ -83,6 +116,7 @@ export function CrapsPlay({ table, conn }: { table: CrapsView; conn: Connection 
         canBet={canBet}
         reactions={conn.reactions}
         onReact={me ? (emoji) => conn.send({ t: 'react', emoji }) : undefined}
+        onThrow={canThrow ? roll : undefined}
       />
       {me ? (
         <CrapsDock

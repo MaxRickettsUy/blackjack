@@ -39,7 +39,7 @@ const meta: Meta<Args> = {
   },
   args: { path: '/', tables: 'some', returning: true, error: '' },
   argTypes: {
-    path: { control: 'inline-radio', options: ['/', '/blackjack', '/poker', '/roulette'] },
+    path: { control: 'inline-radio', options: ['/', '/blackjack', '/poker', '/roulette', '/craps'] },
     tables: { control: 'inline-radio', options: ['some', 'none'] },
     returning: { control: 'boolean', description: 'Someone with a bankroll and a name, or a first visit' },
   },
@@ -55,6 +55,7 @@ export const RoomOnAPhone: Story = { args: { path: '/poker' }, globals: { viewpo
 export const BlackjackRoom: Story = { args: { path: '/blackjack' } };
 export const PokerRoom: Story = { args: { path: '/poker' } };
 export const RouletteRoom: Story = { args: { path: '/roulette' } };
+export const CrapsRoom: Story = { args: { path: '/craps' } };
 export const NoOpenTables: Story = { args: { path: '/blackjack', tables: 'none' } };
 export const FirstVisit: Story = { args: { returning: false } };
 export const WithAnError: Story = { args: { path: '/blackjack', error: "That table's gone. Pick another, or open your own." } };

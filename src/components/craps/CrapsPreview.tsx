@@ -19,7 +19,7 @@ import {
 } from '../../../shared/craps.ts';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
 import { money } from '../../format.ts';
-import { playBetChange, playChip } from '../../sound.ts';
+import { playBetChange, playChip, useCrapsSounds } from '../../sound.ts';
 import { CrapsDock, type Placing } from './CrapsDock.tsx';
 import { CrapsTable } from './CrapsTable.tsx';
 import { apply, tapChanges } from './tap.ts';
@@ -92,6 +92,12 @@ export function CrapsPreview() {
     { dice: [6, 3], point: null },
   ]);
   const [rollFrom, setRollFrom] = useState(() => Date.now() + TIMES.wakes);
+  // Draw again as Roll wakes, so the tray takes a flick from then.
+  const [, wake] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => wake((n) => n + 1), Math.max(0, rollFrom - Date.now()) + 20);
+    return () => clearTimeout(t);
+  }, [rollFrom]);
   const [bank, setBank] = useState(1_000);
   const [mine, setMine] = useState<Bets>({});
   const [undo, setUndo] = useState<Bets[]>([]);
@@ -218,6 +224,8 @@ export function CrapsPreview() {
     secret: false,
   };
   const me = view.players.find((p) => p.id === 'me')!;
+  useCrapsSounds(view, 'me');
+  const canThrow = phase === 'betting' && shooterIs === 'me' && Date.now() >= rollFrom && (point !== null || !!mine.pass || !!mine.dont);
   const themed = theme && isThemeCode(theme) ? theme : null;
 
   return (
@@ -256,7 +264,7 @@ export function CrapsPreview() {
         <span class="rl-bank">{money(bank)}</span>
       </header>
       <main class="rl-table">
-        <CrapsTable view={view} me="me" mine={mine} onPlace={place} canBet={phase !== 'throwing'} />
+        <CrapsTable view={view} me="me" mine={mine} onPlace={place} canBet={phase !== 'throwing'} onThrow={canThrow ? throwNow : undefined} />
         <CrapsDock
           view={view}
           me={me}

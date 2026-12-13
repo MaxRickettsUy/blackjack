@@ -175,7 +175,7 @@ export function sampleProfile(over: Partial<Profile> = {}): Profile {
     backs: ['MEOW', 'WEED'],
     holdem: { hands: 86, won: 21, showdowns: 30, biggestPot: 412, net: 136 },
     roulette: { spins: 40, won: 15, biggestWin: 175, net: -60 },
-    craps: null,
+    craps: { hands: 18, won: 7, pointsMade: 3, longestHand: 14, biggestWin: 120, net: 45 },
     ...over,
   };
 }

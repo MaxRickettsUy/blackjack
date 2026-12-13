@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PlayerView, BlackjackView } from '../shared/types.ts';
+import type { CrapsView } from '../shared/craps.ts';
 import { type Bets, type RouletteView, betTotal } from '../shared/roulette.ts';
 import { sideTotal } from '../shared/sidebets.ts';
 
@@ -513,4 +514,76 @@ export function useRouletteSounds(table: RouletteView, me: string | null) {
       if (was.phase === 'landed' && mine && betTotal(mine.bets) > 0) playChipRiffle();
     }
   }, [table.phase, table.spin]);
+}
+
+// ─── Craps ──────────────────────────────────────────────────────────────
+
+/**
+ * One die striking something hard: a sharp, slightly tuned clack, the sound of acetate dice. A
+ * short ping (the die ringing) under a burst of filtered noise (the hit), both gone in a few
+ * hundredths of a second.
+ */
+function clack(at: number, gain: number, pitch = 1) {
+  if (!ctx) return;
+  swish(at, { from: 3400 * pitch, q: 4, gain: gain * 0.8, attack: 0.001, decay: 0.03 });
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.value = (1900 + Math.random() * 500) * pitch;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(gain * 0.35 * VOLUME, at + 0.002);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+  osc.connect(env).connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + 0.06);
+}
+
+/** A die landing on the felt: a soft, low thud. */
+function thud(at: number, gain: number) {
+  swish(at, { from: 700 + Math.random() * 200, to: 420, q: 1.2, gain, attack: 0.002, decay: 0.05 });
+}
+
+/**
+ * A throw, in step with the dice crossing the tray (CrapsTable's 1.5s throw): a couple of soft
+ * landings on the felt, the two dice cracking off the back wall about 0.8s in, then bounces back
+ * that quicken and die away as they settle.
+ */
+export function playDiceThrow() {
+  if (!canPlay()) return;
+  const t = ctx!.currentTime;
+  thud(t + 0.32, 0.12);
+  thud(t + 0.5, 0.1);
+  clack(t + 0.62, 0.12, 0.9);
+  // The back wall: both dice, a beat apart.
+  clack(t + 0.8, 0.34);
+  clack(t + 0.835, 0.28, 1.08);
+  let at = t + 0.98;
+  let gap = 0.16;
+  for (let i = 0; i < 6; i++) {
+    if (i % 2) thud(at, 0.08 * (1 - i * 0.12));
+    else clack(at, 0.16 * (1 - i * 0.13), 0.95 + Math.random() * 0.15);
+    at += gap * (0.8 + Math.random() * 0.4);
+    gap *= 0.7;
+  }
+}
+
+/**
+ * Craps' table sounds: the dice as they're thrown, and once they've landed, your winnings pushed
+ * across (with the stickman's call) or your chips swept, when the throw did something to your bets.
+ */
+export function useCrapsSounds(table: CrapsView, me: string | null) {
+  const prev = useRef<{ phase: string; throws: number } | null>(null);
+  useEffect(() => {
+    const now = { phase: table.phase, throws: table.throws };
+    const was = prev.current;
+    prev.current = now;
+    if (!was) return;
+    if (now.phase === 'throwing' && was.phase !== 'throwing') playDiceThrow();
+    if (now.phase === 'result' && was.phase === 'throwing') {
+      const mine = table.players.find((p) => p.id === me);
+      // Paid as the winnings fly to the players (PAY_AFTER in CrapsTable).
+      if (mine?.lastNet && mine.lastNet > 0) playPayout(false, 0.5);
+      else if (mine?.lastNet && mine.lastNet < 0) setTimeout(playChipsClear, 400);
+    }
+  }, [table.phase, table.throws]);
 }

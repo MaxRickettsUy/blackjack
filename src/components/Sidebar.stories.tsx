@@ -2,13 +2,15 @@ import type { Meta, StoryObj } from '@storybook/preact-vite';
 import type { TableView } from '../../shared/types.ts';
 import { BlackjackBank, BlackjackBankrolls, BlackjackStackSetting } from '../games/blackjack.tsx';
 import { HoldemBank, HoldemPlayers, HoldemSeatSettings } from '../games/holdem.tsx';
+import { CrapsBank, CrapsPlayers, CrapsSeatSettings } from '../games/craps.tsx';
 import { RouletteBank, RoulettePlayers } from '../games/roulette.tsx';
 import { sampleTable as sampleHoldem } from './holdem/samples.ts';
+import { sampleCraps } from './craps/samples.ts';
 import { sampleRoulette } from './roulette/samples.ts';
 import { sampleLeaderboard, sampleRound } from './samples.ts';
 import { Sidebar } from './Sidebar.tsx';
 
-type Game = 'blackjack' | 'holdem' | 'roulette';
+type Game = 'blackjack' | 'holdem' | 'roulette' | 'craps';
 
 /** Each game's table as the menu and top bar see it, with its own parts in the menu's slots (as src/main.tsx does). */
 function parts(game: Game) {
@@ -21,6 +23,11 @@ function parts(game: Game) {
     const table = { ...sampleHoldem('turn', 6, null), log: LOG };
     const me = table.players.find((p) => p.id === 'me')!;
     return { table: table as TableView, bank: <HoldemBank me={me} />, top: <HoldemSeatSettings table={table} me={me} send={() => {}} />, bottom: <HoldemPlayers table={table} me="me" /> };
+  }
+  if (game === 'craps') {
+    const table = { ...sampleCraps('result', 5), log: LOG };
+    const me = table.players.find((p) => p.id === 'me')!;
+    return { table: table as TableView, bank: <CrapsBank me={me} />, top: <CrapsSeatSettings me={me} send={() => {}} />, bottom: <CrapsPlayers table={table} me="me" /> };
   }
   const table = { ...sampleRoulette('landed', 5), log: LOG };
   const me = table.players.find((p) => p.id === 'me')!;
@@ -42,7 +49,7 @@ const meta: Meta<{ game: Game }> = {
   title: 'Shared/Table menu',
   parameters: { layout: 'fullscreen' },
   args: { game: 'blackjack' },
-  argTypes: { game: { control: 'inline-radio', options: ['blackjack', 'holdem', 'roulette'] } },
+  argTypes: { game: { control: 'inline-radio', options: ['blackjack', 'holdem', 'roulette', 'craps'] } },
 };
 export default meta;
 type Story = StoryObj<{ game: Game }>;

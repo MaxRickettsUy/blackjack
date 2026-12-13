@@ -1,6 +1,6 @@
 # buddies.casino
 
-Formerly BLKJK. Multiplayer casino games in the browser: blackjack, Texas Hold'em and roulette. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game. How the casino was built, and what's next, is in `docs/casino-plan.md`.
+Formerly BLKJK. Multiplayer casino games in the browser: blackjack, Texas Hold'em, roulette and craps. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game. How the casino was built, and what's next, is in `docs/casino-plan.md`, `docs/craps-plan.md` and `docs/baccarat-plan.md`.
 
 ## Run it
 
@@ -9,7 +9,7 @@ pnpm install
 pnpm dev          # http://localhost:3100, with hot reload for the client
 pnpm dev:inspect  # the same, but your turns never run out, for inspecting the UI
 pnpm storybook    # http://localhost:6006: the client's components on their own (stories sit beside them as *.stories.tsx)
-pnpm test         # the server's tests: every game's rules and money, NPCs, table codes, saves and the leaderboard
+pnpm test         # the server's tests: every game's rules and money (craps' edges worked out exactly), NPCs, table codes, saves and the leaderboard
 ```
 
 For production:
@@ -50,7 +50,7 @@ A row of dots tracks your last ten rounds since you sat down (green a win, red a
 
 ## Open tables
 
-The entrance (`/`) has a door for each game: Blackjack, Texas Hold'em and Roulette. Each door shows its stakes and, on a line of its own, how many people are playing it now; a wide door under them goes to the leaderboard, and below that you can join any table by its code. Each game has its own room, `/blackjack`, `/poker` or `/roulette`, with its house rules, its public tables, and a panel to open your own (with stakes at poker, and a table look). The tables list shows who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. A public table stays listed from the moment it's opened, empty or not, until it's forgotten after half an hour unused, so people find the tables already open rather than opening more; a full one drops off the list until a seat frees. Enter your name and tap Join. Leaving a table takes you back to that game's room. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+The entrance (`/`) has a door for each game: Blackjack, Texas Hold'em, Roulette and Craps. Each door shows its stakes and, on a line of its own, how many people are playing it now; a wide door under them goes to the leaderboard, and below that you can join any table by its code. Each game has its own room, `/blackjack`, `/poker`, `/roulette` or `/craps`, with its house rules (at craps, how a hand goes, in four lines), its public tables, and a panel to open your own (with stakes at poker, and a table look). The tables list shows who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. A public table stays listed from the moment it's opened, empty or not, until it's forgotten after half an hour unused, so people find the tables already open rather than opening more; a full one drops off the list until a seat frees. Enter your name and tap Join. Leaving a table takes you back to that game's room. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
 
 ## Texas Hold'em
 
@@ -77,6 +77,33 @@ A single-zero wheel for up to six, all betting on one layout. Everyone's chips a
 - **Leaving and restarts:** leave mid-spin and your bets still ride and are paid. A spin cut off by a restart is refunded.
 - **Layout:** it stands upright on a phone, and lies across the table, zero on the left, on a wide screen. The last 20 numbers run along the top. A preview with pretend players, for working on the design, is at `/roulette-preview` in development.
 
+## Craps
+
+Bank craps for up to six, everyone betting with the house. The dice go round the table: each person (and NPC) takes a turn as the shooter, and the whole table wins together when a point is made. The plan, with every decision and its reasons, is `docs/craps-plan.md`.
+
+- **A hand:** the shooter's first throw is the come-out. 7 or 11 wins for the Pass Line, 2, 3 or 12 loses; anything else becomes the point, and the puck goes ON over it. The shooter throws on until the point comes again (the Pass Line wins, and it's a new come-out) or a 7 does ("seven out": the line loses and the dice move to the next seat). With a point on, a shooter who leaves or passes the dice hands the point to the next shooter.
+- **Bets:**
+
+  | Bet | Wins when | Pays | House edge |
+  |---|---|---|---|
+  | **Pass** / **Come** | 7 or 11 first, or the number again before a 7 | 1:1 | 1.41% |
+  | **Don't Pass** / **Don't Come** | 2 or 3 first, or a 7 before the number; 12 pushes | 1:1 | 1.36% |
+  | **Odds** behind any of them | As the bet they back | True odds | 0% |
+  | **Place 6 or 8** / **5 or 9** / **4 or 10** | The number before a 7 | 7:6 / 7:5 / 9:5 | 1.52% / 4% / 6.67% |
+  | **Field** | 2, 3, 4, 9, 10, 11 or 12 | 1:1, 2 pays 2:1, 12 pays 3:1 | 2.78% |
+  | **Hard 6 or 8** / **Hard 4 or 10** | The pair before a 7 or the easy way | 9:1 / 7:1 | 9.09% / 11.11% |
+  | **Any 7**, **Any craps** | That throw | 4:1, 7:1 | 16.67%, 11.11% |
+  | **Aces**, **Twelve** / **Ace-deuce**, **Yo** | That total | 30:1 / 15:1 | 13.89% / 11.11% |
+
+  Odds are 3-4-5x (3 times the line bet on 4 and 10, 4 on 5 and 9, 5 on 6 and 8), and laid odds up to 6 times; with full odds, Pass comes to 0.37% of everything bet. Place bets, Hardways and odds on Come bets are off on a come-out. A winning bet stays up for the next throw except odds and Come bets, which come back with their winnings. Line, Come, Place and Field bets are $5 to $1,000; Hardways and one-roll bets $1 to $100. Every payout is whole dollars: odds and Place bets go in the steps that make it so (Place 6 in $6s, odds on 5 in $2s), and a chip tapped onto a bet goes to its next step. `shared/craps.ts` holds the rules, and its tests work every edge out exactly from the 36 ways two dice fall.
+- **What can come off:** anything but a Pass Line bet with a point, or a Come bet on its number; Don't bets can only come down, not go up, once they have a number.
+- **Throwing:** the shooter's Roll button wakes 3 seconds after betting opens, so everyone can bet, and needs a line bet on a come-out. Flick the dice up the tray on a phone, or press Space on a computer. Leave it for 20 seconds and the stickman throws for you; twice in a row and the dice pass. An NPC shooter throws 4 to 8 seconds after betting opens, or at once when every person has pressed **Ready**. Nobody throws while no person at the table is connected. **Shoot** in the table menu lets the dice pass you by.
+- **Money:** a bet leaves your bankroll as it goes down, and sits on the felt until it's taken down, lost or paid; the top bar shows both ("$840 + $160 down"). Leave the table and what can come down comes back, while a Pass or Come bet on a number rides and pays your wallet. A restart, or a table closing, hands back everything on the felt.
+- **The table:** the last 20 throws and the players along the top (the shooter ringed, with dice), the dice tray with its back wall and the stickman's call, then the felt: the six point boxes (each with a Don't Come strip above its number and a Come strip below, where Come bets travel and take odds), Come and Don't Come, the Field, Don't Pass and the Pass Line, each line bet with its odds beside it. The props (Hardways and one-roll bets) are a drawer on a phone and stand beside the felt on a wide screen. Pressing a bet names it with what it pays and its edge. Winnings fly from each bet to its owner; dice sounds are synthesised.
+- **Stats:** hands (a shooter's turn you had money on), hands won, points you made as shooter, your longest hand and your net, on your profile and the leaderboard's craps view. The table remembers its longest hand.
+
+A preview with pretend players, for working on the design, is at `/craps-preview` in development.
+
 ## Buybacks
 
 When your whole bankroll drops below $10, the lowest minimum of any table, you play a mini game for between $10 and $1,000: a prize wheel, a chip drop, a scratch card (click three of nine panels, keep the best) or high–low (each right guess climbs a prize ladder; cash out any time). The game is picked at random. The server decides or holds every result, a started game can't be rerolled by leaving it, and one left for 15 minutes pays what it had secured. Being short of a pricier table's minimum (say $300 at a $420 table) doesn't open a buyback: the controls send you to find a cheaper table instead. Older saves' rebuys still count as $1,000 put in.
@@ -93,7 +120,7 @@ Every card back you've found is also a **table look**: when you open a table of 
 
 ## Leaderboard
 
-The table menu has an all-time leaderboard for the game you're playing: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu, overall or for one game: blackjack's profit, or Hold'em's or roulette's net winnings, each needing 20 hands (or spins) of that game. Your profile shows your Hold'em and roulette records beside your blackjack one.
+The table menu has an all-time leaderboard for the game you're playing: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu, overall or for one game: blackjack's profit, or Hold'em's, roulette's or craps' net winnings, each needing 20 hands (or spins) of that game. Your profile shows your Hold'em, roulette and craps records beside your blackjack one.
 
 ## Icons and reactions
 
@@ -106,6 +133,7 @@ House regulars fill empty seats at every game, in numbers that follow the player
 - **At blackjack** each plays to a personality: by the book, cautious, a gambler, one who plays like the dealer, and a streaky bettor.
 - **At Hold'em** there are always at least two whenever a person is seated (fewer only when people need the seats), and each has a style: a rock who waits for big hands, a shark who picks spots and bets hard, a calling station, a maniac who raises everything, and regulars in between. They play from exactly what a person in their seat would see: their starting hand's rank and their position before the flop, and their chance of winning against the price of a call after it.
 - **At roulette** each bets in a style: one even-money bet on a colour, a martingale who doubles after every loss, lucky numbers straight up, a spreader across the inside bets, and two dozens or columns at a time. Their chips are down as soon as betting opens, but the wheel only spins for a person.
+- **At craps** each bets in a style: a right bettor (Pass with full odds), the dark side (Don't Pass, laying odds), a come builder, six-and-eight Place bets pressed after hits, the iron cross, and a hardway dreamer. They take the dice in turn, come and go between shooters' hands, and never leave while shooting.
 
 Every rule, with its numbers, and how to adjust and measure the personalities, is in [docs/npcs.md](docs/npcs.md).
 
@@ -123,11 +151,11 @@ To serve the game from your own domain, see [docs/custom-domain.md](docs/custom-
 
 Railway deploys the `production` branch, and only a release moves it: publishing a GitHub release runs `.github/workflows/deploy-on-release.yml`, which points `production` at the release's commit. Pushes to `main` don't deploy, and pre-releases don't either. To roll back, run that workflow by hand (Actions → Deploy on release → Run workflow) with an older release's tag.
 
-To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works. A code can name its game after a colon (`HOME:blackjack`, `POKR:holdem` or `SPIN:roulette`); left out, it's blackjack. Malformed entries are skipped with a warning in the log.
+To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works. A code can name its game after a colon (`HOME:blackjack`, `POKR:holdem`, `SPIN:roulette` or `DICE:craps`); left out, it's blackjack. Malformed entries are skipped with a warning in the log.
 
 ## The code, by game
 
-The server's shared table (`server/table.ts`) handles what every game needs: seats, people coming and going, NPCs, the lobby listing, the log and buybacks. Each game builds on it: blackjack is `server/room.ts`, Hold'em `server/holdem/` and roulette `server/roulette/`. `server/games.ts` is where tables of each game are made and restored, and says which games are open. On the client, `src/main.tsx` is the shell around every table (top bar, menu, pop-ups), and each game supplies its table, dock and menu sections from `src/games/`. Development-only previews of the Hold'em table, with sample hands, and of the roulette table, with pretend players, are at `/holdem` and `/roulette-preview`.
+The server's shared table (`server/table.ts`) handles what every game needs: seats, people coming and going, NPCs, the lobby listing, the log and buybacks. Each game builds on it: blackjack is `server/room.ts`, Hold'em `server/holdem/`, roulette `server/roulette/` and craps `server/craps/`. `server/games.ts` is where tables of each game are made and restored, and says which games are open. On the client, `src/main.tsx` is the shell around every table (top bar, menu, pop-ups), and each game supplies its table, dock and menu sections from `src/games/`. Development-only previews of the Hold'em table, with sample hands, and of the roulette and craps tables, with pretend players, are at `/holdem`, `/roulette-preview` and `/craps-preview`.
 
 ## Layout
 

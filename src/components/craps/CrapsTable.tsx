@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { type Bets, type CrapsView, betTotal } from '../../../shared/craps.ts';
+import { BETS, type Bets, type CrapsView, betTotal } from '../../../shared/craps.ts';
 import { money } from '../../format.ts';
 import type { Reaction } from '../../net.ts';
+import { ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { SeatBets } from '../roulette/Layout.tsx';
 import { Die, DicePair } from './Dice.tsx';
@@ -12,6 +13,88 @@ import { Felt, targetOf } from './Felt.tsx';
  * dice tray with its back wall and the stickman's call, then the felt with everyone's chips. On a
  * wide screen the proposition box stands beside the felt; on a phone it's a drawer.
  */
+
+/** When the winnings are paid, after the dice land: once they've settled. The payout sound plays with it. */
+export const PAY_AFTER = 500;
+
+/** One winning bet's payout on its way to the player who made it. */
+interface Payout {
+  key: string;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  /** What comes back: the winnings, and the stake too for a bet that comes down when it wins. */
+  amount: number;
+  won: number;
+  npc: boolean;
+  mine: boolean;
+}
+
+/**
+ * The winnings once they're paid: each winning bet's return as a stack of chips on its spot,
+ * headed for the badge of the player who made it, as at roulette. Measured from the page, so it
+ * finds the spot (in the props drawer only if it's open) and the badge wherever they are.
+ */
+function usePayouts(view: CrapsView, me: string | null, area: { current: HTMLElement | null }) {
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  useEffect(() => {
+    setPayouts([]);
+    if (view.phase !== 'result') return;
+    const t = setTimeout(() => {
+      const box = area.current?.getBoundingClientRect();
+      if (!box || !area.current) return;
+      const list: Payout[] = [];
+      for (const p of view.players) {
+        const badge = area.current.querySelector(`.rl-player[data-seat="${p.seat}"]`)?.getBoundingClientRect();
+        if (!badge) continue;
+        for (const o of p.outcomes) {
+          if (o.outcome !== 'win') continue;
+          const spot = area.current.querySelector(`[data-bet="${targetOf(o.bet)}"]`)?.getBoundingClientRect();
+          if (!spot) continue;
+          const x = spot.left + spot.width / 2 - box.left;
+          const y = spot.top + spot.height / 2 - box.top;
+          list.push({
+            key: `${view.throws}-${p.id}-${o.bet}`,
+            x,
+            y,
+            dx: badge.left + badge.width / 2 - box.left - x,
+            dy: badge.top + badge.height / 2 - box.top - y,
+            amount: o.paid! + (BETS.get(o.bet)?.staysUp ? 0 : o.amount),
+            won: o.paid!,
+            npc: p.npc,
+            mine: p.id === me,
+          });
+        }
+      }
+      setPayouts(list);
+    }, PAY_AFTER);
+    return () => clearTimeout(t);
+  }, [view.phase, view.throws]);
+  return payouts;
+}
+
+/**
+ * A flick up the tray throws the dice, for the shooter on a phone: a quick swipe upwards (or
+ * towards the back wall) from anywhere on it. A tap does nothing, so it can't throw by accident.
+ */
+function useFlick(onThrow: (() => void) | undefined) {
+  const start = useRef<{ x: number; y: number; at: number } | null>(null);
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      if (!onThrow) return;
+      start.current = { x: e.clientX, y: e.clientY, at: performance.now() };
+    },
+    onPointerUp: (e: PointerEvent) => {
+      const s = start.current;
+      start.current = null;
+      if (!s || !onThrow) return;
+      const dy = e.clientY - s.y;
+      const dx = e.clientX - s.x;
+      if (performance.now() - s.at < 600 && (dy < -24 || Math.abs(dx) > 60)) onThrow();
+    },
+  };
+}
 
 /** Whether there's room to lay the felt out with the props beside it. */
 function useWide(box: { current: HTMLElement | null }) {
@@ -27,11 +110,12 @@ function useWide(box: { current: HTMLElement | null }) {
 }
 
 /** What the tray says: who's shooting, no more bets, or the stickman's call for the last throw. */
-function Call({ view, me }: { view: CrapsView; me: string | null }) {
+function Call({ view, me, flick }: { view: CrapsView; me: string | null; flick: boolean }) {
   const shooter = view.players.find((p) => p.id === view.shooter);
   const who = shooter ? (shooter.id === me ? 'You have' : `${shooter.name} has`) : null;
   if (view.phase === 'throwing') return <p class="cp-call">Dice are out</p>;
   if (view.phase === 'result' && view.call) return <p class="cp-call loud">{view.call}</p>;
+  if (flick) return <p class="cp-call quiet">Flick the dice up the felt, or press Roll</p>;
   return (
     <p class="cp-call quiet">
       {who ? `${who} the dice` : 'Bet the Pass Line to take the dice'}
@@ -49,6 +133,7 @@ export function CrapsTable({
   canBet,
   reactions = [],
   onReact,
+  onThrow,
 }: {
   view: CrapsView;
   /** Your player id, or null if you're watching. */
@@ -59,9 +144,13 @@ export function CrapsTable({
   canBet: boolean;
   reactions?: Reaction[];
   onReact?: (emoji: string) => void;
+  /** Throw the dice: given only while you can (you're the shooter and Roll has woken). */
+  onThrow?: () => void;
 }) {
   const area = useRef<HTMLElement>(null);
   const wide = useWide(area);
+  const payouts = usePayouts(view, me, area);
+  const flick = useFlick(onThrow);
   const seats: SeatBets[] = view.players.map((p) => ({ seat: p.seat, mine: p.id === me, npc: p.npc, bets: p.id === me && mine ? mine : p.bets }));
   const won = useMemo(() => {
     if (view.phase !== 'result') return new Set<string>();
@@ -112,12 +201,12 @@ export function CrapsTable({
         })}
       </ul>
 
-      <div class="cp-tray">
+      <div class={`cp-tray${onThrow ? ' ready' : ''}`} {...flick}>
         <div class="cp-wall" aria-hidden="true" />
         <div class="cp-tray-dice">
           <DicePair dice={view.dice} rolling={view.phase === 'throwing'} size={wide ? 46 : 38} throwKey={view.throws} />
         </div>
-        <Call view={view} me={me} />
+        <Call view={view} me={me} flick={!!onThrow && !wide} />
       </div>
 
       <div class="cp-felt-wrap">
@@ -136,6 +225,15 @@ export function CrapsTable({
             <Reactions key={p.id} list={reactions} playerId={p.id} label={p.id === me ? 'You' : p.name} />
           ))}
         </div>
+      </div>
+      {/* The winnings, from each winning bet to the badge of whoever made it. */}
+      <div class="rl-payouts" aria-hidden="true">
+        {payouts.map((p) => (
+          <div key={p.key} class={`rl-payout${p.npc ? ' npc' : ''}`} style={{ left: `${p.x}px`, top: `${p.y}px`, '--to-x': `${p.dx}px`, '--to-y': `${p.dy}px` }}>
+            <ChipStack amount={p.amount} size={22} max={5} denominations={POKER_DENOMINATIONS} />
+            {p.mine && <span class="rl-payout-amount">+{money(p.won)}</span>}
+          </div>
+        ))}
       </div>
     </section>
   );

@@ -6844,6 +6844,7 @@ button.c-ring {
    back wall, then the felt. Chips are each seat's colour, as at roulette (.rl-chip). */
 
 .cp-table-area {
+  position: relative;
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -6922,6 +6923,13 @@ button.c-ring {
     var(--felt-texture) 0 0 / 110px,
     var(--felt);
   box-shadow: inset 0 0 0 1px var(--hair), inset 0 10px 22px -10px rgb(0 0 0 / 0.8);
+}
+
+/* The shooter's turn on a phone: the tray takes a flick, so it shouldn't scroll or select. */
+.cp-tray.ready {
+  touch-action: none;
+  cursor: grab;
+  box-shadow: inset 0 0 0 1.5px var(--brass), inset 0 10px 22px -10px rgb(0 0 0 / 0.8);
 }
 
 .cp-wall {

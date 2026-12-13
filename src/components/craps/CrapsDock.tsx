@@ -124,7 +124,7 @@ export function CrapsDock({
               onClick={() => onPlacing(v)}
               aria-label={`Place ${money(v)} chips`}
             >
-              <Chip value={v} size={44} />
+              <Chip value={v} size={38} />
             </button>
           ))}
           <button

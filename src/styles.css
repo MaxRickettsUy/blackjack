@@ -7501,6 +7501,13 @@ button.c-ring {
   min-width: 100px;
 }
 
+/* The rack's chips and eraser a size down from roulette's, so the chip you've picked (raised a
+   little) stays clear of the countdown bar across the top of the dock. */
+.cp-dock .rl-eraser {
+  width: 38px;
+  height: 38px;
+}
+
 .cp-waiting {
   align-self: center;
   padding: 0 6px;

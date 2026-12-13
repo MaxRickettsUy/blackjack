@@ -6844,6 +6844,9 @@ button.c-ring {
    back wall, then the felt. Chips are each seat's colour, as at roulette (.rl-chip). */
 
 .cp-table-area {
+  /* How much of the felt's weave is washed out at craps: the felt's own colour laid back over it.
+     The felt here is one big surface rather than small cells, so the weave shows more. */
+  --cp-weave-wash: 60%;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -6919,8 +6922,11 @@ button.c-ring {
   border-radius: 12px;
   overflow: hidden;
   /* The weave laid over with soft-light, as every other felt is: on its own it reads as grain. */
-  background: var(--felt-texture) 0 0 / 110px, linear-gradient(180deg, var(--felt-lo), color-mix(in oklab, var(--felt), var(--felt-lo)));
-  background-blend-mode: soft-light, normal;
+  background:
+    linear-gradient(color-mix(in srgb, var(--felt-lo) var(--cp-weave-wash, 60%), transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    linear-gradient(180deg, var(--felt-lo), color-mix(in oklab, var(--felt), var(--felt-lo)));
+  background-blend-mode: normal, soft-light, normal;
   box-shadow: inset 0 0 0 1px var(--hair), inset 0 10px 22px -10px rgb(0 0 0 / 0.8);
 }
 
@@ -7065,8 +7071,11 @@ button.c-ring {
   max-height: 560px;
   padding: 8px;
   border-radius: 12px;
-  background: var(--felt-texture) 0 0 / 110px, radial-gradient(ellipse at 50% 30%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
-  background-blend-mode: soft-light, normal;
+  background:
+    radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--felt-hi) var(--cp-weave-wash, 60%), transparent), color-mix(in srgb, var(--felt) var(--cp-weave-wash, 60%), transparent) 60%, color-mix(in srgb, var(--felt-lo) var(--cp-weave-wash, 60%), transparent)),
+    var(--felt-texture) 0 0 / 110px,
+    radial-gradient(ellipse at 50% 30%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
+  background-blend-mode: normal, soft-light, normal;
   box-shadow: 0 0 0 5px var(--rail), 0 0 0 6px var(--brass-lo), 0 14px 30px -12px rgb(0 0 0 / 0.8);
   touch-action: none;
   user-select: none;
@@ -7393,8 +7402,11 @@ button.c-ring {
   z-index: 7;
   padding: 10px;
   border-radius: 10px;
-  background: var(--felt-texture) 0 0 / 110px, var(--felt-lo);
-  background-blend-mode: soft-light, normal;
+  background:
+    linear-gradient(color-mix(in srgb, var(--felt-lo) var(--cp-weave-wash, 60%), transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    var(--felt-lo);
+  background-blend-mode: normal, soft-light, normal;
   box-shadow: 0 0 0 1px var(--hair), 0 -10px 30px rgb(0 0 0 / 0.5);
   animation: cp-drawer 0.2s var(--ease-out) both;
 }

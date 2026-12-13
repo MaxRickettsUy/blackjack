@@ -121,7 +121,7 @@ function LeaderboardPanel({ board, send, visible, game }: { board: Leaderboard |
   const [one, many] = game === 'roulette' ? ['spin', 'spins'] : ['hand', 'hands'];
   return (
     <section class="panel">
-      <h2 class="panel-title">{{ blackjack: 'Blackjack', holdem: "Hold'em", roulette: 'Roulette' }[game]} leaderboard</h2>
+      <h2 class="panel-title">{{ blackjack: 'Blackjack', holdem: "Hold'em", roulette: 'Roulette', craps: 'Craps' }[game]} leaderboard</h2>
       {!board ? (
         <p class="panel-empty">Loading…</p>
       ) : board.top.length === 0 ? (

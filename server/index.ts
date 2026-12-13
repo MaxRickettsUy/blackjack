@@ -13,6 +13,7 @@ import { creditDaily, dailyAvailable } from './daily.ts';
 import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable, saveTable } from './games.ts';
 import type { HoldemRoom } from './holdem/room.ts';
+import type { CrapsRoom } from './craps/room.ts';
 import type { RouletteRoom } from './roulette/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
@@ -50,6 +51,12 @@ function blackjack(room: AnyTable): Room {
 /** The table as a Hold'em table, for poker's own moves. */
 function holdem(room: AnyTable): HoldemRoom {
   if (room.game !== 'holdem') throw new GameError("That isn't a move at this table.");
+  return room;
+}
+
+/** The table as a craps table, for craps' own moves. */
+function craps(room: AnyTable): CrapsRoom {
+  if (room.game !== 'craps') throw new GameError("That isn't a move at this table.");
   return room;
 }
 
@@ -776,6 +783,16 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           else if (move?.kind === 'ready') roulette(room).setReady(token, Boolean(move.ready));
           else if (move?.kind === 'now') roulette(room).spinNow(token);
           else if (move?.kind === 'same') roulette(room).setSameBets(token, Boolean(move.on));
+          break;
+        }
+
+        // ─── Craps' moves ───
+        case 'craps': {
+          const move = msg.move;
+          if (move?.kind === 'bets') craps(room).setBets(token, move.bets);
+          else if (move?.kind === 'clear') craps(room).clearBets(token);
+          else if (move?.kind === 'roll') craps(room).roll(token);
+          else if (move?.kind === 'shoot') craps(room).setShoots(token, Boolean(move.on));
           break;
         }
 

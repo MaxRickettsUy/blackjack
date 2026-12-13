@@ -150,11 +150,14 @@ function App() {
       menuTop = <HoldemSeatSettings table={table} me={me} send={conn.send} />;
     }
     menuBottom = <HoldemPlayers table={table} me={conn.playerId} />;
-  } else {
+  } else if (table.game === 'roulette') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <RoulettePlay table={table} conn={conn} />;
     if (me) bank = <RouletteBank me={me} />;
     menuBottom = <RoulettePlayers table={table} me={conn.playerId} />;
+  } else {
+    // Craps' table comes in phase 5c (docs/craps-plan.md); until then no table can be opened.
+    play = <p class="notice">Craps is coming soon.</p>;
   }
 
   return (

@@ -60,3 +60,22 @@ test("roulette: ranked by roulette net; blackjack's view leaves it out", () => {
   assert.equal(ws.profile('t-di')!.roulette!.spins, 30);
   assert.equal(ws.profile('t-ana')!.roulette, null);
 });
+
+test("craps: ranked by craps net, counted in shooters' hands; blackjack's view leaves it out", () => {
+  const ws = wallets();
+  // Ed: blackjack +$40 over 20 hands and craps -$140 over 25 hands, with $100 still on the felt.
+  const ed = ws.get('t-ed');
+  Object.assign(ed, {
+    name: 'Ed',
+    bankroll: 800,
+    onTables: 100,
+    games: { craps: { hands: 25, won: 9, pointsMade: 4, longestHand: 17, biggestWin: 210, net: -140 } },
+  });
+  ed.stats.hands = 20;
+  assert.deepEqual(ws.leaderboard(null, 10, 'craps').top.map((r) => [r.name, r.profit, r.hands]), [['Ed', -140, 25]]);
+  assert.ok(ws.leaderboard(null, 10, 'blackjack').top.some((r) => r.name === 'Ed' && r.profit === 40));
+  const overall = ws.leaderboard(null, 10, 'all').top.find((r) => r.name === 'Ed')!;
+  assert.deepEqual([overall.profit, overall.hands], [-100, 45], 'overall counts every game, and the felt');
+  assert.equal(ws.profile('t-ed')!.craps!.pointsMade, 4);
+  assert.equal(ws.profile('t-ana')!.craps, null);
+});

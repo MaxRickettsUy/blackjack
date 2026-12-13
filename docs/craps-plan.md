@@ -4,7 +4,7 @@ Part 5 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roule
 
 The lobby's fourth door. One person at a time is the **shooter** and throws two dice; everyone at the table bets on that throw and the ones after it, together, against the house. It's the loudest game in a real casino because the whole table wins at once when the shooter makes a point, and loses at once on a seven. That shared fortune, and the shooter being one of us rather than the dealer, is what makes it fit buddies.casino. It also has the most to learn of any game here, so the layout has to teach it (5.7).
 
-Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Nothing here is built yet.
+Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Phase 5a, the engine, is built (`shared/craps.ts`, `server/craps/room.ts`, `test/craps.test.ts`); craps isn't open to players until its table is (5c).
 
 ## 5.1 Decisions
 
@@ -68,7 +68,7 @@ Each has a recommendation. Change it before building if you'd rather go another 
   | Place 4, 5, 9 or 10 | $5 |
   | Place 6 or 8 | $6 |
 
-  Full odds on a line bet that's a multiple of $5 always fall on these steps, so the **Max odds** button never needs rounding.
+  Full odds on any line bet always fall on these steps (3-4-5x and 6x laid are chosen so they do), so the **Max odds** button never needs rounding.
 
 ## 5.3 A throw
 
@@ -76,23 +76,23 @@ Craps has no rounds: a shooter's hand runs as long as they keep from sevening ou
 
 | Phase | What happens | How long |
 |---|---|---|
-| **Betting** | People and NPCs put chips down, take them off and add odds. The shooter has the dice; their **Roll** button wakes after 3 seconds, so nobody is rushed. On a come-out, the shooter can't throw without a line bet | Until the shooter throws, at most 20 s |
+| **Betting** | People and NPCs put chips down, take them off and add odds. The shooter has the dice; their **Roll** button wakes after 3 seconds, so nobody is rushed. On a come-out, the shooter can't throw without a line bet | Until the shooter throws, at most 20 s after Roll wakes |
 | **Throwing** | "Dice are out, no more bets." Bets placed since the last throw leave bankrolls, the dice are drawn, and they tumble across the felt and off the back wall. The view says the dice are rolling, but not how they'll land | About 1.5 s |
 | **Result** | The dice settle and the stickman calls the throw ("Six, the hard way!"). Losing chips are swept, winnings paid, Come bets travel to their numbers, and the puck moves | About 3 s |
 
 Then betting opens again.
 
-- **The shooter's clock:** 20 seconds from when the Roll button wakes. If it runs out, or the shooter has disconnected, the stickman throws for them so the table isn't held up; twice in a row and the dice pass on. A shooter who leaves mid-hand passes the dice.
+- **The shooter's clock:** 20 seconds from when the Roll button wakes. If it runs out, the stickman throws for them so the table isn't held up (on a come-out, only if they've bet the line; otherwise the dice pass); twice in a row and the dice pass on. A shooter who leaves, switches **Shoot** off or is away on a come-out passes the dice. With a point on, the next shooter carries on with it, as at a casino.
 - **An NPC shooter** throws 4 to 8 seconds after betting opens, or at once if every connected person has pressed **Ready**.
-- **Passing the dice:** at a come-out, the dice skip anyone without a line bet, anyone who has switched **Shoot** off in the dock, and away seats. If nobody can shoot, the table waits, and the first person to put down a line bet takes the dice.
+- **Passing the dice:** the dice go to the next seat round that's connected and has **Shoot** on, and that shooter has their clock to bet the line. If nobody else can take them (someone alone who let them pass, say), nobody holds them until a person bets the line on a come-out or presses **Roll**. Nobody watching, nobody throws: the clock stops while no person at the table is connected.
 - **Joining:** someone who sits down mid-hand bets straight away, and joins the shooting order after the current shooter.
 
 ## 5.4 Money
 
-- **Stakes** stay in your bankroll while you place them and leave it when the dice are thrown, as at roulette. A bet you can't cover at the throw is dropped, with a line in the log. Bets that stay up across throws are on the table: `stakedFor` counts them, so the profile, the leaderboard and buybacks see them.
+- **Stakes** leave your bankroll the moment they go down, as chips do on a real felt, since most bets stay up across many throws. They're counted in your wallet's `onTables`, as Hold'em chips are, so your total, profit, the leaderboard and buybacks at every table see them.
 - **Taking bets down** returns them to your bankroll at once, except a line or Come bet with a number, which has to be decided first.
 - **Leaving the table** takes down everything that can come down. Pass and Come bets on a number ride until decided and are paid to your wallet, as a roulette bet rides a spin you've left.
-- **Restarts:** every bet on the table is refunded, whatever its state, and the next throw is a new come-out with the next shooter. A shooter's hand can last many minutes, so this happens more often mid-hand than at the other games, but it's always fair to the player.
+- **Restarts:** every bet on the table is refunded, whatever its state (the save doesn't keep them, and `reconcileChips` hands back what `onTables` says was on the felt), and the next throw is a new come-out with the seat after the last shooter. A shooter's hand can last many minutes, so this happens more often mid-hand than at the other games, but it's always fair to the player. A table closed for good hands back its felt too.
 - **Stats** go in a new `games.craps` on the wallet: hands played (a shooter's hand you had money on), hands won (came out ahead), points you made as shooter, your longest hand as shooter, biggest single payout and net result. The profile shows them, and the leaderboard gains a craps view counted in hands.
 - **Buybacks** work as at roulette: under $10 in total, counting chips on the table, and not while any of your bets are on the felt.
 
@@ -139,7 +139,7 @@ A craps table saves its code, look, listing, throw count, the last 20 throws, it
 - `server/craps/npc.ts`: the six personalities, and NPCs as shooters.
 - `src/games/craps.tsx` and `src/components/craps/`: the table, the layout, the dice, the props drawer and the dock, with a preview of pretend throws at `/craps-preview` in development, as roulette has.
 - **Registering the game:** `GameKind` and `GAME_KINDS` (`shared/types.ts`), `OPEN_GAMES` and `openTable`/restore (`server/games.ts`), the lobby's `GAMES` and door art (`src/components/Lobby.tsx`, a felt with two dice), the top bar's bankroll (`src/main.tsx`), the leaderboard's views (`src/components/LeaderboardPage.tsx`) and the profile.
-- **Protocol:** one message type, `{ t: 'craps'; move: CrapsMove }`, for placing, taking down, odds, Ready, Roll and Shoot on or off.
+- **Protocol:** one message type, `{ t: 'craps'; move: CrapsMove }`: `bets` (some of your bets set to new amounts, 0 taking one down, all checked together), `clear`, `roll` and `shoot`. **Ready** comes with NPC shooters (5b).
 
 ## 5.10 Phases
 

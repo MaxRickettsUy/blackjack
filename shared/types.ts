@@ -1,5 +1,6 @@
 import type { BuybackGame, BuybackMove, BuybackView } from './buyback.ts';
 import type { HoldemView, PokerAction } from './holdem.ts';
+import type { CrapsMove, CrapsView } from './craps.ts';
 import type { RouletteMove, RouletteView } from './roulette.ts';
 import type { SideBet, SideBets, SideResult } from './sidebets.ts';
 
@@ -75,6 +76,22 @@ export interface RouletteStats {
   net: number;
 }
 
+/** A player's craps record, beside the other games'. A hand is one shooter's turn with the dice. */
+export interface CrapsStats {
+  /** Shooters' hands they had money on. */
+  hands: number;
+  /** Hands they came out ahead on. */
+  won: number;
+  /** Points they made with the dice in their own hand. */
+  pointsMade: number;
+  /** Their longest hand as the shooter, in throws. */
+  longestHand: number;
+  /** The most they've come out ahead on one throw. */
+  biggestWin: number;
+  /** Winnings less losses, over every throw. */
+  net: number;
+}
+
 /** Everything a player has been given to play with: the starting bankroll plus rebuys and buybacks. */
 export function moneyIn(stats: PlayerStats, startingBankroll: number) {
   return startingBankroll + (stats.granted ?? stats.rebuys * startingBankroll);
@@ -147,8 +164,8 @@ export interface Rules {
 }
 
 /** The games the casino plays. A table plays one, for its whole life. */
-export type GameKind = 'blackjack' | 'holdem' | 'roulette';
-export const GAME_KINDS: readonly GameKind[] = ['blackjack', 'holdem', 'roulette'];
+export type GameKind = 'blackjack' | 'holdem' | 'roulette' | 'craps';
+export const GAME_KINDS: readonly GameKind[] = ['blackjack', 'holdem', 'roulette', 'craps'];
 export const isGameKind = (g: unknown): g is GameKind => GAME_KINDS.includes(g as GameKind);
 
 /** What every table's view has, whatever its game (docs/casino-plan.md, 1.2). */
@@ -173,8 +190,8 @@ export interface TableCommon {
   secret: boolean;
 }
 
-/** A table as its players see it: blackjack, Hold'em (shared/holdem.ts) or roulette (shared/roulette.ts). */
-export type TableView = BlackjackView | HoldemView | RouletteView;
+/** A table as its players see it: blackjack, Hold'em (shared/holdem.ts), roulette (shared/roulette.ts) or craps (shared/craps.ts). */
+export type TableView = BlackjackView | HoldemView | RouletteView | CrapsView;
 
 export interface BlackjackView extends TableCommon {
   game: 'blackjack';
@@ -247,6 +264,8 @@ export interface Profile {
   holdem: HoldemStats | null;
   /** Your roulette record, once you've played a spin. */
   roulette: RouletteStats | null;
+  /** Your craps record, once you've had money on a throw. */
+  craps: CrapsStats | null;
 }
 
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
@@ -301,6 +320,8 @@ export type ClientMessage =
   | { t: 'holdem'; do: 'top-up' | 'sit-out' | 'sit-in' }
   /** A move at a roulette table: chips on the layout, Spin, Spin now, or Same bets. */
   | { t: 'roulette'; move: RouletteMove }
+  /** A move at a craps table: bets on the felt, taking them down, throwing the dice, or letting them pass. */
+  | { t: 'craps'; move: CrapsMove }
   /** Start (or resume) a buyback mini game, play a move in it, or collect its winnings. */
   /** `game` (development only) picks which game, and skips the "below the minimum" rule. */
   | { t: 'buyback'; game?: BuybackGame }

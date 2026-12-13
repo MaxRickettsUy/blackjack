@@ -48,5 +48,7 @@ describe('opening tables', () => {
     else assert.throws(() => openTable('holdem', 'POKR', () => {}, wallets), /isn't open yet/);
     if (OPEN_GAMES.includes('roulette')) assert.equal(openTable('roulette', 'ROUL', () => {}, wallets).game, 'roulette');
     else assert.throws(() => openTable('roulette', 'ROUL', () => {}, wallets), /Roulette isn't open yet/);
+    if (OPEN_GAMES.includes('craps')) assert.equal(openTable('craps', 'DICE', () => {}, wallets).game, 'craps');
+    else assert.throws(() => openTable('craps', 'DICE', () => {}, wallets), /Craps isn't open yet/);
   });
 });

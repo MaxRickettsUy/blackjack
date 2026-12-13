@@ -2,6 +2,7 @@ import { type GameKind, isGameKind } from '../shared/types.ts';
 import { STAKES } from '../shared/holdem.ts';
 import { DEFAULT_STAKES, HoldemRoom, type HoldemSnapshot } from './holdem/room.ts';
 import { GameError, Room, type RoomSnapshot } from './room.ts';
+import { CrapsRoom, type CrapsSnapshot } from './craps/room.ts';
 import { RouletteRoom, type RouletteSnapshot } from './roulette/room.ts';
 import type { Wallets } from './wallets.ts';
 
@@ -12,24 +13,27 @@ import type { Wallets } from './wallets.ts';
  */
 
 /** A table of any game. */
-export type AnyTable = Room | HoldemRoom | RouletteRoom;
+export type AnyTable = Room | HoldemRoom | RouletteRoom | CrapsRoom;
 
 /**
  * A saved table of any game. One without a game is from before the casino: blackjack. `lastActive`
  * is when someone last sat down there, so an empty table's idle half hour carries on across a restart
  * rather than starting again; saves from before it was kept count from the restart.
  */
-export type TableSnapshot = (RoomSnapshot | HoldemSnapshot | RouletteSnapshot) & { lastActive?: number };
+export type TableSnapshot = (RoomSnapshot | HoldemSnapshot | RouletteSnapshot | CrapsSnapshot) & { lastActive?: number };
 
 /** A table as saved: its game's own snapshot, and when it was last in use. */
 export function saveTable(table: AnyTable): TableSnapshot {
   return { ...table.snapshot(), lastActive: table.lastActive };
 }
 
-/** The games a new table can be opened for. A game not listed here is refused, and its saved tables left out. */
+/**
+ * The games a new table can be opened for. A game not listed here is refused, and its saved tables
+ * left out. Craps opens once its table is built (docs/craps-plan.md, 5.10).
+ */
 export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem', 'roulette'];
 
-export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em", roulette: 'Roulette' };
+export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em", roulette: 'Roulette', craps: 'Craps' };
 
 /** A new table playing `game`, or a GameError if that game can't be played yet. */
 export function openTable(
@@ -50,6 +54,8 @@ export function openTable(
       return new HoldemRoom(code, onChange, wallets, STAKES.find((s) => s.id === stakes) ?? DEFAULT_STAKES, { look: look ?? null });
     case 'roulette':
       return new RouletteRoom(code, onChange, wallets, { look: look ?? null });
+    case 'craps':
+      return new CrapsRoom(code, onChange, wallets, { look: look ?? null });
   }
 }
 
@@ -70,7 +76,7 @@ export function parsePermanent(spec: string): { tables: Map<string, GameKind>; w
     if (!/^[A-Z]{4}$/.test(code) || extra.length) {
       warnings.push(`Ignoring permanent table "${entry}": codes are exactly four letters, optionally followed by :game`);
     } else if (!isGameKind(game)) {
-      warnings.push(`Ignoring permanent table "${entry}": "${game}" isn't a game (blackjack, holdem or roulette)`);
+      warnings.push(`Ignoring permanent table "${entry}": "${game}" isn't a game (blackjack, holdem, roulette or craps)`);
     } else if (!OPEN_GAMES.includes(game)) {
       warnings.push(`Ignoring permanent table "${entry}": ${GAME_NAMES[game]} isn't open yet`);
     } else if (tables.has(code) && tables.get(code) !== game) {
@@ -91,7 +97,9 @@ export function restoreTable(s: TableSnapshot, onChange: (table: AnyTable) => vo
       ? HoldemRoom.restore(s, onChange, wallets)
       : s.game === 'roulette'
         ? RouletteRoom.restore(s, onChange, wallets)
-        : Room.restore(s, onChange, wallets);
+        : s.game === 'craps'
+          ? CrapsRoom.restore(s, onChange, wallets)
+          : Room.restore(s, onChange, wallets);
   // Picks up its idle time where it left off (never in the future, whatever the clock did).
   if (typeof s.lastActive === 'number' && s.lastActive <= Date.now()) table.lastActive = s.lastActive;
   return table;

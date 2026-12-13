@@ -6,7 +6,7 @@ import { ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { SeatBets } from '../roulette/Layout.tsx';
 import { CrapsRules } from './CrapsRules.tsx';
-import { Die, DicePair } from './Dice.tsx';
+import { Die, DicePair, FeltDice } from './Dice.tsx';
 import { Felt, targetOf } from './Felt.tsx';
 
 /**
@@ -135,6 +135,7 @@ export function CrapsTable({
   reactions = [],
   onReact,
   onThrow,
+  diceOnFelt = false,
 }: {
   view: CrapsView;
   /** Your player id, or null if you're watching. */
@@ -147,6 +148,8 @@ export function CrapsTable({
   onReact?: (emoji: string) => void;
   /** Throw the dice: given only while you can (you're the shooter and Roll has woken). */
   onThrow?: () => void;
+  /** Throw the dice across the felt, against a back wall along its top, instead of in the tray (useDiceOnFelt). */
+  diceOnFelt?: boolean;
 }) {
   const area = useRef<HTMLElement>(null);
   const wide = useWide(area);
@@ -203,11 +206,15 @@ export function CrapsTable({
         })}
       </ul>
 
-      <div class={`cp-tray${onThrow ? ' ready' : ''}`} {...flick}>
-        <div class="cp-wall" aria-hidden="true" />
-        <div class="cp-tray-dice">
-          <DicePair dice={view.dice} rolling={view.phase === 'throwing'} size={wide ? 46 : 38} throwKey={view.throws} />
-        </div>
+      <div class={`cp-tray${onThrow ? ' ready' : ''}${diceOnFelt ? ' slim' : ''}`} {...flick}>
+        {!diceOnFelt && (
+          <>
+            <div class="cp-wall" aria-hidden="true" />
+            <div class="cp-tray-dice">
+              <DicePair dice={view.dice} rolling={view.phase === 'throwing'} size={wide ? 46 : 38} throwKey={view.throws} />
+            </div>
+          </>
+        )}
         <Call view={view} me={me} flick={!!onThrow && !wide} />
       </div>
 
@@ -222,7 +229,9 @@ export function CrapsTable({
           wide={wide}
           corners={onReact ? [<ChatButton key="chat" onSay={onReact} />, <ReactButton key="react" onReact={onReact} />] : undefined}
           onRules={() => setRules(true)}
+          wall={diceOnFelt}
         />
+        {diceOnFelt && <FeltDice dice={view.dice} phase={view.phase} throws={view.throws} size={wide ? 40 : 30} />}
         <div class="rl-reaction-layer">
           {view.players.map((p) => (
             <Reactions key={p.id} list={reactions} playerId={p.id} label={p.id === me ? 'You' : p.name} />

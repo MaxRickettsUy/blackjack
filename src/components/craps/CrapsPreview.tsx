@@ -19,6 +19,7 @@ import {
 } from '../../../shared/craps.ts';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
 import { money } from '../../format.ts';
+import { useDiceOnFelt } from '../../settings.ts';
 import { playBetChange, playChip, useCrapsSounds } from '../../sound.ts';
 import { CrapsDock, type Placing } from './CrapsDock.tsx';
 import { CrapsTable } from './CrapsTable.tsx';
@@ -76,6 +77,7 @@ export function CrapsPreview() {
   }, [count, theme, shooterIs]);
   document.title = 'Craps preview | buddies.casino';
 
+  const [diceOnFelt, setDiceOnFelt] = useDiceOnFelt();
   const [phase, setPhase] = useState<CrapsPhase>('betting');
   const [point, setPoint] = useState<Point | null>(null);
   const [dice, setDice] = useState<Dice | null>(null);
@@ -251,6 +253,13 @@ export function CrapsPreview() {
           </select>
         </label>
         <label class="pk-pick">
+          <span>Throw</span>
+          <select value={diceOnFelt ? 'felt' : 'tray'} onChange={(e) => setDiceOnFelt((e.target as HTMLSelectElement).value === 'felt')}>
+            <option value="tray">Tray</option>
+            <option value="felt">Across the felt</option>
+          </select>
+        </label>
+        <label class="pk-pick">
           <span>Theme</span>
           <select value={theme} onChange={(e) => setTheme((e.target as HTMLSelectElement).value)}>
             <option value="">Default</option>
@@ -264,7 +273,7 @@ export function CrapsPreview() {
         <span class="rl-bank">{money(bank)}</span>
       </header>
       <main class="rl-table">
-        <CrapsTable view={view} me="me" mine={mine} onPlace={place} canBet={phase !== 'throwing'} onThrow={canThrow ? throwNow : undefined} />
+        <CrapsTable view={view} me="me" mine={mine} onPlace={place} canBet={phase !== 'throwing'} onThrow={canThrow ? throwNow : undefined} diceOnFelt={diceOnFelt} />
         <CrapsDock
           view={view}
           me={me}

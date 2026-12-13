@@ -63,3 +63,10 @@ export function useTotalsToggle(what: 'total' | 'hand name') {
     },
   };
 }
+
+/**
+ * Craps: the dice thrown across the felt, bouncing off a back wall along its top edge and coming
+ * to rest on the layout, rather than tumbling in their own tray above it. An experiment for now,
+ * off by default; switched in the craps table menu.
+ */
+export const useDiceOnFelt = () => useBoolSetting('holecard.diceOnFelt', false);

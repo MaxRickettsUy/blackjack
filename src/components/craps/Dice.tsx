@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Dice as DicePair } from '../../../shared/craps.ts';
 
 /**
@@ -49,6 +49,86 @@ export function DicePair({ dice, rolling, size = 40, throwKey }: { dice: DicePai
     <div key={`${throwKey}-${rolling}`} class={`cp-dice${rolling ? ' rolling' : ' landed'}`}>
       <Die face={a} size={size} class="first" />
       <Die face={b} size={size} class="second" />
+    </div>
+  );
+}
+
+/** A small seeded random number generator, so a throw's path is the same for everyone at the table. */
+function seeded(seed: number) {
+  let a = seed * 2654435761;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Where each die goes on throw `n`, as positions in the felt's box: thrown in from below the felt
+ * (the shooter's end), against the back wall along the top, a bounce back, and where it rests,
+ * somewhere over the point boxes. The second die follows the first, a little apart.
+ */
+function pathFor(n: number) {
+  const r = seeded(n + 1);
+  const x0 = 40 + r() * 20;
+  const wall = 22 + r() * 50;
+  const rest = Math.min(68, Math.max(16, wall + (r() - 0.5) * 24));
+  const restY = 9 + r() * 16;
+  return [0, 1].map((i) => {
+    const spread = i === 0 ? 0 : 1;
+    return {
+      '--x0': `calc(${x0}% + ${spread * 26}px)`,
+      '--y0': `calc(100% + ${30 + spread * 10}px)`,
+      '--x1': `calc(${wall}% + ${spread * (14 + r() * 20)}px)`,
+      '--y1': `${2 + r() * 2}%`,
+      '--xb': `calc(${(wall + rest) / 2}% + ${spread * 30}px)`,
+      '--yb': `${restY + 8 + r() * 6}%`,
+      '--x2': `calc(${rest}% + ${spread * (34 + r() * 16)}px)`,
+      '--y2': `calc(${restY}% + ${spread * (r() * 22 - 11)}px)`,
+      '--spin': `${(r() < 0.5 ? -1 : 1) * ((2 + Math.floor(r() * 2)) * 360)}deg`,
+      '--rest': `${Math.floor(r() * 50) - 25}deg`,
+      '--delay': `${spread * 0.05}s`,
+    };
+  });
+}
+
+/**
+ * The dice thrown across the felt (useDiceOnFelt): they fly in from the shooter's end, bounce off
+ * the back wall and settle on the layout, tumbling through random faces until the real ones
+ * arrive. They stay while the throw is called, then are drawn away as betting opens, so they never
+ * sit over a bet someone wants. Laid over the felt, they let every tap through.
+ */
+export function FeltDice({ dice, phase, throws, size }: { dice: DicePair | null; phase: 'betting' | 'throwing' | 'result'; throws: number; size: number }) {
+  const rolling = phase === 'throwing';
+  // The throw these dice belong to: the server counts it once it has landed.
+  const id = rolling ? throws + 1 : throws;
+  const [faces, setFaces] = useState<[number, number]>([randomFace(), randomFace()]);
+  const [gone, setGone] = useState(phase === 'betting');
+  // Only a throw seen leaving the hand flies in; dice already down when you arrive just sit there.
+  const flown = useRef<number | null>(null);
+  if (rolling) flown.current = id;
+  useEffect(() => {
+    if (!rolling) return;
+    const t = setInterval(() => setFaces([randomFace(), randomFace()]), 90);
+    return () => clearInterval(t);
+  }, [rolling]);
+  useEffect(() => {
+    if (phase !== 'betting') return setGone(false);
+    const t = setTimeout(() => setGone(true), 550);
+    return () => clearTimeout(t);
+  }, [phase, id]);
+  if (gone || (!rolling && !dice)) return null;
+  const shown = rolling ? faces : dice!;
+  const path = pathFor(id);
+  return (
+    <div key={id} class={`cp-felt-dice${flown.current === id ? ' thrown' : ''}${phase === 'betting' ? ' leaving' : ''}`} aria-hidden="true">
+      {path.map((style, i) => (
+        <span key={i} class={`cp-felt-die${rolling ? '' : ' landed'}`} style={style}>
+          <Die face={shown[i]} size={size} />
+        </span>
+      ))}
     </div>
   );
 }

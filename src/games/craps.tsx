@@ -7,6 +7,7 @@ import { NameIcon } from '../components/Emoji.tsx';
 import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
+import { useDiceOnFelt } from '../settings.ts';
 import { playBetChange, playChip, useCrapsSounds } from '../sound.ts';
 
 /**
@@ -87,6 +88,7 @@ export function CrapsPlay({ table, conn }: { table: CrapsView; conn: Connection 
   const { shown, change, undo } = useMyBets(table, me, conn);
   const canBet = !!me && table.phase !== 'throwing';
   const canThrow = useCanThrow(table, me, shown, conn.skew);
+  const [diceOnFelt] = useDiceOnFelt();
   const roll = () => conn.send({ t: 'craps', move: { kind: 'roll' } });
   // Space throws on a computer, unless you're typing somewhere.
   useEffect(() => {
@@ -117,6 +119,7 @@ export function CrapsPlay({ table, conn }: { table: CrapsView; conn: Connection 
         reactions={conn.reactions}
         onReact={me ? (emoji) => conn.send({ t: 'react', emoji }) : undefined}
         onThrow={canThrow ? roll : undefined}
+        diceOnFelt={diceOnFelt}
       />
       {me ? (
         <CrapsDock
@@ -160,16 +163,26 @@ export function CrapsBank({ me }: { me: CrapsPlayerView }) {
   );
 }
 
-/** The menu: whether the dice stop at you when they come round. */
+/** The menu: whether the dice stop at you when they come round, and where they're thrown. */
 export function CrapsSeatSettings({ me, send }: { me: CrapsPlayerView; send: Connection['send'] }) {
+  const [diceOnFelt, setDiceOnFelt] = useDiceOnFelt();
   return (
-    <label class="listed">
-      <span>
-        Shoot
-        <span class="listed-note">{me.shoots ? 'You take the dice when they come round' : 'The dice pass you by'}</span>
-      </span>
-      <input type="checkbox" role="switch" checked={me.shoots} onChange={(e) => send({ t: 'craps', move: { kind: 'shoot', on: e.currentTarget.checked } })} />
-    </label>
+    <>
+      <label class="listed">
+        <span>
+          Shoot
+          <span class="listed-note">{me.shoots ? 'You take the dice when they come round' : 'The dice pass you by'}</span>
+        </span>
+        <input type="checkbox" role="switch" checked={me.shoots} onChange={(e) => send({ t: 'craps', move: { kind: 'shoot', on: e.currentTarget.checked } })} />
+      </label>
+      <label class="listed">
+        <span>
+          Dice across the felt
+          <span class="listed-note">{diceOnFelt ? 'The dice are thrown across the table and land on the layout' : 'The dice land in their own tray above the table'}</span>
+        </span>
+        <input type="checkbox" role="switch" checked={diceOnFelt} onChange={(e) => setDiceOnFelt(e.currentTarget.checked)} />
+      </label>
+    </>
   );
 }
 

@@ -6,8 +6,8 @@ import { sideTotal } from '../shared/sidebets.ts';
 
 /**
  * Table sounds. Recorded clips in public/sounds play when they've loaded (all from Pixabay: by
- * oxidvideos, "Taking Playing Card" 522520 and "Placing Poker Chips" 522521; and by spinopel, the
- * spinning roulette wheel, 429832); until then, or if they fail, a synthesised stand-in plays instead. Browsers only allow audio after the first tap
+ * oxidvideos, "Taking Playing Card" 522520 and "Placing Poker Chips" 522521; by spinopel, the
+ * spinning roulette wheel, 429832; and by freesound_community, "Dice Roll" 37917); until then, or if they fail, a synthesised stand-in plays instead. Browsers only allow audio after the first tap
  * or key, so the context is created then.
  */
 
@@ -31,6 +31,10 @@ const CLIPS = {
   // A whole spin, 8.3s: the ball running fast (0-3s), slowing (3-5s), bouncing over the frets
   // (5.1-6.8s) and settling; played to 7.6s (WHEEL_FADE). Fetched only at a roulette table (265 KB).
   wheel: { url: '/sounds/wheel.mp3', start: 0, gain: 0.3 },
+  // Dice shaken in a hand (0.1-2.4s, quiet) and thrown down (2.74-3.16s). Played from 2.06s: a
+  // moment's rattle as they leave the hand, then the clatter as they hit the back wall. Recorded
+  // quiet (it peaks 18 dB down), hence the gain. Fetched only at a craps table (64 KB).
+  dice: { url: '/sounds/dice.mp3', start: 2.06, gain: 2.4 },
 } as const;
 type Clip = keyof typeof CLIPS;
 
@@ -46,8 +50,8 @@ function fetchClip(name: Clip) {
 }
 
 // Fetch the files straight away; they can only be decoded once there's an audio context.
-// The wheel waits until someone sits at a roulette table (loadClip).
-const LAZY: readonly Clip[] = ['wheel'];
+// The wheel and the dice wait until someone sits at their table (loadClip).
+const LAZY: readonly Clip[] = ['wheel', 'dice'];
 if (typeof window !== 'undefined') for (const name of Object.keys(CLIPS) as Clip[]) if (!LAZY.includes(name)) void fetchClip(name);
 
 /** Fetches a clip that isn't loaded straight away, and decodes it once it can be. Safe to repeat. */
@@ -544,12 +548,15 @@ function thud(at: number, gain: number) {
 }
 
 /**
- * A throw, in step with the dice crossing the tray (CrapsTable's 1.5s throw): a couple of soft
- * landings on the felt, the two dice cracking off the back wall about 0.8s in, then bounces back
- * that quicken and die away as they settle.
+ * A throw, in step with the dice crossing the tray (CrapsTable's 1.5s throw), which reach the back
+ * wall about 0.8s in. The recording, started 0.12s after the throw so its clatter (0.68s into the
+ * part played) lands on the wall; or, until it has loaded, a synthesised one: a couple of soft
+ * landings on the felt, the two dice cracking off the back wall, then bounces back that quicken
+ * and die away as they settle.
  */
 export function playDiceThrow() {
   if (!canPlay()) return;
+  if (clip('dice', { delay: 0.12, length: 1.1 })) return;
   const t = ctx!.currentTime;
   thud(t + 0.32, 0.12);
   thud(t + 0.5, 0.1);
@@ -573,6 +580,7 @@ export function playDiceThrow() {
  */
 export function useCrapsSounds(table: CrapsView, me: string | null) {
   const prev = useRef<{ phase: string; throws: number } | null>(null);
+  useEffect(() => loadClip('dice'), []);
   useEffect(() => {
     const now = { phase: table.phase, throws: table.throws };
     const was = prev.current;

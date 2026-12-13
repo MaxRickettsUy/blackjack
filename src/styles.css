@@ -7591,3 +7591,133 @@ button.c-ring {
   font-size: 0.8em;
   color: var(--muted);
 }
+
+/* The Props and Rules buttons, side by side under the felt. */
+.cp-felt-buttons {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+}
+
+/* The rules: a tall card that scrolls inside, its title and close button staying put. */
+.cp-rules-card {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #2c1a13, var(--room) 60%);
+  border: 1px solid rgb(201 164 92 / 0.4);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.85);
+  animation: unlock-in 0.3s var(--ease-out) both;
+}
+
+.cp-rules-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px 22px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.cp-rules-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.cp-rules-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.25);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cp-rules-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 22px 22px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.cp-rules-body section {
+  padding-top: 14px;
+}
+
+.cp-rules-body h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+}
+
+.cp-rules-body p {
+  margin: 0 0 8px;
+}
+
+.cp-rules-body ul {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.cp-rules-bets {
+  margin: 0;
+}
+
+.cp-rules-bets dt {
+  margin-top: 10px;
+  font-weight: 700;
+  color: var(--gold, #f2cf73);
+}
+
+.cp-rules-bets dd {
+  margin: 2px 0 0;
+}
+
+.cp-rules-bets dd p {
+  margin: 0 0 8px;
+}
+
+.cp-rules-odds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.cp-rules-odds th,
+.cp-rules-odds td {
+  padding: 6px 8px 6px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hair);
+}
+
+.cp-rules-odds th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cp-rules-odds td:first-child {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.cp-rules-small {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}

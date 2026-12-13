@@ -81,6 +81,7 @@ export function Felt({
   won,
   wide = false,
   corners,
+  onRules,
 }: {
   seats: SeatBets[];
   /** Your own bets, as you see them now, for what a strip or odds target can do. */
@@ -95,6 +96,8 @@ export function Felt({
   wide?: boolean;
   /** Quick chat and reactions, in the felt's two blank corners. */
   corners?: [preact.ComponentChildren, preact.ComponentChildren];
+  /** Open the rules. */
+  onRules?: () => void;
 }) {
   const felt = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<{ target: string; x: number; y: number } | null>(null);
@@ -286,24 +289,23 @@ export function Felt({
           {spot('pass', 'cp-pass', <span class="cp-label big">Pass Line</span>)}
           {spot('odds-pass', `cp-odds${point ? '' : ' idle'}`, <span class="cp-label tiny">Odds</span>)}
         </div>
-        {corners && (
-          <div class="cp-corners">
-            <div class="rl-corner-slot cp-corner">{corners[0]}</div>
+        {/* Under the felt: quick chat, the Props drawer (on a phone) and the rules, reactions. */}
+        <div class="cp-corners">
+          <div class="rl-corner-slot cp-corner">{corners?.[0]}</div>
+          <div class="cp-felt-buttons">
             {!wide && (
               <button type="button" class={`cp-props-tab${propsOpen ? ' open' : ''}`} onClick={() => setPropsOpen(!propsOpen)} aria-expanded={propsOpen}>
                 {propsOpen ? 'Close props' : 'Props'}
               </button>
             )}
-            <div class="rl-corner-slot cp-corner">{corners[1]}</div>
+            {onRules && (
+              <button type="button" class="cp-props-tab" onClick={onRules}>
+                Rules
+              </button>
+            )}
           </div>
-        )}
-        {!corners && !wide && (
-          <div class="cp-corners">
-            <button type="button" class={`cp-props-tab${propsOpen ? ' open' : ''}`} onClick={() => setPropsOpen(!propsOpen)} aria-expanded={propsOpen}>
-              {propsOpen ? 'Close props' : 'Props'}
-            </button>
-          </div>
-        )}
+          <div class="rl-corner-slot cp-corner">{corners?.[1]}</div>
+        </div>
       </div>
       {(wide || propsOpen) && <div class={`cp-props-wrap${wide ? '' : ' drawer'}`}>{props}</div>}
 

@@ -8,7 +8,6 @@ import {
   type RouletteView,
   betTotal,
   betsProblem,
-  colourOf,
   payout,
 } from '../../shared/roulette.ts';
 import type { RouletteStats } from '../../shared/types.ts';
@@ -67,7 +66,6 @@ export const rouletteStats = (w: Wallet): RouletteStats => {
   return (w.games.roulette ??= { spins: 0, won: 0, biggestWin: 0, net: 0 });
 };
 
-const fmt = (n: number) => n.toLocaleString('en-US');
 
 export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
   readonly game = 'roulette' as const;
@@ -163,7 +161,6 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
     const p = this.seated(token);
     if (this.phase !== 'betting' || !this.deadline) return;
     if (!p.ready) throw new GameError('Put your chips down and press Spin first.');
-    this.addLog(`${p.name} spun without waiting`, 'info');
     this.startSpin();
     this.emit();
   }
@@ -211,7 +208,6 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
       p.ready = false;
       // Their bankroll moved since they placed them (another table, say): those bets come off.
       if (betsProblem(p.bets, p.wallet.bankroll)) {
-        this.addLog(`${p.name}'s bets came off: not enough in the bankroll`, 'info');
         p.bets = {};
         continue;
       }
@@ -224,7 +220,6 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
     }
     // Anyone seated who wasn't ready keeps their chips on the layout for the next spin.
     this.result = randomInt(POCKETS);
-    this.addLog('No more bets', 'info');
     this.setDeadline(TIMING.spin, () => this.land());
   }
 
@@ -233,7 +228,6 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
     this.phase = 'landed';
     this.recent.unshift(n);
     this.recent.length = Math.min(this.recent.length, RECENT);
-    this.addLog(`${n} ${colourOf(n)}`, 'info');
     for (const p of this.seatedPlayers().filter((q) => q.inRound)) {
       const staked = betTotal(p.riding);
       const { back, wins } = payout(p.riding, n);
@@ -255,9 +249,6 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
       if (p.wallet.history.length > HISTORY) p.wallet.history.splice(0, p.wallet.history.length - HISTORY);
       // Same bets is theirs to switch on while the ball lands; otherwise the layout starts empty.
       p.sameBets = false;
-      if (net > 0) this.addLog(`${p.name} won $${fmt(net)}`, 'win');
-      else if (net < 0) this.addLog(`${p.name} lost $${fmt(-net)}`, 'lose');
-      else this.addLog(`${p.name} broke even`, 'push');
     }
     this.setDeadline(TIMING.landed, () => this.openBetting());
   }
@@ -300,7 +291,6 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
       if (p.wallet.bankroll < p.npc.unit) {
         p.wallet.bankroll += rouletteNpcBankroll(p.npc);
         p.wallet.history.push(p.wallet.bankroll);
-        this.addLog(`${p.name} bought more chips`, 'info');
       }
       p.bets = rouletteNpcBets(p.npc, p.wallet.bankroll, p.lastNet);
       p.ready = betTotal(p.bets) > 0;
@@ -323,7 +313,6 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
       seats: SEATS,
       limits: LIMITS,
       deadline: this.deadline,
-      log: this.log,
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
       public: this.isPublic,

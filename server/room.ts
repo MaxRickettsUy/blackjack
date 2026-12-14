@@ -15,7 +15,7 @@ import type {
   Rules,
 } from '../shared/types.ts';
 import { rebetAmount } from '../shared/types.ts';
-import { type SideBets, type SideResult, SIDE_INFO, judgeBust, judgeLadies, judgePairs, sideProblem, sideTotal } from '../shared/sidebets.ts';
+import { type SideBets, type SideResult, judgeBust, judgeLadies, judgePairs, sideProblem, sideTotal } from '../shared/sidebets.ts';
 import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
 import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcSides, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { DEAL_STEP } from '../shared/holdem.ts';
@@ -261,7 +261,6 @@ export class Room extends Table<Player, Npc> {
     if (p.stack >= this.rules.minBet) throw new GameError('Reload once your stack runs below the minimum bet.');
     if (p.wallet.bankroll < this.rules.minBet) throw new GameError('Your bankroll is too low to reload. Rebuy first.');
     p.stack = Math.min(p.stackLimit, p.wallet.bankroll);
-    this.addLog(`${p.name} reloaded $${fmt(p.stack)}`, 'info');
     this.emit();
   }
 
@@ -314,7 +313,6 @@ export class Room extends Table<Player, Npc> {
     const p = this.seated(token);
     if (this.phase !== 'betting' || this.busy || !this.deadline) return;
     if (!p.ready) throw new GameError('Place your bet and deal yourself in first.');
-    this.addLog(`${p.name} skipped the countdown`, 'info');
     void this.startRound();
   }
 
@@ -380,7 +378,6 @@ export class Room extends Table<Player, Npc> {
     if (this.shoe.pastCut) {
       this.shoe = new Shoe(RULES.decks);
       this.shuffledRound = this.round + 1;
-      this.addLog('The dealer shuffled a fresh shoe', 'info');
     }
     this.round++;
     this.phase = 'dealing';
@@ -445,14 +442,12 @@ export class Room extends Table<Player, Npc> {
       if (isNatural(this.dealer)) {
         this.holeRevealed = true;
         this.phase = 'dealer';
-        this.addLog('Dealer has blackjack', 'lose');
         this.settleDealtSides();
         this.emit();
         await sleep(TIMING.dealer * 1.4);
         this.settle();
         return;
       }
-      if (up.rank === 'A') this.addLog('Dealer checked: no blackjack', 'info');
     }
 
     // Whether the dealer has blackjack is known now, which Lucky Ladies' top prize needs.
@@ -470,7 +465,6 @@ export class Room extends Table<Player, Npc> {
     const back = pays > 0 ? bet * (pays + 1) : 0;
     this.pay(p, back);
     p.sideResults.push({ kind, bet, net: back - bet, label });
-    if (back > 0) this.addLog(`${p.name}'s ${SIDE_INFO[kind].name}: ${label.toLowerCase()}, won $${fmt(back - bet)}`, 'win');
   }
 
   /** Perfect Pairs and Lucky Ladies, on everyone's first two cards, once the dealer has checked. */
@@ -525,7 +519,6 @@ export class Room extends Table<Player, Npc> {
     p.insurance = take ? cost : 0;
     if (take) {
       this.pay(p, -cost);
-      this.addLog(`${p.name} took insurance`, 'info');
     }
   }
 
@@ -588,7 +581,6 @@ export class Room extends Table<Player, Npc> {
     const hand = p.hands[this.turn.hand];
     if (hand.status === 'playing') {
       hand.status = 'stood';
-      if (p.sockets > 0 && !p.leaving) this.addLog(`${p.name} ran out of time and stood`, 'info');
       p.timedOut = true;
     }
     void this.nextTurn(this.turn);
@@ -637,12 +629,10 @@ export class Room extends Table<Player, Npc> {
           hand.bet *= 2;
           hand.cards.push(this.shoe.draw());
           hand.status = handValue(hand.cards).total > 21 ? 'bust' : 'doubled';
-          this.addLog(`${p.name} doubled down`, 'info');
           break;
         }
         case 'surrender':
           hand.status = 'surrendered';
-          this.addLog(`${p.name} surrendered`, 'info');
           break;
         case 'split': {
           const aces = hand.cards[0].rank === 'A';
@@ -652,7 +642,6 @@ export class Room extends Table<Player, Npc> {
           hand.fromSplit = true;
           hand.splitAces = aces;
           p.hands.splice(at.hand + 1, 0, second);
-          this.addLog(`${p.name} split ${aces ? 'aces' : 'a pair'}`, 'info');
           this.emit();
           await sleep(TIMING.deal);
           hand.cards.push(this.shoe.draw());
@@ -713,8 +702,6 @@ export class Room extends Table<Player, Npc> {
     const dealer = handValue(this.dealer);
     const dealerBJ = isNatural(this.dealer);
     const dealerBust = dealer.total > 21;
-    if (dealerBust) this.addLog(`Dealer busts with ${dealer.total}`, 'win');
-    else if (!dealerBJ) this.addLog(`Dealer stands on ${dealer.total}`, 'info');
 
     for (const p of this.roundPlayers()) {
       if (p.riding.bust) {
@@ -762,10 +749,6 @@ export class Room extends Table<Player, Npc> {
       p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);
       p.wallet.history.push(p.wallet.bankroll);
       if (p.wallet.history.length > HISTORY) p.wallet.history.splice(0, p.wallet.history.length - HISTORY);
-      const bj = p.hands.some((h) => h.outcome === 'blackjack');
-      if (net > 0) this.addLog(`${p.name} ${bj ? 'hit blackjack and ' : ''}won $${fmt(net)}`, 'win');
-      else if (net < 0) this.addLog(`${p.name} lost $${fmt(-net)}`, 'lose');
-      else this.addLog(`${p.name} pushed`, 'push');
     }
     this.busy = false;
     this.setDeadline(TIMING.settle, () => this.resetForBetting());
@@ -830,7 +813,6 @@ export class Room extends Table<Player, Npc> {
         p.wallet.bankroll += npcBankroll(p.npc, this.rules.minBet);
         p.wallet.stats.rebuys++;
         p.wallet.history.push(p.wallet.bankroll);
-        this.addLog(`${p.name} bought more chips`, 'info');
       }
       p.bet = npcBet(p.npc, p.wallet.bankroll, p.lastNet, this.rules.minBet, this.rules.maxBet);
       p.sides = npcSides(p.npc);
@@ -903,7 +885,6 @@ export class Room extends Table<Player, Npc> {
           : null,
       deadline: this.deadline,
       shoe: { remaining: this.shoe.remaining, total: this.shoe.total, shuffledRound: this.shuffledRound },
-      log: this.log,
       rules: this.rules,
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),

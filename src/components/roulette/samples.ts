@@ -44,7 +44,6 @@ export function sampleRoulette(phase: RoulettePhase, count = 4, result = 17, the
     seats: 6,
     limits: LIMITS,
     deadline: phase === 'betting' ? Date.now() + 14_000 : null,
-    log: [],
     now: Date.now(),
     waiting: [],
     public: true,

@@ -160,7 +160,7 @@ describe('buybacks', () => {
     ana.wallet.bankroll = 3;
     ana.sittingOut = true;
     assert.equal(room.buybackFloor('t-ana'), 10);
-    room.grantBuyback('t-ana', 250, 'Prize wheel');
+    room.grantBuyback('t-ana', 250);
     assert.equal(ana.chips, 200, 'bought back in, up to the most she can bring');
     assert.equal(ana.wallet.bankroll, 53, 'the rest stays in her bankroll');
     assert.equal(ana.wallet.onTables, 200);
@@ -174,7 +174,7 @@ describe('buybacks', () => {
     ana.wallet.onTables = 0;
     ana.wallet.bankroll = 0;
     ana.sittingOut = true;
-    room.grantBuyback('t-ana', 10, 'Chip drop');
+    room.grantBuyback('t-ana', 10);
     assert.equal(ana.chips, 10);
     assert.equal(ana.wallet.bankroll, 0);
     assert.equal(ana.sittingOut, false);
@@ -246,7 +246,6 @@ describe('a hand', () => {
     assert.equal(p.timeouts, 0, 'still time at 20 seconds');
     await pass(5_000);
     assert.equal(p.timeouts, 1, 'out of time at 25');
-    assert.ok(room.view().log.some((l) => l.text === `${p.name} ran out of time`));
     // Next hand: let it run out on them again.
     for (let guard = 0; guard < 200 && p.timeouts < 2; guard++) {
       const v = room.view();

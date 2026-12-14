@@ -1,4 +1,4 @@
-import { type HoldemPlayerView, type HoldemView, type LastAction, type PokerAction, type Street, dealTime, stakesLabel } from '../../shared/holdem.ts';
+import { type HoldemPlayerView, type HoldemView, type PokerAction, dealTime, stakesLabel } from '../../shared/holdem.ts';
 import { describeHand } from '../../shared/poker.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
 import { npcName, randInt } from '../npc.ts';
@@ -144,12 +144,10 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     const amount = Math.min(this.buyIn.max, p.wallet.bankroll);
     if (amount < this.stakes.big) {
       p.sittingOut = true;
-      this.addLog(`${p.name} needs at least $${this.stakes.big} to play`, 'info');
       return;
     }
     this.moveToTable(p, amount);
     p.sittingOut = false;
-    this.addLog(`${p.name} bought in for $${amount.toLocaleString('en-US')}`, 'info');
   }
 
   /** Leaving a seat between hands cashes out its chips. */
@@ -220,7 +218,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       p.sittingOut = false;
       p.timeouts = 0;
     }
-    this.addLog(`${p.name} bought in for $${amount.toLocaleString('en-US')}`, 'info');
     this.maybeDeal();
   }
 
@@ -237,7 +234,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     p.wallet.bankroll += p.chips;
     p.wallet.onTables = Math.max(0, (p.wallet.onTables ?? 0) - p.chips);
     if (!p.wallet.onTables) delete p.wallet.onTables;
-    this.addLog(`${p.name} cashed out $${p.chips.toLocaleString('en-US')}`, 'info');
     p.chips = 0;
   }
 
@@ -249,7 +245,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     if (amount <= 0) throw new GameError(p.chips >= this.buyIn.max ? "You're already at the most you can bring." : 'Your bankroll is empty.');
     this.moveToTable(p, amount);
     p.sittingOut = false;
-    this.addLog(`${p.name} topped up $${amount.toLocaleString('en-US')}`, 'info');
     this.maybeDeal();
     this.emit();
   }
@@ -260,7 +255,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     if (!out && p.chips < this.stakes.big) throw new GameError('Top up before coming back in.');
     p.sittingOut = out;
     p.timeouts = 0;
-    this.addLog(out ? `${p.name} is sitting out` : `${p.name} is back`, 'info');
     if (!out) this.maybeDeal();
     this.emit();
   }
@@ -303,7 +297,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       this.stakes,
     );
     this.resting = false;
-    this.addLog(`Hand ${this.handNumber}: blinds $${this.stakes.small}/$${this.stakes.big}`, 'info');
     // The table deals a card at a time (shared/holdem.ts): the first turn waits for the last one.
     this.dealing = true;
     const hand = this.hand;
@@ -335,7 +328,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         this.stepTimer = setTimeout(() => {
           this.stepTimer = null;
           hand.nextStreet();
-          this.addLog(this.streetLine(hand), 'info');
           this.drive();
           this.emit();
         }, TIMING.street);
@@ -362,7 +354,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     if (!hand || !p || hand.step !== 'act' || hand.toAct?.id !== p.id) throw new GameError("It isn't your turn.");
     hand.act(p.id, action);
     if (!forced) p.timeouts = 0;
-    this.addLog(this.actionLine(p, hand.players.find((q) => q.id === p.id)!.last), 'info');
     this.drive();
     this.emit();
   }
@@ -419,10 +410,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     }
     p.timeouts++;
     const free = hand.options(p.id)!.toCall === 0;
-    if (p.timeouts >= 2 && !p.sittingOut) {
-      p.sittingOut = true;
-      this.addLog(`${p.name} ran out of time twice and is sitting out`, 'info');
-    } else this.addLog(`${p.name} ran out of time`, 'info');
+    if (p.timeouts >= 2 && !p.sittingOut) p.sittingOut = true;
     this.act(p.token, { kind: free ? 'check' : 'fold' }, true);
   }
 
@@ -453,10 +441,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         p.wallet.lastSeen = Date.now();
       }
       if (p.npc) p.npc.staying--;
-      if (hp.won > 0) {
-        const how = hand.uncontested ? '' : hp.best ? ` with ${hp.best.name.toLowerCase()}` : '';
-        this.addLog(`${p.name} won $${hp.won.toLocaleString('en-US')}${how}`, 'win');
-      }
     }
     this.resting = true;
     this.showingResults = true;
@@ -475,10 +459,8 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       } else if (p.npc && p.chips < this.stakes.big * 20) {
         // An NPC low on chips buys back up to a full stack.
         this.npcBuys(p);
-        this.addLog(`${p.name} bought more chips`, 'info');
       } else if (p.seat !== null && p.chips === 0 && !p.sittingOut) {
         p.sittingOut = true;
-        this.addLog(`${p.name} is out of chips`, 'info');
       }
     }
     this.hand = null;
@@ -501,20 +483,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   private byId(id: string) {
     for (const p of this.players.values()) if (p.id === id) return p;
     return undefined;
-  }
-
-  private actionLine(p: HoldemPlayer, last: LastAction | null) {
-    if (!last) return `${p.name} acted`;
-    const amt = last.amount !== undefined ? ` $${last.amount.toLocaleString('en-US')}` : '';
-    const verb = { fold: 'folds', check: 'checks', call: 'calls', bet: 'bets', raise: 'raises to', allin: 'is all in for', smallBlind: 'posts', bigBlind: 'posts' }[last.kind];
-    return `${p.name} ${verb}${amt}`;
-  }
-
-  private streetLine(hand: HoldemHand) {
-    const name = (c: { rank: string; suit: string }) => `${c.rank}${{ S: '♠', H: '♥', D: '♦', C: '♣' }[c.suit]}`;
-    const label: Partial<Record<Street, string>> = { flop: 'Flop', turn: 'Turn', river: 'River' };
-    const shown = hand.street === 'flop' ? hand.board : hand.board.slice(-1);
-    return `${label[hand.street]}: ${shown.map(name).join(' ')}`;
   }
 
   // ─── Views ─────────────────────────────────────────────────────────────
@@ -563,7 +531,6 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       game: 'holdem',
       code: this.code,
       deadline: this.deadline,
-      log: this.log,
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
       public: this.isPublic,

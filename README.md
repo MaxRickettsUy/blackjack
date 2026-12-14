@@ -157,7 +157,7 @@ To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to
 
 ## The code, by game
 
-The server's shared table (`server/table.ts`) handles what every game needs: seats, people coming and going, NPCs, the lobby listing, the log and buybacks. Each game builds on it: blackjack is `server/room.ts`, Hold'em `server/holdem/`, roulette `server/roulette/` and craps `server/craps/`. `server/games.ts` is where tables of each game are made and restored, and says which games are open. On the client, `src/main.tsx` is the shell around every table (top bar, menu, pop-ups), and each game supplies its table, dock and menu sections from `src/games/`. Development-only previews of the Hold'em table, with sample hands, and of the roulette and craps tables, with pretend players, are at `/holdem`, `/roulette-preview` and `/craps-preview`.
+The server's shared table (`server/table.ts`) handles what every game needs: seats, people coming and going, NPCs, the lobby listing and buybacks. Each game builds on it: blackjack is `server/room.ts`, Hold'em `server/holdem/`, roulette `server/roulette/` and craps `server/craps/`. `server/games.ts` is where tables of each game are made and restored, and says which games are open. On the client, `src/main.tsx` is the shell around every table (top bar, menu, pop-ups), and each game supplies its table, dock and menu sections from `src/games/`. Development-only previews of the Hold'em table, with sample hands, and of the roulette and craps tables, with pretend players, are at `/holdem`, `/roulette-preview` and `/craps-preview`.
 
 ## Layout
 

@@ -233,7 +233,7 @@ setInterval(() => {
   for (const room of rooms.values()) room.freeAwaySeats(AWAY_SEAT_MS);
   for (const [token, amount] of buybacks.abandoned()) {
     const at = [...rooms.values()].find((r) => r.players.has(token));
-    if (!at?.grantBuyback(token, amount, 'unfinished')) creditBuyback(wallets.get(token), amount);
+    if (!at?.grantBuyback(token, amount)) creditBuyback(wallets.get(token), amount);
     scheduleSave();
   }
   for (const [token, amount] of dailies.abandoned()) {
@@ -814,7 +814,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'buyback-collect': {
           const game = buybacks.current(token)?.game;
           const amount = buybacks.collect(token);
-          if (game && amount !== null) room.grantBuyback(token, amount, BUYBACK_NAMES[game]);
+          if (game && amount !== null) room.grantBuyback(token, amount);
           send({ t: 'buyback', view: null });
           scheduleSave();
           break;

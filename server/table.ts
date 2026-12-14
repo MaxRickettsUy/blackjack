@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { BUYBACK_BELOW } from '../shared/buyback.ts';
-import type { GameKind, LogEntry, TableListing, TableView } from '../shared/types.ts';
+import type { GameKind, TableListing, TableView } from '../shared/types.ts';
 import { isIcon } from '../shared/emoji.ts';
 import { type ThemeCode, isThemeCode } from '../shared/themes.ts';
 import { PEAK, busyness, npcTarget, validTimeZone } from './npc.ts';
@@ -9,7 +9,7 @@ import { type Wallet, type Wallets, creditBuyback, holdings } from './wallets.ts
 /**
  * What every table in the casino shares, whatever game it plays (docs/casino-plan.md, 1.1):
  * seats and who's in them, connecting and going away, people waiting for a seat, house NPCs
- * drifting in and out, icons, the lobby listing, the log, and a turn clock. A game builds on this
+ * drifting in and out, icons, the lobby listing, and a turn clock. A game builds on this
  * (server/room.ts is blackjack) and fills in the hooks for what happens between and during hands.
  */
 
@@ -59,7 +59,6 @@ export type Vacate = 'left' | 'away' | 'bumped';
 
 /** Players a table remembers, seated or not (see forgetDeparted). */
 const MAX_REMEMBERED = 30;
-const LOG = 40;
 
 export const newId = () => randomBytes(6).toString('base64url');
 
@@ -83,8 +82,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   private timer: NodeJS.Timeout | null = null;
   /** The players' time zone, which sets how busy the table gets with NPCs. */
   protected tz: string | null = null;
-  protected log: LogEntry[] = [];
-  private logSeq = 0;
 
   constructor(
     readonly code: string,
@@ -186,7 +183,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
 
     // Only someone who actually gets a seat opens a wallet (this can refuse if the server is full).
     const wallet = existing?.wallet ?? this.wallets.get(token);
-    if (bump?.npc) this.npcLeaves(bump, 'gave up their seat');
+    if (bump?.npc) this.npcLeaves(bump);
     else if (bump) {
       bump.seat = null;
       this.vacate(bump, 'bumped');
@@ -202,7 +199,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       p.waitingForSeat = false;
       this.players.set(token, p);
       this.forgetDeparted();
-      this.addLog(`${name} sat down`, 'info');
       this.onSit(p);
       if (this.betweenHands) {
         // The first person at a quiet table finds the regulars already there.
@@ -238,7 +234,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     p.leaving = false;
     p.wallet.lastSeen = Date.now();
     p.wallet.name = name;
-    if (!p.waitingForSeat) this.addLog(`${name} is waiting for a seat`, 'info');
     p.waitingForSeat = true;
     this.players.set(token, p);
     this.touch();
@@ -280,7 +275,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   leave(token: string) {
     const p = this.mustGet(token);
     p.waitingForSeat = false;
-    this.addLog(`${p.name} left the table`, 'info');
     if (p.inRound) this.leaveMidHand(p);
     else {
       p.seat = null;
@@ -315,7 +309,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     if (this.theme) throw new GameError('This table stays private: only people who know the code can find it.');
     if (p.npc || this.isPublic === on) return;
     this.isPublic = on;
-    this.addLog(on ? `${p.name} listed the table in the lobby` : `${p.name} made the table private`, 'info');
     this.emit();
   }
 
@@ -355,7 +348,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     for (const p of this.players.values()) {
       if (p.npc || p.sockets > 0 || p.awaySince === null || p.awaySince > cutoff || p.inRound) continue;
       if (p.seat !== null) {
-        this.addLog(`${p.name} was away, so their seat was freed`, 'info');
         p.seat = null;
         this.vacate(p, 'away');
         freed = true;
@@ -388,12 +380,11 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   }
 
   /** Credits a buyback's winnings to someone at this table. False if they aren't here any more. */
-  grantBuyback(token: string, amount: number, game: string) {
+  grantBuyback(token: string, amount: number) {
     const p = this.players.get(token);
     if (!p) return false;
     creditBuyback(p.wallet, amount);
     this.onBuyback(p);
-    this.addLog(`${p.name} won $${amount.toLocaleString('en-US')} in the ${game.toLowerCase()} buyback`, 'win');
     this.emit();
     return true;
   }
@@ -414,7 +405,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
 
   /** Between hands: NPCs who promised their seat leave, and the people waiting sit down. */
   protected seatWaiting() {
-    for (const p of this.seatedPlayers()) if (p.npc?.departing) this.npcLeaves(p, 'gave up their seat');
+    for (const p of this.seatedPlayers()) if (p.npc?.departing) this.npcLeaves(p);
     const order = this.seatOrder();
     for (const p of [...this.players.values()].filter((q) => q.waitingForSeat)) {
       const taken = new Set(this.seatedPlayers().map((q) => q.seat));
@@ -422,7 +413,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       if (seat === undefined) break;
       p.seat = seat;
       p.waitingForSeat = false;
-      this.addLog(`${p.name} sat down`, 'info');
       this.onSit(p);
     }
   }
@@ -452,8 +442,8 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     // At peak NPCs may take every seat (they give one up the moment a person needs it); otherwise
     // one stays open, unless the floor needs it.
     const room = Math.max(floor, this.table.seats - people.length - waiting - (busy >= PEAK ? 0 : 1));
-    const go = (p: P, why: string) => {
-      this.npcLeaves(p, why);
+    const go = (p: P) => {
+      this.npcLeaves(p);
       movable = movable.filter((q) => q !== p);
       count--;
     };
@@ -462,15 +452,15 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       count++;
       return true;
     };
-    while (count > room && movable.length) go(movable[movable.length - 1], 'left to make room');
-    for (const p of [...movable]) if (p.npc!.staying <= 0) go(p, Math.random() < 0.5 ? 'cashed out' : 'left the table');
+    while (count > room && movable.length) go(movable[movable.length - 1]);
+    for (const p of [...movable]) if (p.npc!.staying <= 0) go(p);
     const target = Math.max(floor, npcTarget(room, busy));
     if (arriving) while (count < target && add());
     // Well short of the target, two arrive at once; one short, maybe one.
     else if (target - count >= 2) {
       if (add()) add();
     } else if (count < target && Math.random() < 0.5) add();
-    else if (count > target && movable.length && Math.random() < 0.35) go(movable[Math.floor(Math.random() * movable.length)], 'left the table');
+    else if (count > target && movable.length && Math.random() < 0.35) go(movable[Math.floor(Math.random() * movable.length)]);
     // Never below the floor: anyone who just left is replaced straight away.
     while (count < floor && add());
   }
@@ -505,7 +495,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
         awaySince: null,
       }),
     );
-    this.addLog(`${name} sat down`, 'info');
     return true;
   }
 
@@ -522,9 +511,8 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     return this.table.startingBankroll;
   }
 
-  protected npcLeaves(p: P, why: string) {
+  protected npcLeaves(p: P) {
     this.players.delete(p.token);
-    this.addLog(`${p.name} ${why}`, 'info');
   }
 
   // ─── Helpers ─────────────────────────────────────────────────────────────
@@ -561,11 +549,6 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.deadline = null;
-  }
-
-  protected addLog(text: string, tone: LogEntry['tone']) {
-    this.log.push({ id: ++this.logSeq, at: Date.now(), text, tone });
-    if (this.log.length > LOG) this.log.shift();
   }
 
   protected touch() {

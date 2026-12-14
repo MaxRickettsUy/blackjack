@@ -136,8 +136,10 @@ describe('at the table', () => {
       npcs.every((p) => p.stack >= 80 && p.stack <= 200 && p.stack % 2 === 0),
       `each buys in for 40 to 100 big blinds, in whole big blinds: ${npcs.map((p) => p.stack).join(', ')}`,
     );
+    let npcsActed = false;
     for (let guard = 0; guard < 6000 && room.view().hand < 30; guard++) {
       const v = room.view('t-max');
+      if (v.players.some((p) => p.npc && p.last && p.last.kind !== 'smallBlind' && p.last.kind !== 'bigBlind')) npcsActed = true;
       const me = v.players.find((p) => p.name === 'Max');
       // Max plays cheaply: calls small bets, folds big ones, and tops up when short.
       if (v.turn && v.turn.playerId === me?.id) room.act('t-max', { kind: v.turn.toCall > 10 ? 'fold' : v.turn.toCall ? 'call' : 'check' });
@@ -147,11 +149,10 @@ describe('at the table', () => {
     }
     if (room.view().hand < 30) {
       for (const q of room.players.values()) console.log('   ', q.name, { seat: q.seat, chips: q.chips, out: q.sittingOut, npc: !!q.npc, inRound: q.inRound });
-      console.log('    log:', room.view().log.slice(-6).map((l) => l.text).join(' | '));
     }
     assert.ok(room.view().hand >= 30, `played ${room.view().hand} hands`);
     assert.equal(errors.mock.callCount(), 0, 'no NPC move was refused');
-    assert.ok(room.view().log.some((l) => / (checks|calls|bets|raises to|folds)/.test(l.text) && !l.text.startsWith('Max')), 'NPCs act');
+    assert.ok(npcsActed, 'NPCs act');
   });
 
   test('when the person leaves, the NPCs go too', async () => {

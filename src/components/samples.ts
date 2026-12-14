@@ -69,7 +69,6 @@ export function sampleTable(over: Partial<BlackjackView> = {}): BlackjackView {
     game: 'blackjack',
     code: 'DEMO',
     deadline: null,
-    log: [],
     now: Date.now(),
     waiting: [],
     public: true,

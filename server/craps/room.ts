@@ -90,7 +90,6 @@ export const crapsStats = (w: Wallet): CrapsStats => {
   return (w.games.craps ??= { hands: 0, won: 0, pointsMade: 0, longestHand: 0, biggestWin: 0, net: 0 });
 };
 
-const fmt = (n: number) => n.toLocaleString('en-US');
 
 const validDice = (d: unknown): d is Dice =>
   Array.isArray(d) && d.length === 2 && d.every((n) => Number.isInteger(n) && n >= 1 && n <= 6);
@@ -156,12 +155,12 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
   }
 
   /** An NPC leaving with the dice passes them first. Their chips on the felt go with them (NPC money isn't anyone's). */
-  protected npcLeaves(p: CrapsPlayer, why: string) {
+  protected npcLeaves(p: CrapsPlayer) {
     if (this.shooter === p.token) {
       p.seat = null;
       this.passDice(null);
     }
-    super.npcLeaves(p, why);
+    super.npcLeaves(p);
   }
 
   protected vacate(p: CrapsPlayer, _why: Vacate) {
@@ -363,7 +362,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
       this.handPoints = 0;
       this.misses = 0;
       this.rollFrom = null;
-      this.addLog(`${p.name} has the dice`, 'info');
     }
     this.declined = null;
     this.npcWait = randInt(TIMING.npcThrow[0], TIMING.npcThrow[1]);
@@ -381,7 +379,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
    */
   private passDice(why: string | null) {
     const from = this.shooter ? this.players.get(this.shooter) : undefined;
-    if (why) this.addLog(why, 'info');
     this.endHand();
     this.shooter = null;
     this.rollFrom = null;
@@ -426,7 +423,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
       return;
     }
     this.misses++;
-    this.addLog(`The stickman throws for ${p.name}`, 'info');
     this.startThrow();
   }
 
@@ -458,7 +454,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     this.call = stickmanCall(before, dice);
     this.recent.unshift({ dice, point: before });
     this.recent.length = Math.min(this.recent.length, RECENT);
-    this.addLog(this.call, 'info');
 
     for (const p of this.players.values()) {
       if (betTotal(p.bets) === 0) {
@@ -480,10 +475,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
         p.wallet.lastSeen = Date.now();
         p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll + (p.wallet.onTables ?? 0));
       }
-      // People's results go in the log; with NPCs too, a busy table would fill it every throw.
-      if (p.npc) continue;
-      if (net > 0) this.addLog(`${p.name} won $${fmt(net)}`, 'win');
-      else if (net < 0) this.addLog(`${p.name} lost $${fmt(-net)}`, 'lose');
     }
 
     this.point = nextPoint(before, total);
@@ -536,7 +527,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
         s.longestHand = Math.max(s.longestHand, this.handThrows);
       }
       if (!this.longest || this.handThrows > this.longest.throws) this.longest = { name: shooter.name, throws: this.handThrows };
-      if (this.handThrows >= 2) this.addLog(`${shooter.name}'s hand: ${this.handThrows} throws, ${this.handPoints} ${this.handPoints === 1 ? 'point' : 'points'} made`, 'info');
     }
     for (const p of this.players.values()) {
       if (p.inHand && !p.npc) {
@@ -574,7 +564,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     if (p.wallet.bankroll < crapsNpcLow(npc) && betTotal(p.bets) === 0) {
       p.wallet.bankroll += crapsNpcBankroll(npc);
       p.wallet.history.push(p.wallet.bankroll);
-      this.addLog(`${p.name} bought more chips`, 'info');
     }
     const wants = crapsNpcBets(npc, p.bets, this.point, p.outcomes, this.shooter === p.token);
     for (const [id, amount] of Object.entries(wants)) {
@@ -624,7 +613,6 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
       seats: SEATS,
       limits: LIMITS,
       deadline: this.deadline,
-      log: this.log,
       now: Date.now(),
       waiting: [...this.players.values()].filter((p) => p.waitingForSeat).map((p) => ({ id: p.id, name: p.name })),
       public: this.isPublic,

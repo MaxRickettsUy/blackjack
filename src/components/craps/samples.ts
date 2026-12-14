@@ -53,7 +53,6 @@ export function sampleCraps(phase: CrapsPhase, count = 5, point: Point | null = 
     seats: 6,
     limits: LIMITS,
     deadline: phase === 'betting' ? Date.now() + 18_000 : null,
-    log: [],
     now: Date.now(),
     waiting: [],
     public: true,

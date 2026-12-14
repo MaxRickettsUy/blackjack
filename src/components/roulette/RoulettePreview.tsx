@@ -131,7 +131,6 @@ export function RoulettePreview() {
     seats: 6,
     limits: LIMITS,
     deadline: null,
-    log: [],
     now: Date.now(),
     waiting: [],
     public: false,

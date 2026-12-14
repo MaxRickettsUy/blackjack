@@ -66,7 +66,6 @@ describe('seating', () => {
     assert.equal(room.view().game, 'blackjack');
     assert.equal(p.wallet.bankroll, RULES.startingBankroll);
     assert.equal(room.view().players.length, 1);
-    assert.ok(room.view().log.some((l) => l.text === 'Ana sat down'));
   });
 
   test('people fill from the middle out, and a sixth is turned away', () => {
@@ -205,7 +204,7 @@ describe('rounds and money', () => {
     assert.throws(() => room.buybackFloor('t-ana'), /below \$10/);
     p.wallet.bankroll = 5;
     assert.equal(room.buybackFloor('t-ana'), 10);
-    assert.equal(room.grantBuyback('t-ana', 150, 'Prize wheel'), true);
+    assert.equal(room.grantBuyback('t-ana', 150), true);
     assert.equal(p.wallet.bankroll, 155);
     assert.equal(p.wallet.stats.granted, 150);
   });

@@ -31,7 +31,7 @@ The goal is the same blackjack, behind a structure that can host other games. No
 
 `server/room.ts` (about 1,300 lines) mixes two kinds of code:
 
-- **Things every table needs:** seats, connecting and disconnecting, away seats and freeing them, NPC seating, the log, reactions and icons, listing in the lobby, visibility, theme and rules, and the broadcast loop.
+- **Things every table needs:** seats, connecting and disconnecting, away seats and freeing them, NPC seating, reactions and icons, listing in the lobby, visibility, theme and rules, and the broadcast loop.
 - **Blackjack itself:** the shoe, bets, insurance, actions, the dealer and settling.
 
 The refactor:
@@ -284,7 +284,7 @@ A person who leaves mid-spin keeps their bets riding and is paid when the ball l
 
 ### 4.4 Money
 
-- **Stakes** stay in your bankroll while you place them and leave it when the wheel starts (`stakedFor` covers a spin in progress, so a restart mid-spin refunds every bet). A bet you can't cover when the wheel starts is dropped, with a line in the log.
+- **Stakes** stay in your bankroll while you place them and leave it when the wheel starts (`stakedFor` covers a spin in progress, so a restart mid-spin refunds every bet). A bet you can't cover when the wheel starts is dropped.
 - **Payouts** return the stake plus the winnings to the bankroll.
 - **Stats** go in `games.roulette`: spins played, spins won (came out ahead), biggest win, and net result, as Hold'em's do. The profile shows them, and the leaderboard gains a roulette view; blackjack's per-game profit becomes everything less Hold'em's and roulette's nets.
 - **Buybacks** work as at blackjack: under $10 in total, and not while your chips are on a spinning wheel.

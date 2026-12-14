@@ -148,13 +148,6 @@ export interface ActionOptions {
   surrender: boolean;
 }
 
-export interface LogEntry {
-  id: number;
-  at: number;
-  text: string;
-  tone: 'win' | 'lose' | 'push' | 'info';
-}
-
 export interface Rules {
   decks: number;
   minBet: number;
@@ -174,7 +167,6 @@ export interface TableCommon {
   code: string;
   /** Epoch ms when the current countdown ends. */
   deadline: number | null;
-  log: LogEntry[];
   /** The server's clock when this view was made, to correct for the client's. */
   now: number;
   /** People waiting for an NPC to finish its hand and give up a seat. */

@@ -68,7 +68,7 @@ Then betting opens again. As at roulette, bets come off the layout after every r
 
 ## 6.4 Money
 
-- **Stakes** stay in your bankroll while you place them and leave it when the cards are dealt (`stakedFor` covers a round in progress, so a restart mid-round refunds every bet). A bet you can't cover at the deal is dropped, with a line in the log.
+- **Stakes** stay in your bankroll while you place them and leave it when the cards are dealt (`stakedFor` covers a round in progress, so a restart mid-round refunds every bet). A bet you can't cover at the deal is dropped.
 - **Backing both sides** is allowed (Player and Banker at once), as at a casino; it only makes sense with the pair bets, and the edges take care of the rest.
 - **Stats** go in a new `games.baccarat` on the wallet: rounds played, rounds won (came out ahead), naturals seen, biggest win and net result, as Hold'em's and roulette's do. The profile shows them, and the leaderboard gains a baccarat view counted in rounds; blackjack's per-game profit becomes everything less the other games' nets.
 - **Buybacks** work as at roulette: under $10 in total, and not while your chips are on a round in progress.

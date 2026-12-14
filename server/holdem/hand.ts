@@ -73,8 +73,6 @@ export class HoldemHand {
   finished = false;
   /** Who won without a showdown, when everyone else folded. */
   uncontested = false;
-  /** Things worth saying in the table's log, oldest first; the table takes them as they come. */
-  readonly events: string[] = [];
 
   constructor(
     seats: HandSeat[],
@@ -150,7 +148,6 @@ export class HoldemHand {
       case 'fold':
         p.folded = true;
         p.last = { kind: 'fold' };
-        this.events.push(`${id} folds`);
         break;
       case 'check':
         if (owed > 0) throw new GameError(`You can't check: it's $${owed} to call.`);
@@ -329,7 +326,6 @@ export class HoldemHand {
       top.put -= extra;
       top.stack += extra;
       top.allIn = top.stack === 0;
-      this.events.push(`$${extra} uncalled returned to ${top.id}`);
     }
   }
 

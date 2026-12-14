@@ -201,9 +201,8 @@ function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
 }
 
 /**
- * The table menu, for any game: its Table tab has the invite, the lobby listing, the leaderboard
- * and the log, with the game's own sections in two slots: `gameTop` under the invite (a blackjack
- * table stack) and `gameBottom` above the leaderboard (blackjack's bankrolls).
+ * The table menu, for any game: its Table tab has the invite, the game's own settings (`gameTop`,
+ * such as blackjack's table stack), the lobby listing and the leaderboard.
  */
 export function Sidebar({
   table,
@@ -213,7 +212,6 @@ export function Sidebar({
   leaderboard,
   send,
   gameTop,
-  gameBottom,
 }: {
   table: TableView;
   me: string | null;
@@ -222,7 +220,6 @@ export function Sidebar({
   leaderboard: Leaderboard | null;
   send: (m: ClientMessage) => void;
   gameTop?: ComponentChildren;
-  gameBottom?: ComponentChildren;
 }) {
   // On a phone the sidebar is a sheet that's only visible while open; on desktop it always is.
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 961px)').matches);
@@ -316,21 +313,7 @@ export function Sidebar({
         </label>
       )}
 
-      {gameBottom}
-
       <LeaderboardPanel board={leaderboard} send={send} visible={(open || wide) && tab === 'lobby'} game={table.game} />
-
-      <section class="panel log-panel">
-        <h2 class="panel-title">At the table</h2>
-        <ol class="log" aria-live="polite">
-          {[...table.log].reverse().map((e) => (
-            <li key={e.id} class={`log-${e.tone}`}>
-              {e.text}
-            </li>
-          ))}
-          {table.log.length === 0 && <li class="log-info">Nothing yet. Place a bet to start the first round.</li>}
-        </ol>
-      </section>
         </>
       )}
     </aside>

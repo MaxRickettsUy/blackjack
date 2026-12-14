@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { DEAL_STEP, type HoldemPlayerView, type HoldemView, stakesLabel } from '../../shared/holdem.ts';
-import { NameIcon } from '../components/Emoji.tsx';
 import { HoldemDock, type PokerChoice, useRaiseTo } from '../components/holdem/HoldemDock.tsx';
 import { HoldemTable, boardFlipAfter } from '../components/holdem/HoldemTable.tsx';
-import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
 import { playChip, playDeal, playFlip, playPayout } from '../sound.ts';
 
 /**
  * Texas Hold'em's parts of the casino shell (src/main.tsx): the table and its dock with their
- * sounds, your chips in the top bar, and the menu's chips, top-up and sit-out controls and the
- * players at the table.
+ * sounds, your chips in the top bar, and the menu's chips, top-up and sit-out
+ * controls.
  */
 
 type SeatMove = 'top-up' | 'sit-out' | 'sit-in';
@@ -137,40 +135,5 @@ export function HoldemSeatSettings({ table, me, send }: { table: HoldemView; me:
         <input type="checkbox" role="switch" checked={me.sittingOut} onChange={(e) => send({ t: 'holdem', do: e.currentTarget.checked ? 'sit-out' : 'sit-in' })} />
       </label>
     </>
-  );
-}
-
-/** The menu: everyone at the table and their chips, most first. */
-export function HoldemPlayers({ table, me }: { table: HoldemView; me: string | null }) {
-  const ranked = [...table.players].sort((a, b) => b.stack + b.bet - (a.stack + a.bet));
-  const open = table.seats - table.players.length;
-  return (
-    <section class="panel">
-      <h2 class="panel-title">Chips</h2>
-      <ol class="players">
-        {ranked.map((p, i) => (
-          <li key={p.id} class={`player-row${p.id === me ? ' mine' : ''}${p.connected ? '' : ' away'}`}>
-            <span class="pr-rank">{i + 1}</span>
-            <div class="pr-main">
-              <div class="pr-top">
-                <span class="pr-name">
-                  <NameIcon emoji={p.emoji} />
-                  {p.name}
-                  {p.npc && <NpcTag />}
-                  {p.sittingOut && <span class="pr-away"> sitting out</span>}
-                  {!p.connected && <span class="pr-away"> away</span>}
-                </span>
-                <span class="pr-bank">{money(p.stack + p.bet)}</span>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {open > 0 && (
-        <p class="panel-empty">
-          {open} open {open === 1 ? 'seat' : 'seats'}. Send the invite link to fill them.
-        </p>
-      )}
-    </section>
   );
 }

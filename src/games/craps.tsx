@@ -3,8 +3,6 @@ import { type Bets, type CrapsPlayerView, type CrapsView, betTotal, betsProblem 
 import { CrapsDock, type Placing } from '../components/craps/CrapsDock.tsx';
 import { CrapsTable } from '../components/craps/CrapsTable.tsx';
 import { apply, diff, sameBets, tapChanges } from '../components/craps/tap.ts';
-import { NameIcon } from '../components/Emoji.tsx';
-import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
 import { useDiceOnFelt } from '../settings.ts';
@@ -12,7 +10,7 @@ import { playBetChange, playChip, useCrapsSounds } from '../sound.ts';
 
 /**
  * Craps' parts of the casino shell (src/main.tsx): the table and its dock, your bankroll in the
- * top bar, the menu's Shoot switch and list of players.
+ * top bar, and the menu's Shoot and dice switches.
  */
 
 /**
@@ -183,47 +181,5 @@ export function CrapsSeatSettings({ me, send }: { me: CrapsPlayerView; send: Con
         <input type="checkbox" role="switch" checked={diceOnFelt} onChange={(e) => setDiceOnFelt(e.currentTarget.checked)} />
       </label>
     </>
-  );
-}
-
-/** The menu: everyone at the table, with their chip colour, bankroll and what's on the felt, most first. */
-export function CrapsPlayers({ table, me }: { table: CrapsView; me: string | null }) {
-  const worth = (p: CrapsPlayerView) => p.bank + betTotal(p.bets);
-  const ranked = [...table.players].sort((a, b) => worth(b) - worth(a));
-  const open = table.seats - table.players.length;
-  return (
-    <section class="panel">
-      <h2 class="panel-title">Players</h2>
-      <ol class="players">
-        {ranked.map((p, i) => (
-          <li key={p.id} class={`player-row${p.id === me ? ' mine' : ''}${p.connected ? '' : ' away'}`}>
-            <span class="pr-rank">{i + 1}</span>
-            <div class="pr-main">
-              <div class="pr-top">
-                <span class="pr-name">
-                  <span class="rl-swatch" data-seat={p.seat} title="Their chip colour" />
-                  <NameIcon emoji={p.emoji} />
-                  {p.name}
-                  {p.npc && <NpcTag />}
-                  {p.id === table.shooter && <span class="pr-away"> shooting</span>}
-                  {!p.connected && <span class="pr-away"> away</span>}
-                </span>
-                <span class="pr-bank">{money(worth(p))}</span>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {open > 0 && (
-        <p class="panel-empty">
-          {open} open {open === 1 ? 'seat' : 'seats'}. Send the invite link to fill them.
-        </p>
-      )}
-      {table.longest && (
-        <p class="panel-empty">
-          Longest hand here: {table.longest.throws} throws, by {table.longest.name}.
-        </p>
-      )}
-    </section>
   );
 }

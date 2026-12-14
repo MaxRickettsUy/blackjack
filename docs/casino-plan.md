@@ -69,7 +69,7 @@ Refactor in small steps, running a scripted blackjack round test after each one.
 
 - **App shell:** the top bar, menu (Table, Settings, Profile), reactions, unlock pop-up, buyback modal, connection handling and leave all become one shell.
 - **Game components:** inside the shell, `table.game` picks the view: `BlackjackGame` (today's `Table`, `CompactTable` and `Dock`) or `HoldemGame`.
-- **The menu's Table tab** keeps the shared parts: invite, listing, bankrolls, leaderboard and log. Each game adds its own section, such as table stacks for blackjack or rebuying chips for poker.
+- **The menu's Table tab** keeps the shared parts: invite, listing and leaderboard. Each game adds its own section, such as table stacks for blackjack or rebuying chips for poker.
 
 ### 1.6 The casino floor (lobby)
 

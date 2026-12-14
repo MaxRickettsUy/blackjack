@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
-import { type Bets, type RoulettePlayerView, type RouletteView, betTotal, betsProblem } from '../../shared/roulette.ts';
-import { NameIcon } from '../components/Emoji.tsx';
+import { type Bets, type RoulettePlayerView, type RouletteView, betsProblem } from '../../shared/roulette.ts';
 import { RouletteDock, type Placing } from '../components/roulette/RouletteDock.tsx';
 import { RouletteTable } from '../components/roulette/RouletteTable.tsx';
-import { NpcTag } from '../components/Table.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
 import { playBetChange, playChip, useRouletteSounds } from '../sound.ts';
 
 /**
- * Roulette's parts of the casino shell (src/main.tsx): the table and its dock, your bankroll in
- * the top bar, and the menu's list of players.
+ * Roulette's parts of the casino shell (src/main.tsx): the table and its dock, and your bankroll
+ * in the top bar.
  */
 
 const sameBets = (a: Bets, b: Bets) => {
@@ -125,43 +123,5 @@ export function RouletteBank({ me }: { me: RoulettePlayerView }) {
       <span class="topbar-label">Bankroll</span>
       <span class="topbar-value">{money(me.bank)}</span>
     </span>
-  );
-}
-
-/** The menu: everyone at the table, with their chip colour and bankroll, most first. */
-export function RoulettePlayers({ table, me }: { table: RouletteView; me: string | null }) {
-  const ranked = [...table.players].sort((a, b) => b.bank - a.bank);
-  const open = table.seats - table.players.length;
-  return (
-    <section class="panel">
-      <h2 class="panel-title">Players</h2>
-      <ol class="players">
-        {ranked.map((p, i) => (
-          <li key={p.id} class={`player-row${p.id === me ? ' mine' : ''}${p.connected ? '' : ' away'}`}>
-            <span class="pr-rank">{i + 1}</span>
-            <div class="pr-main">
-              <div class="pr-top">
-                <span class="pr-name">
-                  <span class="rl-swatch" data-seat={p.seat} title="Their chip colour" />
-                  <NameIcon emoji={p.emoji} />
-                  {p.name}
-                  {p.npc && <NpcTag />}
-                  {!p.connected && <span class="pr-away"> away</span>}
-                </span>
-                <span class="pr-bank">{money(p.bank)}</span>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {open > 0 && (
-        <p class="panel-empty">
-          {open} open {open === 1 ? 'seat' : 'seats'}. Send the invite link to fill them.
-        </p>
-      )}
-      {betTotal(ranked.find((p) => p.id === me)?.bets ?? {}) > 0 && table.phase !== 'betting' && (
-        <p class="panel-empty">Your bets are on the wheel until the ball lands.</p>
-      )}
-    </section>
   );
 }

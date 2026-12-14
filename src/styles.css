@@ -2760,32 +2760,6 @@ a.door:hover .art-holdem .card {
   font-variation-settings: 'opsz' 28;
 }
 
-.players {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.player-row {
-  display: grid;
-  grid-template-columns: 22px 1fr;
-  gap: 8px;
-  padding: 10px 10px 10px 6px;
-  border-radius: 10px;
-}
-
-.player-row.mine {
-  background: rgb(201 164 92 / 0.08);
-  box-shadow: inset 0 0 0 1px rgb(201 164 92 / 0.2);
-}
-
-.player-row.away {
-  opacity: 0.6;
-}
-
 .pr-rank {
   font-family: var(--serif);
   font-style: italic;
@@ -2795,66 +2769,11 @@ a.door:hover .art-holdem .card {
   line-height: 1.3;
 }
 
-.pr-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
-}
-
 .pr-name {
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.pr-away {
-  font-weight: 400;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.pr-bank {
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 18px;
-  font-variation-settings: 'opsz' 18;
-}
-
-.pr-bottom {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 2px;
-}
-
-.spark {
-  flex: 1;
-  height: 26px;
-  overflow: visible;
-}
-
-.spark path {
-  fill: none;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.spark.up path {
-  stroke: var(--up);
-}
-
-.spark.down path {
-  stroke: var(--down);
-}
-
-.spark-base {
-  stroke: var(--faint);
-  stroke-width: 0.6;
-  stroke-dasharray: 2 3;
-  vector-effect: non-scaling-stroke;
 }
 
 .leaders {
@@ -4001,20 +3920,13 @@ a.door:hover .art-holdem .card {
   color: var(--down);
 }
 
-.pr-stats {
-  font-size: 12px;
-  color: var(--faint);
-  margin-top: 2px;
-}
-
 .panel-empty {
   margin: 10px 0 0;
   font-size: 13px;
   color: var(--faint);
 }
 
-/* The phone menu is a sheet over the game, so it's kept tight: one header row, smaller titles,
-   two-line bankroll rows (the trend line and stats stay on desktop) and a short, scrolling log. */
+/* The phone menu is a sheet over the game, so it's kept tight: one header row and smaller titles. */
 @media (max-width: 960px) {
   .sidebar {
     gap: 14px;
@@ -4038,95 +3950,14 @@ a.door:hover .art-holdem .card {
     margin-bottom: 6px;
     font-size: 17px;
   }
-  .player-row {
-    padding: 6px 8px 6px 4px;
-    gap: 6px;
-  }
-  .player-row .spark,
-  .player-row .pr-stats {
-    display: none;
-  }
-  .pr-bottom {
-    justify-content: flex-end;
-    margin-top: 0;
-  }
   .leader-row {
     padding: 3px 8px;
   }
-  /* The sheet is a fixed height: sections keep their size, and the log takes whatever room is
-     left (at least 132px), scrolling inside it. */
+  /* Sections keep their size; the sheet scrolls if they don't fit. */
   .sidebar > * {
     flex-shrink: 0;
   }
-  .log-panel {
-    flex: 1 1 0;
-    min-height: 132px;
-  }
-  .log {
-    gap: 5px;
-    font-size: 13px;
-  }
 }
-
-/* The log takes the space left in the sidebar and scrolls inside it,
-   so a long history never runs over the Leave button below. */
-.log-panel {
-  flex: 1;
-  min-height: 120px;
-  display: flex;
-  flex-direction: column;
-}
-
-.log-panel .log {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.log {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-
-.log li {
-  padding-left: 12px;
-  position: relative;
-}
-
-.log li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.62em;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.log li:first-child {
-  animation: fade-in 0.4s ease both;
-}
-
-.log-win {
-  color: var(--up) !important;
-}
-
-.log-win::before {
-  background: var(--up) !important;
-}
-
-.log-lose::before {
-  background: var(--down) !important;
-}
-
 
 /* ─── Compact table (phones) ──────────────────────────────────────────────
    Budget at 390px wide: topbar 44, dealer 96, felt line 26, other players 58,

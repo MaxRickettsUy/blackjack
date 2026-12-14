@@ -24,10 +24,10 @@ import { Sidebar } from './components/Sidebar.tsx';
 import { money } from './format.ts';
 import { isThemeCode, themeBack } from '../shared/themes.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
-import { BlackjackBank, BlackjackBankrolls, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
-import { HoldemBank, HoldemPlay, HoldemPlayers, HoldemSeatSettings } from './games/holdem.tsx';
-import { CrapsBank, CrapsPlay, CrapsPlayers, CrapsSeatSettings } from './games/craps.tsx';
-import { RouletteBank, RoulettePlay, RoulettePlayers } from './games/roulette.tsx';
+import { BlackjackBank, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
+import { HoldemBank, HoldemPlay, HoldemSeatSettings } from './games/holdem.tsx';
+import { CrapsBank, CrapsPlay, CrapsSeatSettings } from './games/craps.tsx';
+import { RouletteBank, RoulettePlay } from './games/roulette.tsx';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -135,7 +135,6 @@ function App() {
   let play: preact.ComponentChildren;
   let bank: preact.ComponentChildren = null;
   let menuTop: preact.ComponentChildren = null;
-  let menuBottom: preact.ComponentChildren = null;
   if (table.game === 'blackjack') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <BlackjackPlay table={table} conn={conn} onLeave={leave} />;
@@ -143,7 +142,6 @@ function App() {
       bank = <BlackjackBank me={me} />;
       menuTop = <BlackjackStackSetting table={table} me={me} send={conn.send} />;
     }
-    menuBottom = <BlackjackBankrolls table={table} me={conn.playerId} />;
   } else if (table.game === 'holdem') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <HoldemPlay table={table} conn={conn} />;
@@ -151,12 +149,10 @@ function App() {
       bank = <HoldemBank me={me} />;
       menuTop = <HoldemSeatSettings table={table} me={me} send={conn.send} />;
     }
-    menuBottom = <HoldemPlayers table={table} me={conn.playerId} />;
   } else if (table.game === 'roulette') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <RoulettePlay table={table} conn={conn} />;
     if (me) bank = <RouletteBank me={me} />;
-    menuBottom = <RoulettePlayers table={table} me={conn.playerId} />;
   } else {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <CrapsPlay table={table} conn={conn} />;
@@ -164,7 +160,6 @@ function App() {
       bank = <CrapsBank me={me} />;
       menuTop = <CrapsSeatSettings me={me} send={conn.send} />;
     }
-    menuBottom = <CrapsPlayers table={table} me={conn.playerId} />;
   }
 
   return (
@@ -191,7 +186,7 @@ function App() {
           <LogOut size={18} aria-hidden="true" />
           <span class="leave-label">Leave table</span>
         </button>
-        {/* Opens the table menu (code, invite link, bankrolls, leaderboard, log) on a phone. */}
+        {/* Opens the table menu (code, invite link, settings, leaderboard) on a phone. */}
         <button
           class="table-btn"
           onClick={() => setSheet(true)}
@@ -213,7 +208,6 @@ function App() {
           leaderboard={conn.leaderboard}
           send={conn.send}
           gameTop={menuTop}
-          gameBottom={menuBottom}
         />
       </main>
       {toast && (

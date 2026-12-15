@@ -12,12 +12,13 @@ function Row({ row, game }: { row: LeaderRow; game: LeaderGame }) {
   return (
     <li class={`lb-row${row.you ? ' mine' : ''}${row.rank <= 3 ? ` top${row.rank}` : ''}`}>
       <span class="lb-rank">{row.rank}</span>
-      <span class="lb-name">
+      {/* The name opens their profile (yours, for your own row). */}
+      <a class="lb-name" href={row.you ? '/profile' : `/p/${row.id}`}>
         <NameIcon emoji={row.emoji} />
         {row.name}
         {row.you && <span class="plate-you"> (you)</span>}
         <span class="lb-id">{row.id}</span>
-      </span>
+      </a>
       <span class="lb-hands">
         {row.hands.toLocaleString()} {unit(game)[row.hands === 1 ? 0 : 1]}
       </span>

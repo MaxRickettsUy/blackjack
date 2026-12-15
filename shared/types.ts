@@ -236,12 +236,32 @@ export interface TableListing {
 
 export type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
-/** Your own profile panel: who you are, how you're doing, and the card backs you've collected. */
-export interface Profile {
-  /** Your public player ID, like K7Q2-M9XD (publicId in server/wallets.ts). */
+/**
+ * A player's record, as anyone can see it on their profile (/p/K7Q2-M9XD): who they are and how
+ * they've done at each game. Your own profile adds your money and which backs you've found.
+ */
+export interface PlayerRecord {
+  /** The public player ID, like K7Q2-M9XD (publicId in server/wallets.ts). */
   id: string;
   name: string | null;
   emoji: string | null;
+  /** Rebuys, buybacks and the house's gifts count as money put in. */
+  profit: number;
+  stats: PlayerStats;
+  /** Blackjack's share of the profit: everything the other games' nets don't account for. */
+  blackjackNet: number;
+  /** Hold'em record, once they've played a hand. */
+  holdem: HoldemStats | null;
+  /** Roulette record, once they've played a spin. */
+  roulette: RouletteStats | null;
+  /** Craps record, once they've had money on a throw. */
+  craps: CrapsStats | null;
+  /** How many of the secret tables they've found (not which, so nothing is spoiled). */
+  found: number;
+}
+
+/** Your own profile panel: who you are, how you're doing, and the card backs you've collected. */
+export interface Profile extends PlayerRecord {
   /** Money off the tables. */
   bankroll: number;
   /**
@@ -249,17 +269,8 @@ export interface Profile {
    * mid-hand, until the hand ends) and bets still in play. What the lobby and profile show.
    */
   total: number;
-  /** Rebuys count as money put in. */
-  profit: number;
-  stats: PlayerStats;
   /** Theme codes of the secret tables you've found. */
   backs: string[];
-  /** Your Hold'em record, once you've played a hand. */
-  holdem: HoldemStats | null;
-  /** Your roulette record, once you've played a spin. */
-  roulette: RouletteStats | null;
-  /** Your craps record, once you've had money on a throw. */
-  craps: CrapsStats | null;
 }
 
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */

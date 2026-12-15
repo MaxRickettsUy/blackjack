@@ -1,7 +1,7 @@
-import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
+import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
-import { FIND_REWARD } from '../shared/themes.ts';
+import { FIND_REWARD, THEME_CODES } from '../shared/themes.ts';
 import { RULES } from './rules.ts';
 import { GameError } from './table.ts';
 
@@ -167,20 +167,24 @@ export class Wallets {
   profile(token: string, staked = 0): Profile | null {
     const w = this.map.get(token);
     if (!w) return null;
-    return {
-      total: holdings(w) + staked,
-      id: publicId(token),
-      name: w.name ?? null,
-      emoji: w.emoji ?? null,
-      bankroll: w.bankroll,
-      profit: profitOf(w),
-      stats: w.stats,
-      backs: w.backs ?? [],
-      holdem: w.games?.holdem ?? null,
-      roulette: w.games?.roulette ?? null,
-      craps: w.games?.craps ?? null,
-    };
+    return { ...record(w), name: w.name ?? null, total: holdings(w) + staked, bankroll: w.bankroll, backs: w.backs ?? [] };
   }
+
+  /**
+   * Anyone's record, by their public ID, for their profile page: only players with a name (as
+   * the leaderboard lists them), and never their money or which secret tables they've found.
+   */
+  player(id: string): PlayerRecord | null {
+    if (!/^[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(id)) return null;
+    // Public IDs are one-way, so they're worked out once for each wallet and kept.
+    if (this.ids.size !== this.map.size || !this.ids.has(id)) {
+      this.ids.clear();
+      for (const token of this.map.keys()) this.ids.set(publicId(token), token);
+    }
+    const w = this.map.get(this.ids.get(id) ?? '');
+    return w?.name ? record(w) : null;
+  }
+  private readonly ids = new Map<string, string>();
 
   /**
    * The all-time top `size` players by profit, and where `token` stands: across everything (rebuys
@@ -192,7 +196,6 @@ export class Wallets {
     const holdem = (w: Wallet) => w.games?.holdem;
     const roulette = (w: Wallet) => w.games?.roulette;
     const craps = (w: Wallet) => w.games?.craps;
-    const others = (w: Wallet) => (holdem(w)?.net ?? 0) + (roulette(w)?.net ?? 0) + (craps(w)?.net ?? 0);
     const profit = (w: Wallet) =>
       game === 'holdem'
         ? (holdem(w)?.net ?? 0)
@@ -201,7 +204,7 @@ export class Wallets {
           : game === 'craps'
             ? (craps(w)?.net ?? 0)
             : game === 'blackjack'
-              ? profitOf(w) - others(w)
+              ? blackjackNet(w)
               : profitOf(w);
     const hands = (w: Wallet) =>
       game === 'holdem'
@@ -236,6 +239,27 @@ export class Wallets {
       minHands: MIN_HANDS,
     };
   }
+}
+
+/** Blackjack's share of a player's profit: everything the other games' nets don't account for. */
+export function blackjackNet(w: Wallet) {
+  return profitOf(w) - (w.games?.holdem?.net ?? 0) - (w.games?.roulette?.net ?? 0) - (w.games?.craps?.net ?? 0);
+}
+
+/** A player's record as anyone can see it (a name that fails the name check shows as Player). */
+function record(w: Wallet): PlayerRecord {
+  return {
+    id: publicId(w.token),
+    name: w.name ? (isOffensiveName(w.name) ? 'Player' : w.name) : null,
+    emoji: w.emoji ?? null,
+    profit: profitOf(w),
+    stats: w.stats,
+    blackjackNet: blackjackNet(w),
+    holdem: w.games?.holdem ?? null,
+    roulette: w.games?.roulette ?? null,
+    craps: w.games?.craps ?? null,
+    found: (w.backs ?? []).filter((b) => (THEME_CODES as readonly string[]).includes(b)).length,
+  };
 }
 
 /**

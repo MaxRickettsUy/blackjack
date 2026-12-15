@@ -124,7 +124,9 @@ Every card back you've found is also a **table look**: when you open a table of 
 
 ## Leaderboard
 
-The all-time leaderboard is at `/leaderboard`, linked from the lobby and from the table menu's Games tab. It shows the top 50 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. It ranks everyone overall or for one game: blackjack's profit, or Hold'em's, roulette's or craps' net winnings, each needing 20 hands (or spins) of that game. Your profile shows your Hold'em, roulette and craps records beside your blackjack one.
+The all-time leaderboard is at `/leaderboard`, linked from the lobby and from the table menu's Games tab. It shows the top 50 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. It ranks everyone overall or for one game: blackjack's profit, or Hold'em's, roulette's or craps' net winnings, each needing 20 hands (or spins) of that game. Tap anyone on the leaderboard to see their profile at `/p/` and their player ID: their name, what they're up or down all time, how many secret tables they've found (not which), and their stats. Their bankroll stays private.
+
+Your profile (and anyone's) shows a few numbers across everything (rounds played, best bankroll, buybacks), then a card for each game you've played, with what you're up or down at it: blackjack's hands, win rate and blackjacks; Hold'em's hands, pots won and biggest pot; roulette's spins, win rate and best spin; craps' hands, win rate, points made and longest roll.
 
 ## Icons and reactions
 

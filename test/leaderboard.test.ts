@@ -79,3 +79,25 @@ test("craps: ranked by craps net, counted in shooters' hands; blackjack's view l
   assert.equal(ws.profile('t-ed')!.craps!.pointsMade, 4);
   assert.equal(ws.profile('t-ana')!.craps, null);
 });
+
+test("anyone's profile, by public ID: their record, but not their money or which tables they've found", () => {
+  const ws = wallets();
+  ws.get('t-cy').backs = ['MEOW', 'XMAS'];
+  ws.get('t-nameless');
+  const id = ws.profile('t-cy')!.id;
+  const cy = ws.player(id)!;
+  assert.equal(cy.name, 'Cy');
+  assert.equal(cy.profit, 50);
+  assert.equal(cy.blackjackNet, -100, "everything but Hold'em");
+  assert.equal(cy.holdem!.hands, 25);
+  assert.equal(cy.found, 2);
+  for (const secret of ['bankroll', 'total', 'backs', 'token']) assert.equal(secret in cy, false, `no ${secret}`);
+  assert.deepEqual(ws.player(id.toLowerCase()), null, 'IDs are matched as written: the page sends them upper case');
+  assert.equal(ws.player(ws.profile('t-nameless')!.id), null, 'nobody without a name, as on the leaderboard');
+  assert.equal(ws.player('AAAA-AAAA'), null);
+  assert.equal(ws.player('../t-cy'), null);
+  // Someone new is found too, once they have a name.
+  const di = ws.get('t-di');
+  di.name = 'Di';
+  assert.equal(ws.player(ws.profile('t-di')!.id)?.name, 'Di');
+});

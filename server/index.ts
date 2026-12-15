@@ -354,6 +354,7 @@ function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
  * - GET /api/tables: public tables with a seat free, empty ones too, for the lobby: busiest
  *   first, at most 20 of each game.
  * - GET /api/profile: your own profile and card back collection, by the token header.
+ * - GET /api/players/K7Q2-M9XD: anyone's record by their public ID, for their profile page.
  * And the daily game (server/daily.ts), by the token header, the time zone in x-time-zone:
  * - GET /api/daily: { available, view? }, view being a game you've started and not collected.
  * - POST /api/daily/start: starts today's game (or returns the one you're playing), using up the day.
@@ -440,6 +441,11 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
       reply(200, wallets.profile(token, staked(token)));
     });
     return;
+  }
+  if (req.method === 'GET' && path.startsWith('/api/players/')) {
+    if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
+    const player = wallets.player(decodeURIComponent(path.slice('/api/players/'.length)).toUpperCase());
+    return player ? reply(200, player) : reply(404, { error: "There's no player with that ID." });
   }
   if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile'].includes(path)) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });

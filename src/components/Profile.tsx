@@ -1,10 +1,11 @@
 import { ArrowLeft, Pencil, Play } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../shared/themes.ts';
-import type { Profile } from '../../shared/types.ts';
+import type { PlayerRecord, Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { lastTable, playerToken, saveNameAndIcon, savedEmoji, savedName } from '../net.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
+import { RecordStats } from './Stats.tsx';
 
 /** A card back on its own, framed like the cards at the table. */
 export function BackTile({ src, locked, size }: { src: string; locked?: boolean; size: number }) {
@@ -195,7 +196,6 @@ function ProfileDetails({
     if (res.ok) setProfile((await res.json()) as Profile);
   };
   const found = profile?.backs.filter(isThemeCode) ?? [];
-  const winRate = profile && profile.stats.hands ? Math.round((profile.stats.won / profile.stats.hands) * 100) : null;
 
   return (
     <div class="profile">
@@ -219,42 +219,7 @@ function ProfileDetails({
               {money(profile.profit, { sign: true })} all time
             </span>
           </div>
-          <p class="profile-stats">
-            {profile.stats.hands.toLocaleString()} {profile.stats.hands === 1 ? 'hand' : 'hands'}
-            {winRate !== null && <>, {winRate}% won</>}
-            {profile.stats.blackjacks > 0 && <>, {profile.stats.blackjacks} blackjack{profile.stats.blackjacks > 1 ? 's' : ''}</>}
-            {profile.stats.rebuys > 0 && <>, {profile.stats.rebuys} buyback{profile.stats.rebuys > 1 ? 's' : ''}</>}, best {money(profile.stats.peak)}
-          </p>
-          {/* Hold'em, once you've played: hands, pots won, the biggest, and your net. */}
-          {profile.holdem && profile.holdem.hands > 0 && (
-            <p class="profile-stats">
-              Hold'em: {profile.holdem.hands.toLocaleString()} {profile.holdem.hands === 1 ? 'hand' : 'hands'}, {profile.holdem.won} {profile.holdem.won === 1 ? 'pot' : 'pots'} won
-              {profile.holdem.biggestPot > 0 && <>, biggest {money(profile.holdem.biggestPot)}</>},{' '}
-              <span class={profile.holdem.net > 0 ? 'up' : profile.holdem.net < 0 ? 'down' : ''}>{money(profile.holdem.net, { sign: true })}</span>
-            </p>
-          )}
-          {/* Roulette, once you've played: spins, how many came out ahead, the best one, and your net. */}
-          {profile.roulette && profile.roulette.spins > 0 && (
-            <p class="profile-stats">
-              Roulette: {profile.roulette.spins.toLocaleString()} {profile.roulette.spins === 1 ? 'spin' : 'spins'}, {profile.roulette.won} won
-              {profile.roulette.biggestWin > 0 && <>, best {money(profile.roulette.biggestWin, { sign: true })}</>},{' '}
-              <span class={profile.roulette.net > 0 ? 'up' : profile.roulette.net < 0 ? 'down' : ''}>{money(profile.roulette.net, { sign: true })}</span>
-            </p>
-          )}
-          {/* Craps, once you've had money on a hand: hands, how many came out ahead, points you made
-              with the dice, your longest hand as shooter, and your net. */}
-          {profile.craps && profile.craps.hands > 0 && (
-            <p class="profile-stats">
-              Craps: {profile.craps.hands.toLocaleString()} {profile.craps.hands === 1 ? 'hand' : 'hands'}, {profile.craps.won} won
-              {profile.craps.pointsMade > 0 && (
-                <>
-                  , {profile.craps.pointsMade} {profile.craps.pointsMade === 1 ? 'point' : 'points'} made
-                </>
-              )}
-              {profile.craps.longestHand > 1 && <>, longest hand {profile.craps.longestHand} throws</>},{' '}
-              <span class={profile.craps.net > 0 ? 'up' : profile.craps.net < 0 ? 'down' : ''}>{money(profile.craps.net, { sign: true })}</span>
-            </p>
-          )}
+          <RecordStats record={profile} />
         </>
       )}
 
@@ -332,19 +297,80 @@ export function ProfilePage() {
   useEffect(() => {
     document.title = 'Profile | buddies.casino';
   }, []);
-  const table = lastTable();
   return (
     <main class="lb-page profile-page">
-      <header class="lb-head">
-        <a class="wordmark small lb-home" href="/">
-          buddies.casino
-        </a>
-        <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
-          {table ? <ArrowLeft size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-          {table ? `Back to table ${table}` : 'Play'}
-        </a>
-      </header>
+      <PageHead />
       <ProfileDetails profile={profile} setProfile={setProfile} heading="h1" tile={84} />
+    </main>
+  );
+}
+
+/** The top of the profile pages: home, and back to your table (or into the casino). */
+function PageHead() {
+  const table = lastTable();
+  return (
+    <header class="lb-head">
+      <a class="wordmark small lb-home" href="/">
+        buddies.casino
+      </a>
+      <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
+        {table ? <ArrowLeft size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+        {table ? `Back to table ${table}` : 'Play'}
+      </a>
+    </header>
+  );
+}
+
+/**
+ * /p/K7Q2-M9XD: someone else's profile, from the leaderboard. Their name, what they're up or down
+ * all time, how many secret tables they've found (not which), and their stats for each game.
+ */
+export function PlayerPage({ id }: { id: string }) {
+  const [player, setPlayer] = useState<PlayerRecord | null | undefined>(undefined);
+  useEffect(() => {
+    fetch(`/api/players/${encodeURIComponent(id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: PlayerRecord | null) => setPlayer(p))
+      .catch(() => setPlayer(null));
+  }, [id]);
+  useEffect(() => {
+    document.title = `${player?.name ?? 'Player'} | buddies.casino`;
+  }, [player]);
+  return (
+    <main class="lb-page profile-page">
+      <PageHead />
+      <div class="profile">
+        {player === undefined ? (
+          <p class="profile-note">Loading…</p>
+        ) : player === null ? (
+          <>
+            <h1 class="profile-name">Player not found</h1>
+            <p class="profile-note">
+              There's no player with the ID {id}. <a href="/leaderboard">See the leaderboard</a>
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 class="profile-name">
+              <NameIcon emoji={player.emoji} />
+              {player.name}
+            </h1>
+            <p class="profile-id">
+              Player ID <span class="profile-id-code">{player.id}</span>
+            </p>
+            <div class="profile-money">
+              <span class={`profile-bank profile-profit-big${player.profit > 0 ? ' up' : player.profit < 0 ? ' down' : ''}`}>
+                {money(Math.abs(player.profit))}
+              </span>
+              <span class="profile-profit">{player.profit > 0 ? 'up' : player.profit < 0 ? 'down' : 'even'} all time</span>
+            </div>
+            <p class="profile-note">
+              {player.found} of {THEME_CODES.length} secret tables found
+            </p>
+            <RecordStats record={player} />
+          </>
+        )}
+      </div>
     </main>
   );
 }

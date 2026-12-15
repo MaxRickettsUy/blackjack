@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/preact-vite';
 import type { BuybackView } from '../../shared/buyback.ts';
 import { Daily } from './Daily.tsx';
 import { LeaderboardPage } from './LeaderboardPage.tsx';
-import { BackTile, ProfilePage, ProfileTab, UnlockPopup } from './Profile.tsx';
+import { BackTile, PlayerPage, ProfilePage, ProfileTab, UnlockPopup } from './Profile.tsx';
 import { sampleLeaderboard, sampleProfile } from './samples.ts';
 import { SecretsSteps } from './Secrets.tsx';
 import { Welcome } from './Welcome.tsx';
@@ -44,6 +44,18 @@ export const Profile: StoryObj<{ newcomer: boolean }> = {
     }),
   },
   render: (args) => <ProfilePage key={String(args.newcomer)} />,
+};
+
+/** /p/K7Q2-M9XD: someone else's profile, from the leaderboard, or for an ID nobody has. */
+export const SomeoneElse: StoryObj<{ found: boolean }> = {
+  args: { found: true },
+  parameters: {
+    api: (args: { found: boolean }) => {
+      const { bankroll: _b, total: _t, backs: _k, ...record } = sampleProfile({ name: 'Rosa', emoji: '🎲' });
+      return { '/api/players/K7Q2-M9XD': args.found ? record : { status: 404, body: { error: "There's no player with that ID." } } };
+    },
+  },
+  render: (args) => <PlayerPage key={String(args.found)} id="K7Q2-M9XD" />,
 };
 
 /** The same, in the table menu's Profile tab. */

@@ -3706,20 +3706,14 @@ a.door:hover .art-holdem .card {
   color: var(--muted);
 }
 
-.profile-profit.up,
-.profile-stats .up {
+.profile-profit.up {
   color: var(--up);
-}
-
-.profile-stats .down {
-  color: var(--down);
 }
 
 .profile-profit.down {
   color: var(--down);
 }
 
-.profile-stats,
 .profile-note {
   margin: 4px 0 0;
   font-size: 13.5px;
@@ -3728,6 +3722,134 @@ a.door:hover .art-holdem .card {
 
 .collection-note {
   margin: -6px 0 12px;
+}
+
+/* A player's stats: a few numbers across everything, then a card for each game they've played. */
+.stats {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stats-row.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Four numbers go two by two on a phone, and in the menu's panel. */
+@media (max-width: 520px) {
+  .stats-row.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.2);
+}
+
+.stat-value {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 22px;
+  font-variation-settings: 'opsz' 24;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats-games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.stats-game {
+  padding: 14px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.02);
+}
+
+.stats-game-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.stats-game-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 20px;
+}
+
+.stats-game-net {
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.stats-game-net.up,
+.profile-profit-big.up {
+  color: var(--up);
+}
+
+.stats-game-net.down,
+.profile-profit-big.down {
+  color: var(--down);
+}
+
+/* In the menu's narrower panel, one game to a row and the numbers a touch smaller. */
+.sidebar .stats-games {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sidebar .stats-row.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sidebar .stat-value {
+  font-size: 19px;
+}
+
+.sidebar .stats-row {
+  gap: 6px;
+}
+
+.sidebar .stat {
+  padding: 8px 9px;
+}
+
+.sidebar .stat-label {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar .stats-game {
+  padding: 12px 10px;
 }
 
 .collection {
@@ -4114,6 +4236,7 @@ a.door:hover .art-holdem .card {
 }
 
 .lb-row {
+  position: relative;
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto auto;
   align-items: center;
@@ -4157,6 +4280,24 @@ a.door:hover .art-holdem .card {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The name's link covers the whole row, so anywhere on it opens their profile. */
+.lb-name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.lb-row:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.lb-row.mine:hover {
+  background: rgb(201 164 92 / 0.2);
 }
 
 .lb-hands {

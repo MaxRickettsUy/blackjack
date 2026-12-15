@@ -21,7 +21,7 @@ import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby, gamePath } from './components/Lobby.tsx';
 import { Secrets } from './components/Secrets.tsx';
 import { Snow } from './components/Snow.tsx';
-import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
+import { PlayerPage, ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { money } from './format.ts';
 import { isThemeCode, themeBack } from '../shared/themes.ts';
@@ -253,6 +253,8 @@ render(
     <LeaderboardPage />
   ) : path === '/profile' ? (
     <ProfilePage />
+  ) : /^\/p\/[^/]+$/.test(path) ? (
+    <PlayerPage id={decodeURIComponent(path.slice(3)).toUpperCase()} />
   ) : import.meta.env.DEV && path === '/cards' ? (
     <CardGallery />
   ) : import.meta.env.DEV && path === '/holdem' ? (

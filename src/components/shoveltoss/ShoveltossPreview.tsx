@@ -6,6 +6,7 @@ import {
   LANDINGS,
   type Landing,
   RESULTS,
+  TOSS_MS,
   type ShovelMove,
   type ShovelPhase,
   type ShovelPlayerView,
@@ -29,7 +30,7 @@ import { ShoveltossTable } from './ShoveltossTable.tsx';
  */
 
 const ME = 2;
-const TIMES = { clock: 20_000, toss: 3_000, landed: 6_000 };
+const TIMES = { clock: 20_000, toss: TOSS_MS, landed: 6_000 };
 
 const OTHERS: { seat: number; name: string; bets: () => Bets }[] = [
   { seat: 0, name: 'Rosa', bets: () => ({ in: 25 }) },
@@ -95,7 +96,7 @@ export function ShoveltossPreview() {
     setLastBets(mine);
     setUndo([]);
     setToss((s) => s + 1);
-    setDeadline(null);
+    setDeadline(Date.now() + TIMES.toss);
     setPhase('tossing');
   };
   // Alone at a pretend table, pressing Toss sends it up at once.
@@ -115,6 +116,7 @@ export function ShoveltossPreview() {
       const t = setTimeout(() => {
         const l = force || landingOf(Math.floor(Math.random() * RESULTS));
         const back = payout(mine, l).back;
+        setDeadline(null);
         setLanding(l);
         setRecent((r) => [l, ...r].slice(0, 50));
         setBank((b) => b + back);
@@ -158,7 +160,7 @@ export function ShoveltossPreview() {
     landing: phase === 'landed' ? landing : null,
     recent,
     seats: 6,
-    deadline: phase === 'betting' ? deadline : null,
+    deadline: phase === 'landed' ? null : deadline,
     now: Date.now(),
     waiting: [],
     public: false,

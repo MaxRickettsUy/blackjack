@@ -4,6 +4,7 @@ import {
   type Landing,
   LANDINGS,
   RESULTS,
+  TOSS_MS,
   type ShovelPhase,
   type ShovelPlayerView,
   type ShoveltossView,
@@ -37,7 +38,7 @@ const HISTORY = 80;
 
 export const TIMING = {
   betCountdown: 20_000, // from betting opening (or the first chips after a quiet clock) to the toss
-  toss: 3_000, // the shovel in the air, with nobody told how it'll land
+  toss: TOSS_MS, // the shovel in the air, with nobody told how it'll land
   landed: 6_000, // the landing called and winnings paid, before betting opens again
 };
 

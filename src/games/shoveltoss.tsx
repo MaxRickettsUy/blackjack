@@ -85,6 +85,7 @@ export function ShoveltossPlay({ table, conn }: { table: ShoveltossView; conn: C
         mine={me ? shown : null}
         onPlace={place}
         canBet={canBet}
+        skew={conn.skew}
         reactions={conn.reactions}
         onReact={me ? (emoji) => conn.send({ t: 'react', emoji }) : undefined}
       />

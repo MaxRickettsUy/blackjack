@@ -64,6 +64,9 @@ export const paysLabel = (b: ShovelBet) => `${b.win} to ${b.per}`;
 /** Chips on the layout: dollars by bet id. */
 export type Bets = Partial<Record<BetId, number>>;
 
+/** How long the shovel is in the air, in milliseconds: the table's progress bar fills over it. */
+export const TOSS_MS = 2_000;
+
 /** The most one person can have on one toss. */
 export const LIMITS = { maxToss: 5_000 } as const;
 

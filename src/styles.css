@@ -8450,7 +8450,39 @@ button.c-ring {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: rgb(245 237 220 / 0.7);
+  /* Solid, so the shovel flying behind it doesn't show through the letters. */
+  color: #c9c2b4;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.7);
+}
+
+/* Under "It's in the air": fills as the shovel flies, full as it lands. */
+.sv-toss-bar {
+  display: block;
+  width: min(160px, 40cqw);
+  height: 4px;
+  margin: 7px auto 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #3d4a52;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+
+.sv-toss-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brass-hi);
+  transform-origin: left;
+  animation: sv-fill linear both;
+}
+
+@keyframes sv-fill {
+  from {
+    transform: scaleX(var(--from, 0));
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .sv-call-word {

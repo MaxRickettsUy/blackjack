@@ -769,6 +769,29 @@ a.door:hover .art-holdem .card {
 }
 
 @media (max-width: 760px) {
+  /* On a phone the table code comes first, under the name and over your bankroll and the games,
+     so someone sent a code doesn't have to scroll past every door to use it. */
+  .floor {
+    display: flex;
+    flex-direction: column;
+  }
+  .floor-head {
+    order: -2;
+  }
+  .floor-code,
+  .floor .lobby-error {
+    order: -1;
+  }
+  .floor-code {
+    width: 100%;
+    margin: 0 auto 24px;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .floor .lobby-error {
+    margin-top: -12px;
+    margin-bottom: 20px;
+  }
   /* Doors stack: the scene on the left, the words on the right. */
   .doors {
     grid-template-columns: minmax(0, 1fr);

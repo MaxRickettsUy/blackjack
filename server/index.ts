@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { type ClientMessage, type ServerMessage, isGameKind, isLeaderGame } from '../shared/types.ts';
 import { isIcon, isReaction } from '../shared/emoji.ts';
-import { THEME_CODES, isThemeCode } from '../shared/themes.ts';
+import { FIND_REWARD, THEME_CODES, isThemeCode } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
 import { creditDaily, dailyAvailable } from './daily.ts';
@@ -16,7 +16,7 @@ import type { HoldemRoom } from './holdem/room.ts';
 import type { CrapsRoom } from './craps/room.ts';
 import type { RouletteRoom } from './roulette/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
-import { type Wallet, Wallets, creditBuyback } from './wallets.ts';
+import { type Wallet, Wallets, creditBuyback, findSecretTable } from './wallets.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3100);
@@ -720,14 +720,12 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         socketToken.set(ws, token);
         send({ t: 'welcome', code: room.code, playerId: player.id });
         room.connect(token);
-        // The first visit to a secret themed table adds its card back to your collection.
-        if (room.theme) {
-          const w = wallets.get(token);
-          if (!w.backs?.includes(room.theme)) {
-            w.backs = [...(w.backs ?? []), room.theme];
-            send({ t: 'unlocked', theme: room.theme });
-            scheduleSave();
-          }
+        // The first visit to a secret themed table adds its card back to your collection and
+        // FIND_REWARD to your bankroll, which everyone at the table sees straight away.
+        if (room.theme && findSecretTable(wallets.get(token), room.theme)) {
+          send({ t: 'unlocked', theme: room.theme, reward: FIND_REWARD });
+          broadcast(room);
+          scheduleSave();
         }
         return;
       }

@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import { openTable, restoreTable } from '../server/games.ts';
 import { HoldemRoom } from '../server/holdem/room.ts';
 import { Room } from '../server/room.ts';
-import { Wallets } from '../server/wallets.ts';
+import { Wallets, findSecretTable, profitOf } from '../server/wallets.ts';
+import { FIND_REWARD } from '../shared/themes.ts';
 
 /** Collected card backs as table looks (docs/casino-plan.md, part 3). */
 
@@ -68,5 +69,25 @@ describe('a table wearing a look', () => {
     const pkBack = restoreTable(JSON.parse(JSON.stringify(pk.snapshot())), () => {}, wallets) as HoldemRoom;
     assert.equal(pkBack.view().theme, 'WOOF');
     assert.equal(pkBack.stakes.big, 10, 'and its stakes');
+  });
+});
+
+describe('finding a secret table', () => {
+  test('the first visit adds its card back and $1,000, as money given; a second visit adds nothing', () => {
+    const w = new Wallets(() => false).get('tok-finder-0000001');
+    const profit = profitOf(w);
+    assert.equal(FIND_REWARD, 1_000);
+    assert.equal(findSecretTable(w, 'YINZ'), true);
+    assert.deepEqual(w.backs, ['YINZ']);
+    assert.equal(w.bankroll, 1_000 + FIND_REWARD);
+    assert.equal(profitOf(w), profit, 'not counted as profit, so the leaderboard ranks play');
+    assert.equal(w.stats.rebuys, 0, 'not a buyback');
+
+    assert.equal(findSecretTable(w, 'YINZ'), false);
+    assert.deepEqual(w.backs, ['YINZ']);
+    assert.equal(w.bankroll, 1_000 + FIND_REWARD, 'paid once per table');
+
+    assert.equal(findSecretTable(w, 'WOOF'), true, 'each table pays once');
+    assert.equal(w.bankroll, 1_000 + 2 * FIND_REWARD);
   });
 });

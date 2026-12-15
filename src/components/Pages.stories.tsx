@@ -5,7 +5,7 @@ import { LeaderboardPage } from './LeaderboardPage.tsx';
 import { BackTile, ProfilePage, ProfileTab, UnlockPopup } from './Profile.tsx';
 import { sampleLeaderboard, sampleProfile } from './samples.ts';
 import { Welcome } from './Welcome.tsx';
-import { THEME_CODES, themeBack } from '../../shared/themes.ts';
+import { FIND_REWARD, THEME_CODES, themeBack } from '../../shared/themes.ts';
 
 /** The pages and popups beyond the tables, each against a pretend server. */
 const meta: Meta = { title: 'Pages/Other', parameters: { layout: 'fullscreen' } };
@@ -71,7 +71,7 @@ export const Leaderboard: StoryObj<{ yourRank: number }> = {
 export const CardBackUnlocked: StoryObj<{ theme: string }> = {
   args: { theme: 'MEOW' },
   argTypes: { theme: { control: 'select', options: THEME_CODES } },
-  render: ({ theme }) => <UnlockPopup theme={theme} onClose={() => {}} onViewCollection={() => {}} />,
+  render: ({ theme }) => <UnlockPopup theme={theme} reward={FIND_REWARD} onClose={() => {}} onViewCollection={() => {}} />,
 };
 
 /** A card back in the collection, found or still locked. */

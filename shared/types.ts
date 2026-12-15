@@ -341,7 +341,7 @@ export type ServerMessage =
   | { t: 'left' }
   /** Your buyback mini game, as it stands; null once it's collected. */
   | { t: 'buyback'; view: BuybackView | null }
-  /** You found a secret themed table: its card back is now in your collection. */
-  | { t: 'unlocked'; theme: string }
+  /** You found a secret themed table: its card back is now in your collection, and `reward` in your bankroll. */
+  | { t: 'unlocked'; theme: string; reward: number }
   /** Someone at the table reacted; shown for a moment and not kept anywhere. */
   | { t: 'reaction'; id: number; playerId: string; emoji: string };

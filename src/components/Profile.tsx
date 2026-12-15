@@ -29,7 +29,7 @@ function useEscape(open: boolean, close: () => void) {
  * The reward for finding a secret themed table: its card back rises into view with a glow, and
  * it's now in your collection.
  */
-export function UnlockPopup({ theme, onClose, onViewCollection }: { theme: string; onClose: () => void; onViewCollection: () => void }) {
+export function UnlockPopup({ theme, reward, onClose, onViewCollection }: { theme: string; reward: number; onClose: () => void; onViewCollection: () => void }) {
   useEscape(true, onClose);
   if (!isThemeCode(theme)) return null;
   return (
@@ -42,6 +42,7 @@ export function UnlockPopup({ theme, onClose, onViewCollection }: { theme: strin
         <p class="unlock-kicker">Secret table found</p>
         <h2 id="unlock-title" class="unlock-title">{THEMES[theme].name}</h2>
         <p class="unlock-text">Its card back is now in your collection.</p>
+        {reward > 0 && <p class="unlock-reward">+{money(reward)} in your bankroll</p>}
         <div class="unlock-actions">
           <button type="button" class="btn ghost" onClick={onViewCollection}>
             View collection

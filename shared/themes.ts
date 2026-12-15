@@ -45,6 +45,9 @@ export type ThemeCode = keyof typeof THEMES;
 
 export const THEME_CODES = Object.keys(THEMES) as ThemeCode[];
 
+/** What finding a secret table for the first time adds to your bankroll. */
+export const FIND_REWARD = 1_000;
+
 export const isThemeCode = (code: string): code is ThemeCode => code in THEMES;
 
 /** Where a theme's card back image is served from. */

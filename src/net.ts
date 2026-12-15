@@ -100,8 +100,8 @@ export interface Connection {
   setEmoji(emoji: string | null): void;
   /** Your buyback mini game while one is open. */
   buyback: BuybackView | null;
-  /** A secret table's card back you just collected, until the reward pop-up is dismissed. */
-  unlocked: string | null;
+  /** A secret table you just found, its card back and what it added to your bankroll, until the pop-up is dismissed. */
+  unlocked: { theme: string; reward: number } | null;
   dismissUnlocked(): void;
 }
 
@@ -112,7 +112,7 @@ export function useConnection(): Connection {
   const [error, setError] = useState<Connection['error']>(null);
   const [skew, setSkew] = useState(0);
   const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [unlocked, setUnlocked] = useState<string | null>(null);
+  const [unlocked, setUnlocked] = useState<{ theme: string; reward: number } | null>(null);
   const [buyback, setBuyback] = useState<BuybackView | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string; game?: GameKind; stakes?: string; look?: string | null } | null>(null);
@@ -181,7 +181,7 @@ export function useConnection(): Connection {
           setBuyback(msg.view);
           break;
         case 'unlocked':
-          setUnlocked(msg.theme);
+          setUnlocked({ theme: msg.theme, reward: msg.reward });
           break;
         case 'left':
           break;

@@ -1,6 +1,5 @@
 import { validTimeZone } from './npc.ts';
-import { type Wallet } from './wallets.ts';
-import { RULES } from './rules.ts';
+import { type Wallet, creditGift } from './wallets.ts';
 
 /**
  * The daily game: once a day, whatever your bankroll, one of the buyback mini games on the house
@@ -28,8 +27,4 @@ export function dailyAvailable(wallet: Wallet, tz: unknown, now = Date.now()): b
 }
 
 /** The day's winnings into the bankroll, counted as money given (like a buyback, but not one). */
-export function creditDaily(wallet: Wallet, amount: number) {
-  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * RULES.startingBankroll) + amount;
-  wallet.bankroll += amount;
-  wallet.history.push(wallet.bankroll);
-}
+export const creditDaily = creditGift;

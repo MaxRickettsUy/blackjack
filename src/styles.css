@@ -3261,6 +3261,16 @@ a.door:hover .art-holdem .card {
   color: var(--muted);
 }
 
+/* The find's reward, under the line about the collection. */
+.unlock-reward {
+  margin: -10px 0 18px;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 22px;
+  font-variation-settings: 'opsz' 24;
+  color: var(--brass-hi);
+}
+
 .unlock-actions {
   display: flex;
   gap: 8px;

@@ -1,6 +1,7 @@
 import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
+import { FIND_REWARD } from '../shared/themes.ts';
 import { RULES } from './rules.ts';
 import { GameError } from './table.ts';
 
@@ -235,6 +236,28 @@ export class Wallets {
       minHands: MIN_HANDS,
     };
   }
+}
+
+/**
+ * Money the house gives (the daily game's winnings, a secret table's reward): into the bankroll,
+ * counted as money put in, like a buyback's, so the leaderboard still ranks what people win at
+ * the tables.
+ */
+export function creditGift(wallet: Wallet, amount: number) {
+  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * RULES.startingBankroll) + amount;
+  wallet.bankroll += amount;
+  wallet.history.push(wallet.bankroll);
+}
+
+/**
+ * Your first visit to a secret themed table: its card back joins your collection and FIND_REWARD
+ * goes in your bankroll. False if you'd found it before, and nothing changes.
+ */
+export function findSecretTable(wallet: Wallet, theme: string): boolean {
+  if (wallet.backs?.includes(theme)) return false;
+  wallet.backs = [...(wallet.backs ?? []), theme];
+  creditGift(wallet, FIND_REWARD);
+  return true;
 }
 
 /** Adds a buyback's winnings to a wallet, counted as money put in for profit. */

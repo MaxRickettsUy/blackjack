@@ -223,7 +223,8 @@ function App() {
       )}
       {conn.unlocked && (
         <UnlockPopup
-          theme={conn.unlocked}
+          theme={conn.unlocked.theme}
+          reward={conn.unlocked.reward}
           onClose={conn.dismissUnlocked}
           onViewCollection={() => {
             conn.dismissUnlocked();

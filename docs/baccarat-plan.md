@@ -1,6 +1,6 @@
 # Baccarat: the plan
 
-Part 6 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roulette part 4) and `docs/craps-plan.md` (part 5); its sections are numbered to match.
+Part 7 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roulette part 4), `docs/craps-plan.md` (part 5) and `docs/shoveltoss-plan.md` (part 6). It was planned as part 6, and its sections keep those numbers.
 
 The lobby's fifth door. Everyone at the table backs the **Player** hand, the **Banker** hand or a **Tie** on one shared layout, the dealer deals both hands once, and the whole table sweats the same reveal. It sits between the games we have: cards and a shoe like blackjack, one shared result like roulette, and no decisions once the cards are out. That makes it cheap to build, but it also means the fun has to come from the reveal and the scoreboard (6.7), not from choices.
 

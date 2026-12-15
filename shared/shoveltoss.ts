@@ -9,13 +9,16 @@ import type { TableCommon } from './types.ts';
 /** How a toss lands. A stick and a perfect stick are both in the pit. */
 export type Landing = 'out' | 'in' | 'stick' | 'perfect';
 
-/** The toss is drawn from this many equally likely results (6.2). */
-export const RESULTS = 100;
+/**
+ * The toss is drawn from this many equally likely results (6.2): 45% out, 55% in, and 1 in 25 a
+ * stick (1 in 200 a perfect one).
+ */
+export const RESULTS = 200;
 
 /** How many of the RESULTS land each way, in the order they're counted off. */
 export const LANDINGS: readonly { landing: Landing; results: number }[] = [
-  { landing: 'out', results: 45 },
-  { landing: 'in', results: 47 },
+  { landing: 'out', results: 90 },
+  { landing: 'in', results: 102 },
   { landing: 'stick', results: 7 },
   { landing: 'perfect', results: 1 },
 ];
@@ -48,17 +51,20 @@ export interface ShovelBet {
 }
 
 export const BETS: readonly ShovelBet[] = [
-  { id: 'in', label: 'In', wins: 'In the pit, stuck or not', landings: ['in', 'stick', 'perfect'], win: 4, per: 5, step: 5, min: 5, max: 1_000 },
-  { id: 'out', label: 'Out', wins: 'Out of the pit', landings: ['out'], win: 6, per: 5, step: 5, min: 5, max: 1_000 },
-  { id: 'stick', label: 'Stick', wins: 'Blade in the dirt', landings: ['stick', 'perfect'], win: 11, per: 1, step: 1, min: 1, max: 100 },
-  { id: 'perfect', label: 'Perfect stick', wins: 'Stuck dead upright', landings: ['perfect'], win: 95, per: 1, step: 1, min: 1, max: 100 },
+  { id: 'in', label: 'In', wins: 'In the pit, stuck or not', landings: ['in', 'stick', 'perfect'], win: 4, per: 5, step: 5, min: 25, max: 1_000 },
+  { id: 'out', label: 'Out', wins: 'Out of the pit', landings: ['out'], win: 6, per: 5, step: 5, min: 25, max: 1_000 },
+  { id: 'stick', label: 'Stick', wins: 'Blade in the dirt', landings: ['stick', 'perfect'], win: 23, per: 1, step: 1, min: 25, max: 100 },
+  { id: 'perfect', label: 'Perfect stick', wins: 'Stuck dead upright', landings: ['perfect'], win: 191, per: 1, step: 1, min: 25, max: 100 },
 ];
+
+/** The least you can bet on anything: a bankroll under it can't play here. */
+export const MIN_BET = Math.min(...BETS.map((b) => b.min));
 
 export const BET_IDS = BETS.map((b) => b.id);
 
 export const betOf = (id: string) => BETS.find((b) => b.id === id);
 
-/** "4 to 5", "11 to 1". */
+/** "4 to 5", "23 to 1". */
 export const paysLabel = (b: ShovelBet) => `${b.win} to ${b.per}`;
 
 /** Chips on the layout: dollars by bet id. */
@@ -113,8 +119,8 @@ export function scaleBets(bets: Bets, factor: number): Bets {
 }
 
 /**
- * `bets` with `chip` dollars more on `id`, rounded up to the bet's step (a $1 chip on In makes
- * it $5) and capped at its most. The same bets if nothing more fits.
+ * `bets` with `chip` dollars more on `id`, rounded up to the bet's step and its least (a $1 chip
+ * on an empty spot makes it $25) and capped at its most. The same bets if nothing more fits.
  */
 export function addChip(bets: Bets, id: BetId, chip: number): Bets {
   const b = betOf(id)!;

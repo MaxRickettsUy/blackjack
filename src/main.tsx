@@ -162,7 +162,7 @@ function App() {
     if (me) bank = <RouletteBank me={me} net={table.nets[me.id]} />;
   } else if (table.game === 'shoveltoss') {
     const me = table.players.find((p) => p.id === conn.playerId);
-    play = <ShoveltossPlay table={table} conn={conn} />;
+    play = <ShoveltossPlay table={table} conn={conn} onLeave={leave} />;
     if (me) bank = <ShoveltossBank me={me} net={table.nets[me.id]} />;
   } else {
     const me = table.players.find((p) => p.id === conn.playerId);

@@ -29,14 +29,14 @@ const START = new Date('2026-12-08T15:00:00Z').getTime();
 const resultFor = (l: Landing) => [...Array(RESULTS).keys()].find((n) => landingOf(n) === l)!;
 
 describe('the toss and the bets', () => {
-  test('100 results: 45 out, 47 in, 7 sticks and 1 perfect stick', () => {
+  test('200 results: 90 out, 102 in, 7 sticks and 1 perfect stick', () => {
     assert.equal(LANDINGS.reduce((n, l) => n + l.results, 0), RESULTS);
     const count = (l: Landing) => [...Array(RESULTS).keys()].filter((n) => landingOf(n) === l).length;
-    assert.deepEqual([count('out'), count('in'), count('stick'), count('perfect')], [45, 47, 7, 1]);
+    assert.deepEqual([count('out'), count('in'), count('stick'), count('perfect')], [90, 102, 7, 1]);
     assert.throws(() => landingOf(RESULTS));
   });
 
-  test("every edge in the plan's table comes out of the 100 results", () => {
+  test("every edge in the plan's table comes out of the 200 results", () => {
     // Back for each $1 over every result, as the plan's table has it (6.2).
     const expected: Record<string, number> = { in: 0.99, out: 0.99, stick: 0.96, perfect: 0.96 };
     for (const b of BETS) {
@@ -48,15 +48,15 @@ describe('the toss and the bets', () => {
   });
 
   test('a stick counts as in, and a perfect stick pays In, Stick and Perfect stick at once', () => {
-    const all: Bets = { in: 5, out: 5, stick: 5, perfect: 5 };
+    const all: Bets = { in: 25, out: 25, stick: 25, perfect: 25 };
     const wins = (l: Landing) => payout(all, l).wins.map((w) => w.bet);
     assert.deepEqual(wins('out'), ['out']);
     assert.deepEqual(wins('in'), ['in']);
     assert.deepEqual(wins('stick'), ['in', 'stick']);
     assert.deepEqual(wins('perfect'), ['in', 'stick', 'perfect']);
-    // $5 In wins $4, $5 Stick wins $55, $5 Perfect stick wins $475: $9 + $60 + $480 back.
-    assert.equal(payout({ in: 5, stick: 5, perfect: 5 }, 'perfect').back, 9 + 60 + 480);
-    assert.equal(payout({ out: 5 }, 'out').back, 11, '$5 on Out wins $6');
+    // $25 In wins $20, $25 Stick wins $575, $25 Perfect stick wins $4,775: $45 + $600 + $4,800 back.
+    assert.equal(payout({ in: 25, stick: 25, perfect: 25 }, 'perfect').back, 45 + 600 + 4_800);
+    assert.equal(payout({ out: 25 }, 'out').back, 55, '$25 on Out wins $30');
   });
 
   test('every payout is whole dollars, whatever you bet within the rules', () => {
@@ -68,23 +68,26 @@ describe('the toss and the bets', () => {
   });
 
   test('bets are checked: real bets, in their steps, within their limits, the toss and the bankroll', () => {
-    assert.equal(betsProblem({ in: 5, stick: 1 }, 100), null);
+    assert.equal(betsProblem({ in: 25, stick: 26 }, 100), null);
     assert.equal(betsProblem({}, 0), null);
     assert.match(betsProblem({ middle: 5 }, 100)!, /isn't a bet/);
-    assert.match(betsProblem({ in: 7 }, 100)!, /\$5s/);
+    assert.match(betsProblem({ in: 27 }, 100)!, /\$5s/);
+    assert.match(betsProblem({ in: 20 }, 100)!, /at least \$25/);
+    assert.match(betsProblem({ perfect: 1 }, 100)!, /at least \$25/);
     assert.match(betsProblem({ out: 0 }, 100)!, /whole dollars/);
-    assert.match(betsProblem({ stick: 1.5 }, 100)!, /whole dollars/);
+    assert.match(betsProblem({ stick: 25.5 }, 100)!, /whole dollars/);
     assert.match(betsProblem({ in: 1_005 }, 5_000)!, /at most \$1,000/);
     assert.match(betsProblem({ perfect: 101 }, 5_000)!, /at most \$100/);
     assert.match(betsProblem({ in: 50 }, 40)!, /bankroll/);
     assert.match(betsProblem([], 100)!, /make sense/);
   });
 
-  test('a chip on a bet goes up to its step and stops at its most', () => {
-    assert.deepEqual(addChip({}, 'in', 1), { in: 5 });
-    assert.deepEqual(addChip({ in: 5 }, 'in', 1), { in: 10 });
-    assert.deepEqual(addChip({ in: 5 }, 'in', 25), { in: 30 });
-    assert.deepEqual(addChip({ stick: 3 }, 'stick', 1), { stick: 4 });
+  test('a chip on a bet goes up to its least and its step, and stops at its most', () => {
+    assert.deepEqual(addChip({}, 'in', 1), { in: 25 });
+    assert.deepEqual(addChip({}, 'stick', 5), { stick: 25 });
+    assert.deepEqual(addChip({ in: 25 }, 'in', 1), { in: 30 });
+    assert.deepEqual(addChip({ in: 25 }, 'in', 25), { in: 50 });
+    assert.deepEqual(addChip({ stick: 30 }, 'stick', 1), { stick: 31 });
     assert.deepEqual(addChip({ perfect: 99 }, 'perfect', 5), { perfect: 100 });
     const full = { perfect: 100 };
     assert.equal(addChip(full, 'perfect', 1), full, 'nothing more fits');
@@ -125,13 +128,13 @@ describe('a toss', () => {
   test('alone, pressing Toss sends it up; the stake leaves the bankroll and comes back with winnings', async () => {
     const { room, views, sit } = setup({ landing: 'stick' });
     const ana = sit('ana', 'Ana');
-    room.setBets('ana', { in: 20, stick: 5 });
+    room.setBets('ana', { in: 40, stick: 25 });
     assert.equal(room.phase, 'betting');
     assert.equal(ana.wallet.bankroll, 1_000, 'chips on the layout are still in the bankroll');
     room.setReady('ana', true);
     assert.equal(room.phase, 'tossing');
-    assert.equal(ana.wallet.bankroll, 975);
-    assert.equal(room.stakedFor('ana'), 25);
+    assert.equal(ana.wallet.bankroll, 935);
+    assert.equal(room.stakedFor('ana'), 65);
     assert.ok(views.every((v) => v.landing === null), 'nobody is told how it lands while it is in the air');
 
     await pass(TIMING.toss);
@@ -139,27 +142,27 @@ describe('a toss', () => {
     const v = room.view();
     assert.equal(v.landing, 'stick');
     assert.deepEqual(v.recent, ['stick']);
-    // $20 In wins $16, $5 Stick wins $55.
-    assert.equal(ana.wallet.bankroll, 975 + 36 + 60);
-    assert.equal(v.players[0].lastNet, 16 + 55);
+    // $40 In wins $32, $25 Stick wins $575.
+    assert.equal(ana.wallet.bankroll, 935 + 72 + 600);
+    assert.equal(v.players[0].lastNet, 32 + 575);
     assert.deepEqual(v.players[0].wins.map((w) => w.bet), ['in', 'stick']);
     assert.equal(room.stakedFor('ana'), 0);
-    assert.deepEqual(ana.wallet.games?.shoveltoss, { tosses: 1, won: 1, sticks: 1, biggestWin: 71, net: 71 });
+    assert.deepEqual(ana.wallet.games?.shoveltoss, { tosses: 1, won: 1, sticks: 1, biggestWin: 607, net: 607 });
 
     await pass(TIMING.landed);
     assert.equal(room.phase, 'betting');
     assert.deepEqual(room.view().players[0].bets, {}, 'the layout starts empty');
-    assert.deepEqual(room.view().players[0].lastBets, { in: 20, stick: 5 }, 'ready for Repeat');
+    assert.deepEqual(room.view().players[0].lastBets, { in: 40, stick: 25 }, 'ready for Repeat');
   });
 
   test('out loses In and Stick bets; a losing toss counts in the stats', async () => {
     const { room, sit } = setup({ landing: 'out' });
     const ana = sit('ana', 'Ana');
-    room.setBets('ana', { in: 10, stick: 2 });
+    room.setBets('ana', { in: 25, stick: 25 });
     room.setReady('ana', true);
     await pass(TIMING.toss);
-    assert.equal(ana.wallet.bankroll, 988);
-    assert.deepEqual(ana.wallet.games?.shoveltoss, { tosses: 1, won: 0, sticks: 0, biggestWin: 0, net: -12 });
+    assert.equal(ana.wallet.bankroll, 950);
+    assert.deepEqual(ana.wallet.games?.shoveltoss, { tosses: 1, won: 0, sticks: 0, biggestWin: 0, net: -50 });
   });
 
   test('a clock starts as betting opens; it goes up when everyone is in, or when it runs out, with every chip down', async () => {
@@ -167,10 +170,10 @@ describe('a toss', () => {
     sit('ana', 'Ana');
     sit('bo', 'Bo');
     assert.ok(room.view().deadline, 'the clock runs from the start, as at craps');
-    room.setBets('ana', { in: 5 });
+    room.setBets('ana', { in: 25 });
     room.setReady('ana', true);
     assert.equal(room.phase, 'betting', 'waiting for Bo');
-    room.setBets('bo', { out: 5 });
+    room.setBets('bo', { out: 25 });
     room.setReady('bo', true);
     assert.equal(room.phase, 'tossing', 'both in: no waiting out the clock');
     await pass(TIMING.toss + TIMING.landed);
@@ -178,15 +181,15 @@ describe('a toss', () => {
     // Bo puts chips down but never presses Toss: they ride when the clock runs out.
     assert.equal(room.phase, 'betting');
     assert.ok(room.view().deadline);
-    room.setBets('ana', { in: 5 });
-    room.setBets('bo', { out: 10 });
+    room.setBets('ana', { in: 25 });
+    room.setBets('bo', { out: 50 });
     room.setReady('ana', true);
     await pass(TIMING.betCountdown);
     assert.equal(room.phase, 'tossing');
-    assert.equal(room.stakedFor('bo'), 10);
+    assert.equal(room.stakedFor('bo'), 50);
     await pass(TIMING.toss + TIMING.landed);
 
-    room.setBets('ana', { in: 5 });
+    room.setBets('ana', { in: 25 });
     room.setReady('ana', true);
     room.tossNow('ana');
     assert.equal(room.phase, 'tossing');
@@ -199,7 +202,7 @@ describe('a toss', () => {
     await pass(TIMING.betCountdown);
     assert.equal(room.phase, 'betting');
     assert.equal(room.view().deadline, null, 'no clock while nobody bets');
-    room.setBets('ana', { in: 5 });
+    room.setBets('ana', { in: 25 });
     assert.ok(room.view().deadline, 'chips down: the clock starts again');
     await pass(TIMING.betCountdown);
     assert.equal(room.phase, 'tossing', 'up it goes without pressing Toss');
@@ -209,11 +212,12 @@ describe('a toss', () => {
     const { room, sit } = setup();
     sit('ana', 'Ana');
     assert.throws(() => room.setBets('ana', { in: 1_005 }), /at most/);
-    assert.throws(() => room.setBets('ana', { in: 3 }), /\$5s/);
+    assert.throws(() => room.setBets('ana', { in: 28 }), /\$5s/);
+    assert.throws(() => room.setBets('ana', { stick: 10 }), /at least/);
     assert.throws(() => room.setReady('ana', true), /chips/);
-    room.setBets('ana', { in: 5 });
+    room.setBets('ana', { in: 25 });
     room.setReady('ana', true);
-    assert.throws(() => room.setBets('ana', { in: 10 }), /in the air/);
+    assert.throws(() => room.setBets('ana', { in: 50 }), /in the air/);
   });
 
   test('leaving mid-toss: the bets ride and are paid, and the seat frees after', async () => {
@@ -231,7 +235,7 @@ describe('a toss', () => {
   test('the table saves who sat where and the recent landings, not the bets', async () => {
     const { room, wallets, sit } = setup({ landing: 'perfect' });
     const ana = sit('ana', 'Ana');
-    room.setBets('ana', { perfect: 1 });
+    room.setBets('ana', { perfect: 25 });
     room.setReady('ana', true);
     await pass(TIMING.toss);
     const snap = JSON.parse(JSON.stringify(room.snapshot())) as ShoveltossSnapshot;
@@ -248,8 +252,8 @@ describe('house players', () => {
   test('every kind always bets within the rules, and within what it has', () => {
     const kinds: ShovelKind[] = ['steady', 'underdog', 'sticker', 'dreamer', 'hunch'];
     for (const kind of kinds) {
-      for (const unit of [5, 10, 25, 50, 100]) {
-        for (const bankroll of [3, 12, 60, 10_000]) {
+      for (const unit of [25, 50, 100, 200]) {
+        for (const bankroll of [3, 24, 60, 130, 10_000]) {
           for (const last of [null, 'out', 'in', 'stick', 'perfect']) {
             for (let i = 0; i < 20; i++) {
               const bets = shovelNpcBets(shovelNpcOf(kind, unit), bankroll, last);
@@ -271,7 +275,7 @@ describe('house players', () => {
     assert.ok(npcs.every((p) => p.ready && betTotal(p.bets) > 0 && betsProblem(p.bets, p.wallet.bankroll) === null));
     await pass(TIMING.betCountdown * 2);
     assert.equal(room.phase, 'betting');
-    room.setBets('ana', { in: 5 });
+    room.setBets('ana', { in: 25 });
     room.setReady('ana', true);
     assert.equal(room.phase, 'tossing');
     assert.ok(npcs.every((p) => p.inRound));
@@ -284,11 +288,11 @@ describe('house players', () => {
     const order: Landing[] = ['in', 'out', 'stick', 'perfect', 'in', 'out'];
     for (const landing of order) {
       next.landing = landing;
-      room.setBets('ana', { in: 10, stick: 1 });
+      room.setBets('ana', { in: 25, stick: 25 });
       room.setReady('ana', true);
       room.tossNow('ana');
       await pass(TIMING.toss);
-      expected += payout({ in: 10, stick: 1 }, landing).back - 11;
+      expected += payout({ in: 25, stick: 25 }, landing).back - 50;
       assert.equal(ana.wallet.bankroll, expected, landing);
       await pass(TIMING.landed);
     }

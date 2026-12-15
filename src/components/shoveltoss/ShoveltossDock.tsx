@@ -1,6 +1,6 @@
 import { Eraser, Repeat2, Undo2 } from 'lucide-preact';
 import { BUYBACK_BELOW } from '../../../shared/buyback.ts';
-import { type Bets, LANDING_NAMES, LIMITS, type ShovelMove, type ShovelPlayerView, type ShoveltossView, betTotal, betsProblem, scaleBets } from '../../../shared/shoveltoss.ts';
+import { type Bets, LANDING_NAMES, LIMITS, type ShovelMove, type ShovelPlayerView, type ShoveltossView, MIN_BET, betTotal, betsProblem, scaleBets } from '../../../shared/shoveltoss.ts';
 import { money } from '../../format.ts';
 import { Chip, type Denomination } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
@@ -33,6 +33,7 @@ export function ShoveltossDock({
   onUndo,
   onMove,
   onBuyback,
+  onLeave,
 }: {
   view: ShoveltossView;
   me: ShovelPlayerView;
@@ -47,6 +48,8 @@ export function ShoveltossDock({
   onUndo: (() => void) | null;
   onMove: (move: ShovelMove) => void;
   onBuyback: () => void;
+  /** Back to the Shoveltoss room, to find a cheaper table. */
+  onLeave: () => void;
 }) {
   const total = betTotal(bets);
   const room = Math.min(me.bank, LIMITS.maxToss);
@@ -94,13 +97,24 @@ export function ShoveltossDock({
 
   if (view.phase === 'betting') {
     const broke = me.bank < BUYBACK_BELOW && total === 0;
+    // Short of the $25 minimum, but not out: a cheaper game rather than a buyback.
+    const short = !broke && me.bank < MIN_BET && total === 0;
     const repeat = me.lastBets && betTotal(me.lastBets) > 0 && total === 0 ? me.lastBets : null;
     const canRepeat = !!repeat && betsProblem(repeat, me.bank) === null;
     const doubled = scaleBets(bets, 2);
     return (
       <section class="dock rl-dock">
         {clock}
-        {broke ? (
+        {short ? (
+          <div class="dock-row">
+            <p class="dock-note">
+              Your {money(me.bank)} bankroll is below this table's {money(MIN_BET)} minimum.
+            </p>
+            <button type="button" class="btn primary" onClick={onLeave}>
+              Find a cheaper table
+            </button>
+          </div>
+        ) : broke ? (
           <div class="dock-row">
             <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
             <button type="button" class="btn primary" onClick={onBuyback}>

@@ -34,9 +34,9 @@ const TIMES = { clock: 20_000, toss: TOSS_MS, landed: 6_000 };
 
 const OTHERS: { seat: number; name: string; bets: () => Bets }[] = [
   { seat: 0, name: 'Rosa', bets: () => ({ in: 25 }) },
-  { seat: 1, name: 'Lou', bets: () => ({ out: 10 }) },
-  { seat: 3, name: 'Priya', bets: () => ({ stick: 3, in: 5 }) },
-  { seat: 4, name: 'Dmitri', bets: () => ({ perfect: 1, out: 25 }) },
+  { seat: 1, name: 'Lou', bets: () => ({ out: 50 }) },
+  { seat: 3, name: 'Priya', bets: () => ({ stick: 25, in: 25 }) },
+  { seat: 4, name: 'Dmitri', bets: () => ({ perfect: 25, out: 25 }) },
   { seat: 5, name: 'June', bets: () => ({ in: 50 }) },
 ];
 
@@ -65,7 +65,7 @@ export function ShoveltossPreview() {
   const [undo, setUndo] = useState<Bets[]>([]);
   const [lastBets, setLastBets] = useState<Bets | null>(null);
   const [lastNet, setLastNet] = useState<number | null>(null);
-  const [placing, setPlacing] = useState<Placing>(5);
+  const [placing, setPlacing] = useState<Placing>(25);
   // The clock to the toss, as on the server: from betting opening, or the first chips after it ran out quiet.
   const [deadline, setDeadline] = useState<number | null>(() => Date.now() + TIMES.clock);
   const [others, setOthers] = useState(() => OTHERS.map((o) => ({ ...o, placed: o.bets() })));
@@ -226,6 +226,7 @@ export function ShoveltossPreview() {
           onUndo={undo.length ? () => (playBetChange(mine as Record<string, number>, undo[undo.length - 1] as Record<string, number>), setMine(undo[undo.length - 1]), setUndo(undo.slice(0, -1))) : null}
           onMove={move}
           onBuyback={() => setToast('A buyback would start here (preview only)')}
+          onLeave={() => setToast('Back to the Shoveltoss room (preview only)')}
         />
       </main>
       {toast && (

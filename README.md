@@ -110,17 +110,17 @@ A preview with pretend players, for working on the design, is at `/craps-preview
 
 A game of our own, for up to six. The house throws a shovel over a pit of dirt, and everyone bets on how it lands, against the house, as at roulette. The plan, with every decision and its reasons, is `docs/shoveltoss-plan.md`.
 
-- **The toss:** it lands out of the pit, in the pit, or stuck blade first in the dirt; a stick counts as in. Out of 100 results, 45 are out, 47 in, 7 a stick and 1 a perfect stick (dead upright). The server draws one of the 100 as the shovel goes up and shows nobody until it's down.
+- **The toss:** it lands out of the pit, in the pit, or stuck blade first in the dirt; a stick counts as in. Out of 200 results, 90 are out, 102 in, 7 a stick and 1 a perfect stick (dead upright), so a stick comes up 1 time in 25. The server draws one of the 200 as the shovel goes up and shows nobody until it's down.
 - **Bets:**
 
   | Bet | Wins when | Pays | House edge |
   |---|---|---|---|
   | **In** | In the pit, stuck or not | 4 to 5 | 1% |
   | **Out** | Out of the pit | 6 to 5 | 1% |
-  | **Stick** | A stick or a perfect stick | 11 to 1 | 4% |
-  | **Perfect stick** | A perfect stick | 95 to 1 | 4% |
+  | **Stick** | A stick or a perfect stick | 23 to 1 | 4% |
+  | **Perfect stick** | A perfect stick | 191 to 1 | 4% |
 
-  In and Out go in $5 steps, $5 to $1,000; Stick and Perfect stick are $1 to $100. At most $5,000 a toss. A perfect stick pays Perfect stick, Stick and In at once. `shared/shoveltoss.ts` holds the rules, and its tests work every edge out from the 100 results.
+  Every bet starts at $25. In and Out go in $5 steps, up to $1,000; Stick and Perfect stick take any whole dollar up to $100. At most $5,000 a toss. A perfect stick pays Perfect stick, Stick and In at once. A bankroll under $25 (but not under the $10 buyback line) is pointed to a cheaper table. `shared/shoveltoss.ts` holds the rules, and its tests work every edge out from the 200 results.
 - **A toss:** chips go down while betting is open, against a 20 second clock that starts as it opens, as the shooter's does at craps. The shovel goes up once everyone has pressed **Toss** (**Toss now** skips the wait for the others), or when the clock runs out, and every chip on the layout rides, Toss pressed or not. A clock that runs out with nothing down stops until someone bets. It's in the air for 2 seconds and on the ground for 6, then betting opens again. Undo, Repeat, ×2 and Clear work as at roulette.
 - **Money:** bets stay in your bankroll while you place them, leave it as the shovel goes up, and come back with winnings when it lands. Leave mid-toss and your bets ride and are paid. A restart refunds a toss still in the air.
 - **The table:** the last 20 landings and the players along the top, with how many sticks in the last 50; the pit under an evening sky, where the shovel tumbles up and comes down onto the grass, flat in the dirt, or blade first into it with a puff of dirt and a wobble; then the four bets. Reduced motion shows the shovel where it lands, without the tumble.

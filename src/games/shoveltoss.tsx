@@ -61,10 +61,10 @@ function useMyBets(view: ShoveltossView, me: ShovelPlayerView | undefined, conn:
 }
 
 /** The table and its dock, or a note while you wait for a seat or after you've left it. */
-export function ShoveltossPlay({ table, conn }: { table: ShoveltossView; conn: Connection }) {
+export function ShoveltossPlay({ table, conn, onLeave }: { table: ShoveltossView; conn: Connection; onLeave: () => void }) {
   useShoveltossSounds(table, conn.playerId);
   const me = table.players.find((p) => p.id === conn.playerId);
-  const [placing, setPlacing] = useState<Placing>(5);
+  const [placing, setPlacing] = useState<Placing>(25);
   const { shown, change, undo } = useMyBets(table, me, conn);
   const canBet = !!me && table.phase === 'betting' && !me.ready;
 
@@ -103,6 +103,7 @@ export function ShoveltossPlay({ table, conn }: { table: ShoveltossView; conn: C
           onUndo={undo}
           onMove={(move) => conn.send({ t: 'shoveltoss', move })}
           onBuyback={() => conn.send({ t: 'buyback' })}
+          onLeave={onLeave}
         />
       ) : (
         <section class="dock rl-dock">

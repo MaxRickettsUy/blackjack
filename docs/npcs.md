@@ -225,11 +225,13 @@ As at roulette, they put their chips down the moment betting opens, and the shov
 
 | Kind | Weight | Unit | How they bet |
 |---|---|---|---|
-| Steady | 3 | $10, $25, $50 or $100 | In, every toss |
-| Underdog | 2 | $10, $25 or $50 | Out 85% of the time, otherwise In |
-| Stick chaser | 2 | $5 or $10 | $2 to $5 on Stick every toss, and their unit on In half the time |
-| Dreamer | 2 | $5, $10 or $25 | $1 on Perfect stick every toss, with their unit on In (60%) or Out |
-| Hunch | 2 | $10 or $25 | With the last landing 60% of the time (a stick counts as in), against it otherwise, and $1 on Stick after a stick |
+| Steady | 3 | $25, $50, $100 or $200 | In, every toss |
+| Underdog | 2 | $25, $50 or $100 | Out 85% of the time, otherwise In |
+| Stick chaser | 2 | $25 | $25 on Stick every toss, and $25 on In half the time |
+| Dreamer | 2 | $25 or $50 | $25 on Perfect stick every toss, with their unit on In (60%) or Out |
+| Hunch | 2 | $25 or $50 | With the last landing 60% of the time (a stick counts as in), against it otherwise, and $25 on Stick after a stick |
+
+Every bet is at least the table's $25 minimum.
 
 - **Bankroll:** they sit down with 30 to 80 times their unit, to the nearest $5 and at least $50, and buy that much again once they can't cover their unit.
 - **Within limits:** bets they can't cover are dropped, keeping In or Out first, so they never go over their bankroll or $5,000.

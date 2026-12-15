@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks';
 
 /**
- * Snow over the Holiday table (XMAS), whatever the game: flakes drifting down over the table and
+ * Snow over the Holiday table (and any table in its look), whatever the game: flakes drifting down over the table and
  * its dock. Never in the way: taps go through it, it sits under the menu and pop-ups, and it's left
  * out for anyone who asks their device for less motion.
  */

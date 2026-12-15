@@ -19,7 +19,7 @@ import { type SideBets, type SideResult, judgeBust, judgeLadies, judgePairs, sid
 import { Shoe, cardValue, handValue, isNatural, isPair } from './cards.ts';
 import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcSides, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { DEAL_STEP } from '../shared/holdem.ts';
-import { themeMinBet } from '../shared/themes.ts';
+import { themeMinBet } from './secrets.ts';
 import { GameError, NO_TIMERS, RECENT, type Seat, Table, type Vacate, newId } from './table.ts';
 import type { Wallets } from './wallets.ts';
 

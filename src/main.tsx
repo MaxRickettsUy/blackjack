@@ -24,7 +24,7 @@ import { Snow } from './components/Snow.tsx';
 import { PlayerPage, ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { money } from './format.ts';
-import { isThemeCode, themeBack } from '../shared/themes.ts';
+import { isLookId, lookBack } from '../shared/looks.ts';
 import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
 import { BlackjackBank, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
 import { HoldemBank, HoldemPlay, HoldemSeatSettings } from './games/holdem.tsx';
@@ -100,7 +100,7 @@ function App() {
   // dealer's hole card never shows blank while it loads.
   const tableTheme = conn.table?.theme;
   useEffect(() => {
-    new Image().src = tableTheme && isThemeCode(tableTheme) ? themeBack(tableTheme) : '/backs/default.jpg';
+    new Image().src = isLookId(tableTheme) ? lookBack(tableTheme) : '/backs/default.jpg';
   }, [tableTheme]);
 
   if (!joined) {
@@ -127,7 +127,7 @@ function App() {
   // The shell around every table: the top bar, the menu, pop-ups and the connection. The game
   // supplies its table and dock, the chips in the top bar, and its own sections of the menu.
   const table = conn.table!;
-  const theme = table.theme && isThemeCode(table.theme) ? table.theme : null;
+  const theme = isLookId(table.theme) ? table.theme : null;
   // Leaving takes you back to the room of the game you were playing, to pick another table, or
   // from the menu's Games tab to another game's room.
   const leaveTo = (to: string) => {
@@ -172,7 +172,7 @@ function App() {
       class={`app${theme ? ' themed' : ''}`}
       data-theme={theme ?? undefined}
       // A themed table's card back, used by every face-down card (see .themed .card-back).
-      style={theme ? { '--back-img': `url(${themeBack(theme)})` } : undefined}
+      style={theme ? { '--back-img': `url(${lookBack(theme)})` } : undefined}
     >
       <header class="topbar">
         {/* The name, shortened to "buddies" on a narrow phone, where the top bar is full. */}
@@ -206,7 +206,7 @@ function App() {
         <div class="table-col">
           {play}
           {/* The Holiday table's snow, whichever game is wearing it. */}
-          {theme === 'XMAS' && <Snow />}
+          {theme === 'holiday' && <Snow />}
         </div>
         {sheet && <div class="sheet-backdrop" onClick={() => setSheet(false)} />}
         <Sidebar
@@ -231,8 +231,8 @@ function App() {
       )}
       {conn.unlocked && (
         <UnlockPopup
-          key={conn.unlocked.theme}
-          theme={conn.unlocked.theme}
+          key={conn.unlocked.look}
+          look={conn.unlocked.look}
           reward={conn.unlocked.reward}
           kicker={conn.unlocked.kicker}
           onClose={conn.dismissUnlocked}

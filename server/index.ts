@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { type ClientMessage, type ServerMessage, isGameKind, isLeaderGame } from '../shared/types.ts';
 import { isIcon, isReaction } from '../shared/emoji.ts';
-import { FIND_REWARD, THEME_CODES, isThemeCode } from '../shared/themes.ts';
+import { FIND_REWARD, isLookId } from '../shared/looks.ts';
+import { THEME_CODES, codeOfLook, lookOf } from './secrets.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
 import { creditDaily, dailyAvailable } from './daily.ts';
@@ -83,7 +84,7 @@ const permanent = parsePermanent(process.env.PERMANENT_TABLES ?? '');
 for (const w of permanent.warnings) console.warn(w);
 const PERMANENT = permanent.tables;
 
-// The themed private tables (shared/themes.ts) are permanent blackjack tables too, so their codes
+// The secret tables (server/secrets.ts) are permanent blackjack tables too, so their codes
 // always work and a random new table can never be given one.
 for (const code of THEME_CODES) {
   if (PERMANENT.has(code) && PERMANENT.get(code) !== 'blackjack') console.warn(`Ignoring PERMANENT_TABLES for ${code}: it's a secret blackjack table`);
@@ -700,7 +701,8 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           const look = msg.look == null || msg.look === '' ? null : String(msg.look);
           if (look !== null) {
             const found = wallets.has(msg.token) ? (wallets.get(msg.token).backs ?? []) : [];
-            if (!isThemeCode(look) || (!DEV && !found.includes(look)))
+            const code = codeOfLook(look);
+            if (!isLookId(look) || !code || (!DEV && !found.includes(code)))
               return send({ t: 'error', message: "You haven't found that card back yet: find its secret table first.", fatal: true });
           }
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
@@ -731,9 +733,10 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         // FIND_REWARD to your bankroll; so does a gift from the house that's due (server/gifts.ts).
         // Everyone at the table sees the new bankroll straight away.
         const w = wallets.get(token);
+        // The browser is told each one's look, never a code it wasn't given.
         const found = room.theme && findSecretTable(w, room.theme) ? [{ theme: room.theme }] : [];
         const gifts = giveGifts(w, msg.tz);
-        for (const u of [...found, ...gifts]) send({ t: 'unlocked', reward: FIND_REWARD, ...u });
+        for (const { theme, ...u } of [...found, ...gifts]) send({ t: 'unlocked', reward: FIND_REWARD, look: lookOf(theme), ...u });
         if (found.length || gifts.length) {
           broadcast(room);
           scheduleSave();

@@ -191,7 +191,7 @@ describe('rounds and money', () => {
     const { room, sit } = setup({ code: 'WEED' });
     sit('t-ana', 'Ana');
     assert.equal(room.view().rules.minBet, 420);
-    assert.equal(room.view().theme, 'WEED');
+    assert.equal(room.view().theme, 'green', 'its look, by name');
     assert.equal(room.view().public, false);
     assert.throws(() => room.setPublic('t-ana', true), /private/);
     room.setBet('t-ana', 100);

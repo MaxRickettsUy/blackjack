@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { BUYBACK_BELOW } from '../shared/buyback.ts';
 import type { GameKind, TableListing, TableView } from '../shared/types.ts';
 import { isIcon } from '../shared/emoji.ts';
-import { type ThemeCode, isThemeCode } from '../shared/themes.ts';
+import { type LookId, isLookId } from '../shared/looks.ts';
+import { type ThemeCode, isThemeCode, lookOf } from './secrets.ts';
 import { PEAK, busyness, npcTarget, validTimeZone } from './npc.ts';
 import { type Wallet, type Wallets, creditBuyback, holdings, profitOf } from './wallets.ts';
 
@@ -70,14 +71,14 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   readonly players = new Map<string, P>();
   /** Listed in the lobby for anyone to join; new tables are, unless someone switches it off. */
   isPublic = true;
-  /** A secret themed table (shared/themes.ts): never listed, dressed in its theme. */
+  /** A secret table's code (server/secrets.ts): never listed, dressed in its look. */
   readonly theme: ThemeCode | null;
   /**
    * A look its opener chose from the card backs they've collected: the felt, rail, card backs and
    * printing of a secret table, but none of its stakes, secrecy or unlocking (docs/casino-plan.md,
    * part 3). Fixed for the table's life.
    */
-  readonly look: ThemeCode | null;
+  readonly look: LookId | null;
   lastActive = Date.now();
 
   protected deadline: number | null = null;
@@ -94,13 +95,15 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   ) {
     this.theme = isThemeCode(code) ? code : null;
     if (this.theme) this.isPublic = false;
-    // A secret table wears its own theme; any other table may wear a chosen look.
-    this.look = !this.theme && look !== null && isThemeCode(look) ? look : null;
+    // A secret table wears its own look; any other table may wear a chosen one. (Tables saved
+    // before looks had their own names kept a secret table's code instead.)
+    if (!this.theme) this.look = isLookId(look) ? look : isThemeCode(look) ? lookOf(look) : null;
+    else this.look = null;
   }
 
-  /** What the table is dressed in: its secret theme, or its chosen look. */
-  get dressedIn(): ThemeCode | null {
-    return this.theme ?? this.look;
+  /** What the table is dressed in, as the browser is told: its secret look, or its chosen one. */
+  get dressedIn(): LookId | null {
+    return this.theme ? lookOf(this.theme) : this.look;
   }
 
   // ─── What a game fills in ────────────────────────────────────────────────
@@ -355,7 +358,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       open,
       playing: !this.betweenHands,
       private: !this.isPublic,
-      theme: this.theme,
+      theme: this.theme ? lookOf(this.theme) : null,
       themed: !!this.look,
     };
   }

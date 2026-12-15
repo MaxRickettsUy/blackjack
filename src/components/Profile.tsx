@@ -1,6 +1,6 @@
 import { ArrowLeft, Pencil, Play } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
-import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../shared/themes.ts';
+import { LOOKS, LOOK_IDS, SECRET_HINTS, hintOf, isLookId, lookBack } from '../../shared/looks.ts';
 import type { PlayerRecord, Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { lastTable, playerToken, saveNameAndIcon, savedEmoji, savedName } from '../net.ts';
@@ -31,13 +31,14 @@ function useEscape(open: boolean, close: () => void) {
  * it's now in your collection.
  */
 export function UnlockPopup({
-  theme,
+  look,
   reward,
   kicker,
   onClose,
   onViewCollection,
 }: {
-  theme: string;
+  /** The card back's look (shared/looks.ts). */
+  look: string;
   reward: number;
   /** Why the house gave it to you ("Merry Christmas"), when you didn't find it yourself. */
   kicker?: string;
@@ -45,16 +46,16 @@ export function UnlockPopup({
   onViewCollection: () => void;
 }) {
   useEscape(true, onClose);
-  if (!isThemeCode(theme)) return null;
+  if (!isLookId(look)) return null;
   return (
     <div class="overlay unlock" role="dialog" aria-modal="true" aria-labelledby="unlock-title" onClick={onClose}>
       <div class="unlock-card" onClick={(e) => e.stopPropagation()}>
         <div class="unlock-art">
           <span class="unlock-rays" aria-hidden="true" />
-          <BackTile src={themeBack(theme)} size={150} />
+          <BackTile src={lookBack(look)} size={150} />
         </div>
         <p class="unlock-kicker">{kicker ?? 'Secret table found'}</p>
-        <h2 id="unlock-title" class="unlock-title">{THEMES[theme].name}</h2>
+        <h2 id="unlock-title" class="unlock-title">{LOOKS[look].name}</h2>
         <p class="unlock-text">{kicker ? 'A gift from the house: its card back is now in your collection.' : 'Its card back is now in your collection.'}</p>
         {reward > 0 && <p class="unlock-reward">+{money(reward)} in your bankroll</p>}
         <div class="unlock-actions">
@@ -195,7 +196,15 @@ function ProfileDetails({
     const res = await fetch(`/api/dev/reset?what=${what}`, { method: 'POST', headers: { 'x-player-token': playerToken() } });
     if (res.ok) setProfile((await res.json()) as Profile);
   };
-  const found = profile?.backs.filter(isThemeCode) ?? [];
+  // The tables you've found, by name, each with its code; then a hint for each one you haven't
+  // (only their hints are known here: the browser is never sent a code you haven't found).
+  const found = (profile?.backs ?? []).filter((b): b is { look: (typeof LOOK_IDS)[number]; code: string } => isLookId(b.look));
+  found.sort((a, b) => LOOKS[a.look].name.localeCompare(LOOKS[b.look].name));
+  const hints = [...SECRET_HINTS];
+  for (const b of found) {
+    const i = hints.indexOf(hintOf(b.code));
+    if (i >= 0) hints.splice(i, 1);
+  }
 
   return (
     <div class="profile">
@@ -225,7 +234,7 @@ function ProfileDetails({
 
       <section class="collection">
         <h3 class="collection-title">
-          Card backs <span class="collection-count">{found.length} of {THEME_CODES.length} secret tables found</span>
+          Card backs <span class="collection-count">{found.length} of {LOOK_IDS.length} secret tables found</span>
         </h3>
         {found.length > 0 && (
           <p class="profile-note collection-note">
@@ -237,32 +246,26 @@ function ProfileDetails({
             <BackTile src="/backs/default.jpg" size={tile} />
             <span class="collection-name">Classic</span>
           </li>
-          {THEME_CODES.map((code) => {
-            const have = found.includes(code);
-            return (
-              <li key={code} class="collection-item">
-                {have ? (
-                  // A back you've found takes you back to its table.
-                  <a class="collection-link" href={`/t/${code}`} title={`Play at the ${THEMES[code].name.toLowerCase()}`}>
-                    <BackTile src={themeBack(code)} size={tile} />
-                    <span class="collection-name">{THEMES[code].name}</span>
-                    <span class="collection-code">{code}</span>
-                  </a>
-                ) : (
-                  <>
-                    {/* A locked back keeps its table secret: no name, no link, and only its code's first and last letters, as a hint. */}
-                    <BackTile src={themeBack(code)} locked size={tile} />
-                    <span class="collection-name">Secret table</span>
-                    <span class="collection-code hint" aria-label={`Its code starts with ${code[0]} and ends with ${code[code.length - 1]}`}>
-                      {code[0]}
-                      {'*'.repeat(code.length - 2)}
-                      {code[code.length - 1]}
-                    </span>
-                  </>
-                )}
-              </li>
-            );
-          })}
+          {found.map(({ look, code }) => (
+            <li key={look} class="collection-item">
+              {/* A back you've found takes you back to its table. */}
+              <a class="collection-link" href={`/t/${code}`} title={`Play at the ${LOOKS[look].name.toLowerCase()}`}>
+                <BackTile src={lookBack(look)} size={tile} />
+                <span class="collection-name">{LOOKS[look].name}</span>
+                <span class="collection-code">{code}</span>
+              </a>
+            </li>
+          ))}
+          {hints.map((hint, i) => (
+            // A locked back keeps its table secret: no name, no link, and only its code's first and last letters, as a hint.
+            <li key={`hint-${i}`} class="collection-item">
+              <BackTile src="" locked size={tile} />
+              <span class="collection-name">Secret table</span>
+              <span class="collection-code hint" aria-label={`Its code starts with ${hint[0]} and ends with ${hint[hint.length - 1]}`}>
+                {hint}
+              </span>
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -365,7 +368,7 @@ export function PlayerPage({ id }: { id: string }) {
               <span class="profile-profit">{player.profit > 0 ? 'up' : player.profit < 0 ? 'down' : 'even'} all time</span>
             </div>
             <p class="profile-note">
-              {player.found} of {THEME_CODES.length} secret tables found
+              {player.found} of {LOOK_IDS.length} secret tables found
             </p>
             <RecordStats record={player} />
           </>

@@ -2,12 +2,11 @@ import { House, Pencil, Trophy, UserRound } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, Profile, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
-import { THEME_CODES, type ThemeCode, themeBack } from '../../shared/themes.ts';
+import { LOOKS, LOOK_IDS, type LookId, isLookId, lookBack } from '../../shared/looks.ts';
 import { money } from '../format.ts';
 import { playerToken, saveNameAndIcon, savedName } from '../net.ts';
 import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
-import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 import { Welcome } from './Welcome.tsx';
 import { BANKROLL_CHANGED } from './Daily.tsx';
@@ -127,18 +126,18 @@ function savedStakes(): string {
  * The card backs you've collected, to dress a table you open (docs/casino-plan.md, part 3).
  * Development offers every one, for testing; the server checks the same.
  */
-function useCollectedLooks(): ThemeCode[] {
-  const [backs, setBacks] = useState<ThemeCode[]>([]);
+function useCollectedLooks(): LookId[] {
+  const [backs, setBacks] = useState<LookId[]>([]);
   useEffect(() => {
     if (import.meta.env.DEV) {
-      setBacks([...THEME_CODES]);
+      setBacks([...LOOK_IDS]);
       return;
     }
     void (async () => {
       try {
         const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
-        const p = (await res.json()) as { backs?: string[] } | null;
-        setBacks(THEME_CODES.filter((c) => p?.backs?.includes(c)));
+        const p = (await res.json()) as { backs?: { look: string }[] } | null;
+        setBacks(LOOK_IDS.filter((l) => p?.backs?.some((b) => b.look === l)));
       } catch {
         /* no looks offered: the classic table */
       }
@@ -148,8 +147,8 @@ function useCollectedLooks(): ThemeCode[] {
 }
 
 /** Pick the look of the table you're opening: the classic table, or a card back you've found. */
-function LookPicker({ looks, look, onPick }: { looks: ThemeCode[]; look: string | null; onPick: (l: string | null) => void }) {
-  const missing = THEME_CODES.length - looks.length;
+function LookPicker({ looks, look, onPick }: { looks: LookId[]; look: string | null; onPick: (l: string | null) => void }) {
+  const missing = LOOK_IDS.length - looks.length;
   return (
     <div class="look-picker">
       <span class="stakes-label">Table look</span>
@@ -159,8 +158,8 @@ function LookPicker({ looks, look, onPick }: { looks: ThemeCode[]; look: string 
         </button>
         {looks.map((c) => (
           // You've found these, so they can go by name.
-          <button key={c} type="button" role="radio" aria-checked={look === c} class={`look-tile${look === c ? ' on' : ''}`} onClick={() => onPick(c)} title={`${THEMES[c].name} look`}>
-            <BackTile src={themeBack(c)} size={34} />
+          <button key={c} type="button" role="radio" aria-checked={look === c} class={`look-tile${look === c ? ' on' : ''}`} onClick={() => onPick(c)} title={`${LOOKS[c].name} look`}>
+            <BackTile src={lookBack(c)} size={34} />
           </button>
         ))}
       </div>
@@ -304,7 +303,7 @@ function OpenTables({
             </span>
             <span class="open-meta">
               <span class="open-code">{t.code}</span>
-              {t.private && <span class="open-private">{t.theme && isThemeCode(t.theme) ? THEMES[t.theme].name : 'private'}</span>}
+              {t.private && <span class="open-private">{isLookId(t.theme) ? LOOKS[t.theme].name : 'private'}</span>}
               {t.themed && <span class="open-private">Themed table</span>}
               {t.stakes && <span class="open-private">{t.stakes}</span>}
               {/* The rest as plain words: "2 seats open, 3 🤖, in a hand". */}
@@ -558,7 +557,7 @@ function GameRoom({
   const looks = useCollectedLooks();
   // The look of a table you open; a back you no longer have falls back to the classic table.
   const [chosenLook, setLook] = useState<string | null>(null);
-  const look = chosenLook && looks.includes(chosenLook as ThemeCode) ? chosenLook : null;
+  const look = chosenLook && looks.includes(chosenLook as LookId) ? chosenLook : null;
   const [nudge, setNudge] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const trimmed = name.trim();

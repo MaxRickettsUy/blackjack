@@ -12,7 +12,7 @@ export const BUYBACK_MAX = 1000;
 
 /**
  * A buyback opens only when your whole bankroll is under this, the lowest minimum of any table,
- * and pays at least this much. Being short of a pricier table's minimum (WEED's $420) isn't
+ * and pays at least this much. Being short of a pricier table's minimum (the Green table's $420) isn't
  * enough: you play somewhere cheaper, so a high-stakes table can't be farmed for big buybacks.
  */
 export const BUYBACK_BELOW = 10;

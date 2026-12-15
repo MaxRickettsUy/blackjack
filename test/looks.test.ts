@@ -4,7 +4,10 @@ import { openTable, restoreTable } from '../server/games.ts';
 import { HoldemRoom } from '../server/holdem/room.ts';
 import { Room } from '../server/room.ts';
 import { Wallets, findSecretTable, profitOf } from '../server/wallets.ts';
-import { FIND_REWARD } from '../shared/themes.ts';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { FIND_REWARD, LOOK_IDS, SECRET_HINTS, hintOf } from '../shared/looks.ts';
+import { THEME_CODES, codeOfLook, lookOf } from '../server/secrets.ts';
 import { giveGifts } from '../server/gifts.ts';
 
 /** Collected card backs as table looks (docs/casino-plan.md, part 3). */
@@ -21,11 +24,11 @@ afterEach(() => {
 describe('a table wearing a look', () => {
   test("is dressed in the theme but keeps normal stakes, can be listed, and isn't secret", () => {
     const wallets = new Wallets(() => false);
-    const room = new Room('ABCD', () => {}, wallets, 'WEED');
+    const room = new Room('ABCD', () => {}, wallets, 'green');
     room.join('t-ana', 'Ana', 'UTC');
     room.connect('t-ana');
     const v = room.view();
-    assert.equal(v.theme, 'WEED', 'dressed in the green table');
+    assert.equal(v.theme, 'green', 'dressed in the green table');
     assert.equal(v.secret, false);
     assert.equal(v.rules.minBet, 10, "not the green table's $420 minimum");
     assert.equal(v.public, true);
@@ -36,7 +39,7 @@ describe('a table wearing a look', () => {
 
   test('the lobby says only "Themed table", never which', () => {
     const wallets = new Wallets(() => false);
-    const room = new Room('ABCD', () => {}, wallets, 'MEOW');
+    const room = new Room('ABCD', () => {}, wallets, 'cat');
     room.join('t-ana', 'Ana', 'UTC');
     room.connect('t-ana');
     const l = room.listing()!;
@@ -46,8 +49,8 @@ describe('a table wearing a look', () => {
 
   test('a secret table ignores a look and stays itself', () => {
     const wallets = new Wallets(() => false);
-    const room = new Room('MEOW', () => {}, wallets, 'WEED');
-    assert.equal(room.view().theme, 'MEOW');
+    const room = new Room('MEOW', () => {}, wallets, 'green');
+    assert.equal(room.view().theme, 'cat', 'its own look, by name');
     assert.equal(room.view().secret, true);
     assert.equal(room.look, null);
   });
@@ -59,17 +62,73 @@ describe('a table wearing a look', () => {
 
   test('the look survives a restart, at blackjack and at Hold’em', () => {
     const wallets = new Wallets(() => false);
-    const bj = openTable('blackjack', 'ABCD', () => {}, wallets, undefined, 'XMAS');
+    const bj = openTable('blackjack', 'ABCD', () => {}, wallets, undefined, 'holiday');
     bj.join('t-ana', 'Ana', 'UTC');
     const bjBack = restoreTable(JSON.parse(JSON.stringify(bj.snapshot())), () => {}, wallets)!;
-    assert.equal(bjBack.view().theme, 'XMAS');
+    assert.equal(bjBack.view().theme, 'holiday');
     assert.equal(bjBack.view().secret, false);
 
-    const pk = openTable('holdem', 'POKR', () => {}, wallets, '5-10', 'WOOF') as HoldemRoom;
+    const pk = openTable('holdem', 'POKR', () => {}, wallets, '5-10', 'dog') as HoldemRoom;
     pk.join('t-bo', 'Bo', 'UTC');
     const pkBack = restoreTable(JSON.parse(JSON.stringify(pk.snapshot())), () => {}, wallets) as HoldemRoom;
-    assert.equal(pkBack.view().theme, 'WOOF');
+    assert.equal(pkBack.view().theme, 'dog');
     assert.equal(pkBack.stakes.big, 10, 'and its stakes');
+  });
+});
+
+describe('keeping the codes secret', () => {
+  test("a table saved with a code for its look (as before looks had names) wears that look", () => {
+    const wallets = new Wallets(() => false);
+    assert.equal(new Room('ABCD', () => {}, wallets, 'WOOF').view().theme, 'dog');
+  });
+
+  test('a table opened in a look never sends the code of the secret table it comes from', () => {
+    const wallets = new Wallets(() => false);
+    for (const look of LOOK_IDS) {
+      const room = new Room('ABCD', () => {}, wallets, look);
+      room.join('t-ana', 'Ana', 'UTC');
+      const sent = JSON.stringify([room.view('t-ana'), room.listing(true)]);
+      for (const code of THEME_CODES) assert.equal(sent.includes(code), false, `${look} sends ${code}`);
+    }
+  });
+
+  test('your profile has the codes of the tables you found, and no others', () => {
+    const ws = new Wallets(() => false);
+    const w = ws.get('t-finder-000000001');
+    findSecretTable(w, 'MEOW');
+    const p = ws.profile('t-finder-000000001')!;
+    assert.deepEqual(p.backs, [{ look: 'cat', code: 'MEOW' }]);
+    const sent = JSON.stringify(p);
+    for (const code of THEME_CODES.filter((c) => c !== 'MEOW')) assert.equal(sent.includes(code), false, code);
+  });
+
+  test("the browser's hints agree with the codes, and each look has one table", () => {
+    assert.deepEqual([...SECRET_HINTS], THEME_CODES.map(hintOf).sort());
+    assert.deepEqual(THEME_CODES.map(lookOf).sort(), [...LOOK_IDS].sort());
+    for (const code of THEME_CODES) assert.equal(codeOfLook(lookOf(code)), code);
+  });
+
+  test("nothing the browser loads names a code: the site's code, its styles and its images", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        // Stories and their samples are for Storybook, not the site.
+        else if (!/\.stories\.tsx$|samples\.ts$/.test(e.name)) files.push(p);
+      }
+    };
+    for (const dir of ['src', 'shared', 'public', 'index.html']) {
+      if (statSync(dir).isDirectory()) walk(dir);
+      else files.push(dir);
+    }
+    for (const f of files) {
+      const text = /\.(ts|tsx|css|html|json|svg|txt)$/.test(f) ? readFileSync(f, 'utf8') : '';
+      for (const code of THEME_CODES) {
+        assert.equal(new RegExp(`\\b${code}\\b`, 'i').test(f), false, `${f} is named for ${code}`);
+        assert.equal(new RegExp(`\\b${code}\\b`).test(text), false, `${f} names ${code}`);
+      }
+    }
   });
 });
 

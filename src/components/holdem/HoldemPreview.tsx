@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
+import { LOOKS, LOOK_IDS, isLookId, lookBack } from '../../../shared/looks.ts';
 import { money } from '../../format.ts';
 import { settleCardsNow } from '../Card.tsx';
 import { HoldemDock, type PokerChoice, useRaiseTo } from './HoldemDock.tsx';
@@ -16,7 +16,7 @@ const STEP_MS: Record<Scenario, number> = { waiting: 1500, preflop: 4000, flop: 
  * phone) for the phone layout. Development only: production builds leave it out.
  */
 export function HoldemPreview() {
-  // The choices live in the address (?hand=flop&players=6&theme=XMAS), so a view can be shared.
+  // The choices live in the address (?hand=flop&players=6&theme=holiday), so a view can be shared.
   const q = new URLSearchParams(location.search);
   const [scenario, setScenario] = useState<Scenario>(() => (q.get('hand') ?? '') in SCENARIOS ? (q.get('hand') as Scenario) : 'flop');
   const [count, setCount] = useState(() => Math.max(2, Math.min(6, Number(q.get('players')) || 6)));
@@ -58,10 +58,10 @@ export function HoldemPreview() {
   }, [toast]);
 
   const act = (c: PokerChoice) => setToast(`You'd ${c.kind}${c.to ? ` to ${money(c.to)}` : ''} (preview only)`);
-  const themed = theme && isThemeCode(theme) ? theme : null;
+  const themed = theme && isLookId(theme) ? theme : null;
 
   return (
-    <div class={`app pk-preview${themed ? ' themed' : ''}`} data-theme={themed ?? undefined} style={themed ? { '--back-img': `url(${themeBack(themed)})` } : undefined}>
+    <div class={`app pk-preview${themed ? ' themed' : ''}`} data-theme={themed ?? undefined} style={themed ? { '--back-img': `url(${lookBack(themed)})` } : undefined}>
       <header class="topbar pk-preview-bar">
         <span class="wordmark small">Hold'em</span>
         <label class="pk-pick">
@@ -94,9 +94,9 @@ export function HoldemPreview() {
           <span>Theme</span>
           <select value={theme} onChange={(e) => setTheme((e.target as HTMLSelectElement).value)}>
             <option value="">Default</option>
-            {THEME_CODES.map((c) => (
+            {LOOK_IDS.map((c) => (
               <option key={c} value={c}>
-                {THEMES[c].name}
+                {LOOKS[c].name}
               </option>
             ))}
           </select>

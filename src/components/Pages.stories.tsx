@@ -6,7 +6,7 @@ import { BackTile, PlayerPage, ProfilePage, ProfileTab, UnlockPopup } from './Pr
 import { sampleLeaderboard, sampleProfile } from './samples.ts';
 import { SecretsSteps } from './Secrets.tsx';
 import { Welcome } from './Welcome.tsx';
-import { FIND_REWARD, THEME_CODES, themeBack } from '../../shared/themes.ts';
+import { FIND_REWARD, LOOK_IDS, lookBack } from '../../shared/looks.ts';
 
 /** The pages and popups beyond the tables, each against a pretend server. */
 const meta: Meta = { title: 'Pages/Other', parameters: { layout: 'fullscreen' } };
@@ -87,17 +87,17 @@ export const SecretTablesIntro: StoryObj = {
 
 /** Finding a secret table: its card back joins your collection, and the reward goes in your bankroll. */
 export const CardBackUnlocked: StoryObj<{ theme: string; gift: boolean }> = {
-  args: { theme: 'MEOW', gift: false },
-  argTypes: { theme: { control: 'select', options: THEME_CODES } },
+  args: { theme: 'cat', gift: false },
+  argTypes: { theme: { control: 'select', options: LOOK_IDS } },
   render: ({ theme, gift }) => (
-    <UnlockPopup theme={theme} reward={FIND_REWARD} kicker={gift ? 'Merry Christmas' : undefined} onClose={() => {}} onViewCollection={() => {}} />
+    <UnlockPopup look={theme} reward={FIND_REWARD} kicker={gift ? 'Merry Christmas' : undefined} onClose={() => {}} onViewCollection={() => {}} />
   ),
 };
 
 /** A card back in the collection, found or still locked. */
 export const CardBackTile: StoryObj<{ theme: string; locked: boolean; size: number }> = {
   parameters: { layout: 'centered' },
-  args: { theme: 'MEOW', locked: false, size: 96 },
-  argTypes: { theme: { control: 'select', options: THEME_CODES } },
-  render: ({ theme, locked, size }) => <BackTile src={themeBack(theme as (typeof THEME_CODES)[number])} locked={locked} size={size} />,
+  args: { theme: 'cat', locked: false, size: 96 },
+  argTypes: { theme: { control: 'select', options: LOOK_IDS } },
+  render: ({ theme, locked, size }) => <BackTile src={lookBack(theme as (typeof LOOK_IDS)[number])} locked={locked} size={size} />,
 };

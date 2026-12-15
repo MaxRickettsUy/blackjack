@@ -17,7 +17,7 @@ import {
   nextPoint,
   stickmanCall,
 } from '../../../shared/craps.ts';
-import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
+import { LOOKS, LOOK_IDS, isLookId, lookBack } from '../../../shared/looks.ts';
 import { money } from '../../format.ts';
 import { useDiceOnFelt } from '../../settings.ts';
 import { playBetChange, playChip, useCrapsSounds } from '../../sound.ts';
@@ -229,10 +229,10 @@ export function CrapsPreview() {
   const me = view.players.find((p) => p.id === 'me')!;
   useCrapsSounds(view, 'me');
   const canThrow = phase === 'betting' && shooterIs === 'me' && Date.now() >= rollFrom && (point !== null || !!mine.pass || !!mine.dont);
-  const themed = theme && isThemeCode(theme) ? theme : null;
+  const themed = theme && isLookId(theme) ? theme : null;
 
   return (
-    <div class={`app rl-preview cp-preview${themed ? ' themed' : ''}`} data-theme={themed ?? undefined} style={themed ? { '--back-img': `url(${themeBack(themed)})` } : undefined}>
+    <div class={`app rl-preview cp-preview${themed ? ' themed' : ''}`} data-theme={themed ?? undefined} style={themed ? { '--back-img': `url(${lookBack(themed)})` } : undefined}>
       <header class="topbar pk-preview-bar">
         <span class="wordmark small">Craps</span>
         <label class="pk-pick">
@@ -264,9 +264,9 @@ export function CrapsPreview() {
           <span>Theme</span>
           <select value={theme} onChange={(e) => setTheme((e.target as HTMLSelectElement).value)}>
             <option value="">Default</option>
-            {THEME_CODES.map((c) => (
+            {LOOK_IDS.map((c) => (
               <option key={c} value={c}>
-                {THEMES[c].name}
+                {LOOKS[c].name}
               </option>
             ))}
           </select>

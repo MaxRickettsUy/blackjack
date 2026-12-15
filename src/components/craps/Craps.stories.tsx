@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { useState } from 'preact/hooks';
 import type { Bets, CrapsPhase, Dice } from '../../../shared/craps.ts';
-import { THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
+import { LOOK_IDS, isLookId, lookBack } from '../../../shared/looks.ts';
 import { type Placing, CrapsDock } from './CrapsDock.tsx';
 import { CrapsTable } from './CrapsTable.tsx';
 import { DicePair } from './Dice.tsx';
@@ -22,12 +22,12 @@ function Stage({ phase, players, comingOut, theme, width, height }: Args & { wid
   const point = comingOut ? null : 4;
   const view = sampleCraps(phase, players, point, [4, 4], theme || null, mine);
   const me = view.players.find((p) => p.id === 'me')!;
-  const themed = theme && isThemeCode(theme) ? theme : null;
+  const themed = theme && isLookId(theme) ? theme : null;
   return (
     <div
       class={`app${themed ? ' themed' : ''}`}
       data-theme={themed ?? undefined}
-      style={{ width, height, minHeight: 0, ...(themed ? { '--back-img': `url(${themeBack(themed)})` } : {}) }}
+      style={{ width, height, minHeight: 0, ...(themed ? { '--back-img': `url(${lookBack(themed)})` } : {}) }}
     >
       <main class="rl-table">
         <CrapsTable
@@ -54,7 +54,7 @@ const meta: Meta<Args> = {
     phase: { control: 'inline-radio', options: ['betting', 'throwing', 'result'] },
     players: { control: { type: 'range', min: 1, max: 6, step: 1 } },
     comingOut: { control: 'boolean', description: 'A come-out (no point yet) rather than a point of 4' },
-    theme: { control: 'select', options: ['', ...THEME_CODES], labels: { '': 'Classic' } },
+    theme: { control: 'select', options: ['', ...LOOK_IDS], labels: { '': 'Classic' } },
   },
 };
 export default meta;

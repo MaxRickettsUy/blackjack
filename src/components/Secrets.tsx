@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { FIND_REWARD, THEME_CODES } from '../../shared/themes.ts';
+import { FIND_REWARD, LOOK_IDS, SECRET_HINTS } from '../../shared/looks.ts';
 import { release, whenFree } from '../dialogs.ts';
 import { money } from '../format.ts';
 import { markSecretsShown, secretsShown } from '../net.ts';
@@ -33,8 +33,6 @@ export function Secrets() {
 /** The number of secret tables, in words, to open a sentence with. */
 const COUNT: Record<number, string> = { 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve' };
 
-/** How a locked table's hint reads on the profile: its code's first and last letters. */
-const hint = (code: string) => `${code[0]}${'*'.repeat(code.length - 2)}${code[code.length - 1]}`;
 
 export function SecretsSteps({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
@@ -47,7 +45,7 @@ export function SecretsSteps({ onClose }: { onClose: () => void }) {
   const steps = [
     {
       kicker: 'Secret tables',
-      title: `${COUNT[THEME_CODES.length] ?? THEME_CODES.length} tables you won't find in the lobby`,
+      title: `${COUNT[LOOK_IDS.length] ?? LOOK_IDS.length} tables you won't find in the lobby`,
       text: 'Each one has its own felt, printing and card back. To sit down at one, you need its four-letter table code.',
       art: (
         <div class="secrets-fan" aria-hidden="true">
@@ -65,11 +63,11 @@ export function SecretsSteps({ onClose }: { onClose: () => void }) {
       text: "It shows the first and last letters of every code you haven't found. Guess the two letters in the middle, then join with the code from the lobby.",
       art: (
         <ul class="secrets-hints" aria-hidden="true">
-          {THEME_CODES.slice(0, 3).map((code) => (
-            <li key={code} class="collection-item">
+          {SECRET_HINTS.slice(0, 3).map((hint, i) => (
+            <li key={i} class="collection-item">
               <BackTile src="" locked size={70} />
               <span class="collection-name">Secret table</span>
-              <span class="collection-code hint">{hint(code)}</span>
+              <span class="collection-code hint">{hint}</span>
             </li>
           ))}
         </ul>

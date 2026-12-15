@@ -1,7 +1,8 @@
 import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
-import { FIND_REWARD, THEME_CODES } from '../shared/themes.ts';
+import { FIND_REWARD } from '../shared/looks.ts';
+import { isThemeCode, lookOf } from './secrets.ts';
 import { RULES } from './rules.ts';
 import { GameError } from './table.ts';
 
@@ -167,7 +168,9 @@ export class Wallets {
   profile(token: string, staked = 0): Profile | null {
     const w = this.map.get(token);
     if (!w) return null;
-    return { ...record(w), name: w.name ?? null, total: holdings(w) + staked, bankroll: w.bankroll, backs: w.backs ?? [] };
+    // Your own finds, each with its code, so its card back takes you back to its table.
+    const backs = (w.backs ?? []).filter(isThemeCode).map((code) => ({ look: lookOf(code), code }));
+    return { ...record(w), name: w.name ?? null, total: holdings(w) + staked, bankroll: w.bankroll, backs };
   }
 
   /**
@@ -258,7 +261,7 @@ function record(w: Wallet): PlayerRecord {
     holdem: w.games?.holdem ?? null,
     roulette: w.games?.roulette ?? null,
     craps: w.games?.craps ?? null,
-    found: (w.backs ?? []).filter((b) => (THEME_CODES as readonly string[]).includes(b)).length,
+    found: (w.backs ?? []).filter(isThemeCode).length,
   };
 }
 

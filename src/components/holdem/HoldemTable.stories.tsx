@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { useEffect } from 'preact/hooks';
-import { THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
+import { LOOK_IDS, isLookId, lookBack } from '../../../shared/looks.ts';
 import { settleCardsNow } from '../Card.tsx';
 import { HoldemDock, useRaiseTo } from './HoldemDock.tsx';
 import { HoldemTable } from './HoldemTable.tsx';
@@ -18,14 +18,14 @@ function Stage({ hand, players, theme, dock, width, height }: Args & { width: st
   const raise = useRaiseTo(view, 'me');
   // Cards appear in place rather than being dealt each time a control changes.
   useEffect(() => settleCardsNow(), [hand, players]);
-  const themed = theme && isThemeCode(theme) ? theme : null;
+  const themed = theme && isLookId(theme) ? theme : null;
   const act = () => {};
   return (
     <div
       // .app, as on the site: a look's felt, rail and trim are set on .app[data-theme].
       class={`app${themed ? ' themed' : ''}`}
       data-theme={themed ?? undefined}
-      style={{ width, height, display: 'flex', flexDirection: 'column', ...(themed ? { '--back-img': `url(${themeBack(themed)})` } : {}) }}
+      style={{ width, height, display: 'flex', flexDirection: 'column', ...(themed ? { '--back-img': `url(${lookBack(themed)})` } : {}) }}
     >
       <div class="table-col" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <HoldemTable view={view} me="me" skew={0} reactions={[]} onReact={() => {}} onAct={act} raise={raise} />
@@ -42,7 +42,7 @@ const meta: Meta<Args> = {
   argTypes: {
     hand: { control: 'select', options: Object.keys(SCENARIOS), labels: SCENARIOS },
     players: { control: { type: 'range', min: 2, max: 6, step: 1 } },
-    theme: { control: 'select', options: ['', ...THEME_CODES], labels: { '': 'Classic' } },
+    theme: { control: 'select', options: ['', ...LOOK_IDS], labels: { '': 'Classic' } },
   },
 };
 export default meta;

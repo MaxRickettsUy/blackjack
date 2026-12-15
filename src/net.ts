@@ -90,7 +90,8 @@ export type Status = 'idle' | 'connecting' | 'open' | 'reconnecting';
 
 /** A secret table you found, or one the house gave you (`kicker` says why), and what it paid. */
 export interface Unlock {
-  theme: string;
+  /** The card back's look (shared/looks.ts). */
+  look: string;
   reward: number;
   kicker?: string;
 }
@@ -194,7 +195,7 @@ export function useConnection(): Connection {
           setBuyback(msg.view);
           break;
         case 'unlocked':
-          setUnlocks((u) => [...u, { theme: msg.theme, reward: msg.reward, kicker: msg.kicker }]);
+          setUnlocks((u) => [...u, { look: msg.look, reward: msg.reward, kicker: msg.kicker }]);
           break;
         case 'left':
           break;

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { useState } from 'preact/hooks';
 import type { Bets, RoulettePhase } from '../../../shared/roulette.ts';
-import { THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
+import { LOOK_IDS, isLookId, lookBack } from '../../../shared/looks.ts';
 import { Layout } from './Layout.tsx';
 import { type Placing, RouletteDock } from './RouletteDock.tsx';
 import { RouletteTable } from './RouletteTable.tsx';
@@ -26,12 +26,12 @@ function Stage({ phase, players, result, theme, width, height }: Args & { width:
       setMine(rest);
     } else setMine({ ...mine, [spot]: (mine[spot] ?? 0) + placing });
   };
-  const themed = theme && isThemeCode(theme) ? theme : null;
+  const themed = theme && isLookId(theme) ? theme : null;
   return (
     <div
       class={`app${themed ? ' themed' : ''}`}
       data-theme={themed ?? undefined}
-      style={{ width, height, minHeight: 0, ...(themed ? { '--back-img': `url(${themeBack(themed)})` } : {}) }}
+      style={{ width, height, minHeight: 0, ...(themed ? { '--back-img': `url(${lookBack(themed)})` } : {}) }}
     >
       <main class="rl-table">
         <RouletteTable view={view} me="me" mine={mine} onPlace={place} canBet={phase === 'betting'} />
@@ -49,7 +49,7 @@ const meta: Meta<Args> = {
     phase: { control: 'inline-radio', options: ['betting', 'spinning', 'landed'] },
     players: { control: { type: 'range', min: 1, max: 6, step: 1 } },
     result: { control: { type: 'range', min: 0, max: 36, step: 1 } },
-    theme: { control: 'select', options: ['', ...THEME_CODES], labels: { '': 'Classic' } },
+    theme: { control: 'select', options: ['', ...LOOK_IDS], labels: { '': 'Classic' } },
   },
 };
 export default meta;

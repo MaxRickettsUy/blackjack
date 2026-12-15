@@ -174,8 +174,9 @@ export interface TableCommon {
   /** Listed in the lobby for anyone to join. */
   public: boolean;
   /**
-   * The look the table is dressed in (a theme code: felt, rail, card backs, printing): a secret
-   * table's own, or one its opener chose from their collection. Null for the classic look.
+   * The look the table is dressed in (a look id from shared/looks.ts: felt, rail, card backs,
+   * printing): a secret table's own, or one its opener chose from their collection. Null for the
+   * classic look. Never a secret table's code: only the server knows which code is which look.
    */
   theme: string | null;
   /** A secret table (its code is the theme's): never listed, and finding it unlocks its card back. */
@@ -226,7 +227,7 @@ export interface TableListing {
   playing: boolean;
   /** Not listed in production; development lists every table (see /api/tables). */
   private: boolean;
-  /** A secret table's theme code (listed in development only). */
+  /** A secret table's look (secret tables are listed in development only). */
   theme: string | null;
   /** Dressed in a look its opener chose: shown as "Themed table", never by name, so no secret is spoiled. */
   themed?: boolean;
@@ -269,8 +270,11 @@ export interface Profile extends PlayerRecord {
    * mid-hand, until the hand ends) and bets still in play. What the lobby and profile show.
    */
   total: number;
-  /** Theme codes of the secret tables you've found. */
-  backs: string[];
+  /**
+   * The secret tables you've found: each one's look and its code, to sit down there again. The
+   * codes of the ones you haven't found are never sent.
+   */
+  backs: { look: string; code: string }[];
 }
 
 /** One player on the all-time leaderboard. Profit counts rebuys as money put in. */
@@ -306,7 +310,7 @@ export type ClientMessage =
       game?: GameKind;
       /** A new Hold'em table's stakes (shared/holdem.ts STAKES; the lowest if left out). */
       stakes?: string;
-      /** A new table's look: the theme of a card back the opener has collected (docs/casino-plan.md, part 3). */
+      /** A new table's look: a look id (shared/looks.ts) of a card back the opener has collected (docs/casino-plan.md, part 3). */
       look?: string;
       code?: string;
       name: string;
@@ -356,8 +360,8 @@ export type ServerMessage =
   | { t: 'buyback'; view: BuybackView | null }
   /**
    * You found a secret themed table, or the house gave you one (`kicker` says why, "Merry
-   * Christmas"): its card back is now in your collection, and `reward` in your bankroll.
+   * Christmas"): its card back (`look`) is now in your collection, and `reward` in your bankroll.
    */
-  | { t: 'unlocked'; theme: string; reward: number; kicker?: string }
+  | { t: 'unlocked'; look: string; reward: number; kicker?: string }
   /** Someone at the table reacted; shown for a moment and not kept anywhere. */
   | { t: 'reaction'; id: number; playerId: string; emoji: string };

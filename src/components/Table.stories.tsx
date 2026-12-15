@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { useEffect, useState } from 'preact/hooks';
-import { THEME_CODES, isThemeCode, themeBack } from '../../shared/themes.ts';
+import { LOOK_IDS, isLookId, lookBack } from '../../shared/looks.ts';
 import { settleCardsNow } from './Card.tsx';
 import { Dock } from './Dock.tsx';
 import { type BetTarget, DealerHand, Hand, Message, NetBadge, NpcTag, Table } from './Table.tsx';
@@ -18,13 +18,13 @@ function Stage({ round, players, theme, dock, width, height }: Args & { width: s
   const [target, setTarget] = useState<BetTarget>('main');
   // Cards appear in place rather than being dealt each time a control changes.
   useEffect(() => settleCardsNow(), [round, players]);
-  const themed = theme && isThemeCode(theme) ? theme : null;
+  const themed = theme && isLookId(theme) ? theme : null;
   return (
     <div
       // .app, as on the site: a look's felt, rail and trim are set on .app[data-theme].
       class={`app${themed ? ' themed' : ''}`}
       data-theme={themed ?? undefined}
-      style={{ width, height, display: 'flex', flexDirection: 'column', ...(themed ? { '--back-img': `url(${themeBack(themed)})` } : {}) }}
+      style={{ width, height, display: 'flex', flexDirection: 'column', ...(themed ? { '--back-img': `url(${lookBack(themed)})` } : {}) }}
     >
       <div class="table-col" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <Table table={table} me="me" skew={0} send={() => {}} reactions={[]} betTarget={target} onBetTarget={setTarget} />
@@ -41,7 +41,7 @@ const meta: Meta<Args> = {
   argTypes: {
     round: { control: 'select', options: Object.keys(ROUNDS), labels: ROUNDS },
     players: { control: { type: 'range', min: 1, max: 5, step: 1 } },
-    theme: { control: 'select', options: ['', ...THEME_CODES], labels: { '': 'Classic' } },
+    theme: { control: 'select', options: ['', ...LOOK_IDS], labels: { '': 'Classic' } },
   },
 };
 export default meta;

@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import type { ClientMessage, GameKind, TableView } from '../../shared/types.ts';
 import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
 import { useShowTotals } from '../settings.ts';
-import { THEMES, isThemeCode } from '../../shared/themes.ts';
+import { LOOKS, isLookId } from '../../shared/looks.ts';
 import { useMuted } from '../sound.ts';
 import { GAMES, GameArt, LeaderboardArt, navClick } from './Lobby.tsx';
 import { ProfileTab } from './Profile.tsx';
@@ -229,7 +229,7 @@ export function Sidebar({
             <div class="invite">
               <div>
                 {/* A secret table goes by its name; a table wearing a chosen look is just a table. */}
-                <span class="invite-label">{table.secret && table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
+                <span class="invite-label">{table.secret && isLookId(table.theme) ? LOOKS[table.theme].name : 'Table code'}</span>
                 <span class="invite-code">{table.code}</span>
               </div>
               <button class="btn ghost small" onClick={copy}>

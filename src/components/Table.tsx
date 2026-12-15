@@ -4,7 +4,7 @@ import { money } from '../format.ts';
 import { SIDE_BETS, SIDE_INFO, type SideBet } from '../../shared/sidebets.ts';
 import { PlayingCard } from './Card.tsx';
 import { BankStacks, ChipStack } from './Chip.tsx';
-import { feltPrint } from '../../shared/themes.ts';
+import { feltPrint } from '../../shared/looks.ts';
 import { useShowTotals, useTotalsToggle } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { CompactTable } from './CompactTable.tsx';

@@ -172,7 +172,10 @@ export function sampleProfile(over: Partial<Profile> = {}): Profile {
     total: 1440,
     profit: 440,
     stats: { hands: 212, won: 98, lost: 101, pushed: 13, blackjacks: 11, peak: 1810, rebuys: 1, granted: 1000 },
-    backs: ['MEOW', 'WEED'],
+    backs: [
+      { look: 'cat', code: 'MEOW' },
+      { look: 'green', code: 'WEED' },
+    ],
     holdem: { hands: 86, won: 21, showdowns: 30, biggestPot: 412, net: 136 },
     roulette: { spins: 40, won: 15, biggestWin: 175, net: -60 },
     craps: { hands: 18, won: 7, pointsMade: 3, longestHand: 14, biggestWin: 120, net: 45 },
@@ -210,7 +213,7 @@ export function sampleLeaderboard(game: LeaderGame = 'all', youRank = 2): Leader
 }
 
 export const sampleListings: TableListing[] = [
-  { game: 'blackjack', code: 'MEOW', people: [{ name: 'Jules', emoji: '🌵' }], npcs: 2, open: 3, playing: true, private: false, theme: 'MEOW' },
+  { game: 'blackjack', code: 'MEOW', people: [{ name: 'Jules', emoji: '🌵' }], npcs: 2, open: 3, playing: true, private: false, theme: 'cat' },
   { game: 'blackjack', code: 'RKTQ', people: [], npcs: 0, open: 5, playing: false, private: false, theme: null },
   { game: 'holdem', code: 'PKRX', people: [{ name: 'Bea', emoji: null }, { name: 'Ike', emoji: '🐙' }], npcs: 2, open: 2, playing: true, private: false, theme: null, stakes: '$1/$2' },
   { game: 'roulette', code: 'SPIN', people: [], npcs: 3, open: 6, playing: false, private: false, theme: null },

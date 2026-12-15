@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { type Bets, LIMITS, type RouletteMove, type RoulettePhase, type RoulettePlayerView, type RouletteView, betTotal, betsProblem, payout } from '../../../shared/roulette.ts';
-import { THEMES, THEME_CODES, isThemeCode, themeBack } from '../../../shared/themes.ts';
+import { LOOKS, LOOK_IDS, isLookId, lookBack } from '../../../shared/looks.ts';
 import { money } from '../../format.ts';
 import { playBetChange, playChip, useRouletteSounds } from '../../sound.ts';
 import { type Placing, RouletteDock } from './RouletteDock.tsx';
@@ -141,10 +141,10 @@ export function RoulettePreview() {
   };
   const me = view.players.find((p) => p.id === 'me')!;
   useRouletteSounds(view, 'me');
-  const themed = theme && isThemeCode(theme) ? theme : null;
+  const themed = theme && isLookId(theme) ? theme : null;
 
   return (
-    <div class={`app rl-preview${themed ? ' themed' : ''}${targets ? ' rl-show-targets' : ''}`} data-theme={themed ?? undefined} style={themed ? { '--back-img': `url(${themeBack(themed)})` } : undefined}>
+    <div class={`app rl-preview${themed ? ' themed' : ''}${targets ? ' rl-show-targets' : ''}`} data-theme={themed ?? undefined} style={themed ? { '--back-img': `url(${lookBack(themed)})` } : undefined}>
       <header class="topbar pk-preview-bar">
         <span class="wordmark small">Roulette</span>
         <label class="pk-pick">
@@ -161,9 +161,9 @@ export function RoulettePreview() {
           <span>Theme</span>
           <select value={theme} onChange={(e) => setTheme((e.target as HTMLSelectElement).value)}>
             <option value="">Default</option>
-            {THEME_CODES.map((c) => (
+            {LOOK_IDS.map((c) => (
               <option key={c} value={c}>
-                {THEMES[c].name}
+                {LOOKS[c].name}
               </option>
             ))}
           </select>

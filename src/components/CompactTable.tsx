@@ -1,7 +1,7 @@
 import type { PlayerView, BlackjackView } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { BankStacks, ChipStack } from './Chip.tsx';
-import { feltPrint } from '../../shared/themes.ts';
+import { feltPrint } from '../../shared/looks.ts';
 import { useShowTotals } from '../settings.ts';
 import { playChipRiffle } from '../sound.ts';
 import { Countdown } from './Countdown.tsx';

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { PublicCard, Rank, Suit } from '../../shared/types.ts';
-import { THEME_CODES, themeBack } from '../../shared/themes.ts';
+import { LOOK_IDS, lookBack } from '../../shared/looks.ts';
 import { PlayingCard, SUIT_NAMES } from './Card.tsx';
 
 /**
@@ -66,7 +66,7 @@ export function CardGallery() {
         <div class="cg-cards">
           <Slot card={{ id: 'back', hidden: true }} cw={cw} label="Default" />
           {/* Each themed table's own back. */}
-          {THEME_CODES.map((code) => ({ key: code, src: themeBack(code), label: code })).map(
+          {LOOK_IDS.map((look) => ({ key: look, src: lookBack(look), label: look })).map(
             (b) => (
               <div key={b.key} class="themed" style={{ '--back-img': `url(${b.src})` }}>
                 <Slot card={{ id: `back-${b.key}`, hidden: true }} cw={cw} label={b.label} />

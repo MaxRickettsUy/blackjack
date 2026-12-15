@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DEAL_FLIGHT, DEAL_STEP, type HoldemPlayerView, type HoldemView, type Pot, actionLabel, holdemPrint, holeCardDelays, potTotal } from '../../../shared/holdem.ts';
 import type { Card, PublicCard } from '../../../shared/types.ts';
-import { feltPrint } from '../../../shared/themes.ts';
+import { feltPrint } from '../../../shared/looks.ts';
 import { money } from '../../format.ts';
 import { PlayingCard } from '../Card.tsx';
 import { BankStacks, ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';

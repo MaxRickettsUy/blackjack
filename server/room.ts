@@ -16,7 +16,7 @@ import type {
 } from '../shared/types.ts';
 import { rebetAmount } from '../shared/types.ts';
 import { type SideBets, type SideResult, judgeBust, judgeLadies, judgePairs, sideProblem, sideTotal } from '../shared/sidebets.ts';
-import { Shoe, cardValue, handValue, isNatural } from './cards.ts';
+import { Shoe, cardValue, handValue, isNatural, isPair } from './cards.ts';
 import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcSides, npcTakesInsurance, npcThinkMs } from './npc.ts';
 import { DEAL_STEP } from '../shared/holdem.ts';
 import { themeMinBet } from '../shared/themes.ts';
@@ -593,8 +593,7 @@ export class Room extends Table<Player, Npc> {
       stand: true,
       double: two && !hand.splitAces && this.funds(p) >= hand.bet,
       split:
-        two &&
-        cardValue(hand.cards[0].rank) === cardValue(hand.cards[1].rank) &&
+        isPair(hand.cards) &&
         p.hands.length < MAX_HANDS &&
         !hand.splitAces &&
         this.funds(p) >= hand.bet,

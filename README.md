@@ -26,7 +26,7 @@ To play with friends on other networks, deploy it to any host that runs a long-l
 - 6-deck shoe, reshuffled once the cut card comes out (about 75% penetration)
 - Dealer stands on all 17s and checks for blackjack under an ace or ten
 - Blackjack pays 3 to 2, insurance pays 2 to 1
-- Double on any two cards, including after a split. Split up to four hands. Split aces get one card each
+- Double on any two cards, including after a split. Split two cards of the same rank (a king splits only with a king, not a jack or a 10), up to four hands. Split aces get one card each
 - Late surrender on your first two cards
 - Bets run from $10 to $5,000. Everyone starts with $1,000; once your bankroll drops below $10 you play a buyback mini game for more
 

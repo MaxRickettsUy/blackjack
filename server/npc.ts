@@ -1,6 +1,6 @@
 import { advise } from '../shared/strategy.ts';
 import type { Action, ActionOptions, Card } from '../shared/types.ts';
-import { cardValue, handValue } from './cards.ts';
+import { cardValue, handValue, isPair } from './cards.ts';
 import { SIDE_BETS, type SideBets } from '../shared/sidebets.ts';
 
 /**
@@ -110,7 +110,7 @@ export function npcThinkMs(npc: Npc) {
 export function npcPlay(npc: Npc, cards: Card[], dealerUp: Card, can: ActionOptions): Action {
   const { total, soft } = handValue(cards);
   const d = cardValue(dealerUp.rank);
-  const pair = cards.length === 2 && cardValue(cards[0].rank) === cardValue(cards[1].rank);
+  const pair = isPair(cards);
   const book = () => advise({ cards, total, soft }, dealerUp, can) ?? (total < 17 ? 'hit' : 'stand');
   let move: Action;
   switch (npc.kind) {

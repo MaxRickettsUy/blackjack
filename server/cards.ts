@@ -10,6 +10,11 @@ export function cardValue(rank: Rank): number {
   return Number(rank);
 }
 
+/** Two cards that can be split: the same rank, so a king splits only with a king, not a jack or a 10. */
+export function isPair(cards: Card[]): boolean {
+  return cards.length === 2 && cards[0].rank === cards[1].rank;
+}
+
 /** Best total for a hand; `soft` means an ace is still counted as 11. */
 export function handValue(cards: Card[]): { total: number; soft: boolean } {
   let total = 0;

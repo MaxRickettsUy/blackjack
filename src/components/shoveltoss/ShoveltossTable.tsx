@@ -132,7 +132,7 @@ export function ShoveltossTable({
   canBet,
   reactions = [],
   onReact,
-  three = false,
+  three = true,
 }: {
   view: ShoveltossView;
   /** Your player id, or null if you're watching. */
@@ -145,7 +145,8 @@ export function ShoveltossTable({
   reactions?: Reaction[];
   /** Send a reaction or a line of quick chat; without it, there are no buttons. */
   onReact?: (emoji: string) => void;
-  /** Draw the pit in three.js (a prototype, in the preview only for now). */
+  /** Draw the pit in three.js (Pit3D), or flat (the preview's Pit menu compares the two). A device
+   * without WebGL gets the flat pit either way. */
   three?: boolean;
 }) {
   const seats: SeatBets[] = view.players.map((p) => ({ seat: p.seat, mine: p.id === me, npc: p.npc, bets: (p.id === me && mine ? mine : p.bets) as Record<string, number> }));

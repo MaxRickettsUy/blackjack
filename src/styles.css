@@ -3757,14 +3757,19 @@ a.door:hover .art-holdem .card {
   padding: 10px 12px;
   border-radius: 10px;
   background: rgb(0 0 0 / 0.2);
+  container-type: inline-size;
 }
 
+/* As big as the tile allows, up to 22px: a long number (a big bankroll) shrinks to fit it. A
+   character of this serif is at most about 0.62em wide. */
 .stat-value {
   font-family: var(--serif);
   font-weight: 600;
-  font-size: 22px;
+  font-size: min(22px, 100cqi / (var(--len, 4) * 0.62));
+  white-space: nowrap;
   font-variation-settings: 'opsz' 24;
-  line-height: 1.1;
+  /* The same height however small the number shrinks, so the labels under a row line up. */
+  line-height: 25px;
   color: var(--text);
 }
 
@@ -3830,7 +3835,8 @@ a.door:hover .art-holdem .card {
 }
 
 .sidebar .stat-value {
-  font-size: 19px;
+  font-size: min(19px, 100cqi / (var(--len, 4) * 0.62));
+  line-height: 22px;
 }
 
 .sidebar .stats-row {

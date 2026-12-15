@@ -218,44 +218,47 @@ export function Sidebar({
         {tabButton('profile', 'Profile')}
       </div>
 
-      {tab === 'profile' ? (
-        <ProfileTab />
-      ) : tab === 'games' ? (
-        <GamesTab here={table.game} onGo={onGo} />
-      ) : (
-        <>
-          <div class="invite">
-            <div>
-              {/* A secret table goes by its name; a table wearing a chosen look is just a table. */}
-              <span class="invite-label">{table.secret && table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
-              <span class="invite-code">{table.code}</span>
+      {/* The tabs stay at the top; what's under them scrolls. */}
+      <div class="menu-body">
+        {tab === 'profile' ? (
+          <ProfileTab />
+        ) : tab === 'games' ? (
+          <GamesTab here={table.game} onGo={onGo} />
+        ) : (
+          <>
+            <div class="invite">
+              <div>
+                {/* A secret table goes by its name; a table wearing a chosen look is just a table. */}
+                <span class="invite-label">{table.secret && table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
+                <span class="invite-code">{table.code}</span>
+              </div>
+              <button class="btn ghost small" onClick={copy}>
+                {copied ? 'Link copied' : 'Copy invite link'}
+              </button>
             </div>
-            <button class="btn ghost small" onClick={copy}>
-              {copied ? 'Link copied' : 'Copy invite link'}
-            </button>
-          </div>
 
-          {gameTop}
+            {gameTop}
 
-          {/* Themed tables stay private, so they have no switch. */}
-          {!table.secret && table.players.some((p) => p.id === me) && (
-            <label class="listed">
-              <span>
-                Listed in the lobby
-                <span class="listed-note">{table.public ? 'Anyone can find and join this table' : 'Only people with the code can join'}</span>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={table.public}
-                onChange={(e) => send({ t: 'visibility', public: e.currentTarget.checked })}
-              />
-            </label>
-          )}
+            {/* Themed tables stay private, so they have no switch. */}
+            {!table.secret && table.players.some((p) => p.id === me) && (
+              <label class="listed">
+                <span>
+                  Listed in the lobby
+                  <span class="listed-note">{table.public ? 'Anyone can find and join this table' : 'Only people with the code can join'}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={table.public}
+                  onChange={(e) => send({ t: 'visibility', public: e.currentTarget.checked })}
+                />
+              </label>
+            )}
 
-          <SettingsTab send={send} />
-        </>
-      )}
+            <SettingsTab send={send} />
+          </>
+        )}
+      </div>
     </aside>
   );
 }

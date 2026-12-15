@@ -2614,11 +2614,23 @@ a.door:hover .art-holdem .card {
   border-top: 1px solid rgb(201 164 92 / 0.4);
   border-radius: 18px 18px 0 0;
   box-shadow: 0 -24px 60px rgb(0 0 0 / 0.6);
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   transform: translateY(105%);
   visibility: hidden;
   transition: transform 0.32s var(--ease-out), visibility 0s linear 0.32s;
+}
+
+/* Under the tabs: the tab's content, scrolling on its own so the tabs (and a phone sheet's grip
+   and Close) stay at the top. Its sections are spaced as the sidebar's are. */
+.sidebar > .menu-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sidebar.open {

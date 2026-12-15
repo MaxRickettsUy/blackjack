@@ -68,12 +68,10 @@ describe('the toss and the bets', () => {
   });
 
   test('bets are checked: real bets, in their steps, within their limits, the toss and the bankroll', () => {
-    assert.equal(betsProblem({ in: 25, stick: 26 }, 100), null);
+    assert.equal(betsProblem({ in: 5, stick: 1 }, 100), null);
     assert.equal(betsProblem({}, 0), null);
     assert.match(betsProblem({ middle: 5 }, 100)!, /isn't a bet/);
     assert.match(betsProblem({ in: 27 }, 100)!, /\$5s/);
-    assert.match(betsProblem({ in: 20 }, 100)!, /at least \$25/);
-    assert.match(betsProblem({ perfect: 1 }, 100)!, /at least \$25/);
     assert.match(betsProblem({ out: 0 }, 100)!, /whole dollars/);
     assert.match(betsProblem({ stick: 25.5 }, 100)!, /whole dollars/);
     assert.match(betsProblem({ in: 1_005 }, 5_000)!, /at most \$1,000/);
@@ -82,9 +80,9 @@ describe('the toss and the bets', () => {
     assert.match(betsProblem([], 100)!, /make sense/);
   });
 
-  test('a chip on a bet goes up to its least and its step, and stops at its most', () => {
-    assert.deepEqual(addChip({}, 'in', 1), { in: 25 });
-    assert.deepEqual(addChip({}, 'stick', 5), { stick: 25 });
+  test('a chip on a bet goes up to its step and stops at its most', () => {
+    assert.deepEqual(addChip({}, 'in', 1), { in: 5 });
+    assert.deepEqual(addChip({}, 'stick', 1), { stick: 1 });
     assert.deepEqual(addChip({ in: 25 }, 'in', 1), { in: 30 });
     assert.deepEqual(addChip({ in: 25 }, 'in', 25), { in: 50 });
     assert.deepEqual(addChip({ stick: 30 }, 'stick', 1), { stick: 31 });
@@ -213,7 +211,6 @@ describe('a toss', () => {
     sit('ana', 'Ana');
     assert.throws(() => room.setBets('ana', { in: 1_005 }), /at most/);
     assert.throws(() => room.setBets('ana', { in: 28 }), /\$5s/);
-    assert.throws(() => room.setBets('ana', { stick: 10 }), /at least/);
     assert.throws(() => room.setReady('ana', true), /chips/);
     room.setBets('ana', { in: 25 });
     room.setReady('ana', true);
@@ -252,8 +249,8 @@ describe('house players', () => {
   test('every kind always bets within the rules, and within what it has', () => {
     const kinds: ShovelKind[] = ['steady', 'underdog', 'sticker', 'dreamer', 'hunch'];
     for (const kind of kinds) {
-      for (const unit of [25, 50, 100, 200]) {
-        for (const bankroll of [3, 24, 60, 130, 10_000]) {
+      for (const unit of [5, 10, 25, 50, 100]) {
+        for (const bankroll of [3, 12, 60, 130, 10_000]) {
           for (const last of [null, 'out', 'in', 'stick', 'perfect']) {
             for (let i = 0; i < 20; i++) {
               const bets = shovelNpcBets(shovelNpcOf(kind, unit), bankroll, last);

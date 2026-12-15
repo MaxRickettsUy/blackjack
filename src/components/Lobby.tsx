@@ -92,7 +92,7 @@ export const GAMES: GameInfo[] = [
     name: 'Shoveltoss',
     tagline: 'The house throws a shovel at a pit of dirt',
     blurb: 'Will it land in the pit, out of it, or stick blade first in the dirt?',
-    stakes: 'Bets from $25',
+    stakes: 'Bets from $1',
   },
 ];
 
@@ -118,7 +118,7 @@ function ShovelHow() {
     <section class="room-how" aria-label="How a toss goes">
       <h2 class="open-title">How a toss goes</h2>
       <ol>
-        <li>Put chips on In or Out, and on Stick or Perfect stick if you like, from $25 a bet. Then press Toss.</li>
+        <li>Put chips on In or Out, and on Stick or Perfect stick if you like. Then press Toss.</li>
         <li>The house throws the shovel over the pit. It lands out of the pit, in it, or stuck blade first in the dirt.</li>
         <li>In pays 4 to 5 and Out pays 6 to 5. A stick counts as in, so In wins on a stick too.</li>
         <li>Stick pays 23 to 1. Perfect stick, standing dead upright, pays 191 to 1 and wins Stick and In as well.</li>

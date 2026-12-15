@@ -51,14 +51,11 @@ export interface ShovelBet {
 }
 
 export const BETS: readonly ShovelBet[] = [
-  { id: 'in', label: 'In', wins: 'In the pit, stuck or not', landings: ['in', 'stick', 'perfect'], win: 4, per: 5, step: 5, min: 25, max: 1_000 },
-  { id: 'out', label: 'Out', wins: 'Out of the pit', landings: ['out'], win: 6, per: 5, step: 5, min: 25, max: 1_000 },
-  { id: 'stick', label: 'Stick', wins: 'Blade in the dirt', landings: ['stick', 'perfect'], win: 23, per: 1, step: 1, min: 25, max: 100 },
-  { id: 'perfect', label: 'Perfect stick', wins: 'Stuck dead upright', landings: ['perfect'], win: 191, per: 1, step: 1, min: 25, max: 100 },
+  { id: 'in', label: 'In', wins: 'In the pit, stuck or not', landings: ['in', 'stick', 'perfect'], win: 4, per: 5, step: 5, min: 5, max: 1_000 },
+  { id: 'out', label: 'Out', wins: 'Out of the pit', landings: ['out'], win: 6, per: 5, step: 5, min: 5, max: 1_000 },
+  { id: 'stick', label: 'Stick', wins: 'Blade in the dirt', landings: ['stick', 'perfect'], win: 23, per: 1, step: 1, min: 1, max: 100 },
+  { id: 'perfect', label: 'Perfect stick', wins: 'Stuck dead upright', landings: ['perfect'], win: 191, per: 1, step: 1, min: 1, max: 100 },
 ];
-
-/** The least you can bet on anything: a bankroll under it can't play here. */
-export const MIN_BET = Math.min(...BETS.map((b) => b.min));
 
 export const BET_IDS = BETS.map((b) => b.id);
 
@@ -119,8 +116,8 @@ export function scaleBets(bets: Bets, factor: number): Bets {
 }
 
 /**
- * `bets` with `chip` dollars more on `id`, rounded up to the bet's step and its least (a $1 chip
- * on an empty spot makes it $25) and capped at its most. The same bets if nothing more fits.
+ * `bets` with `chip` dollars more on `id`, rounded up to the bet's step (a $1 chip on In makes
+ * it $5) and capped at its most. The same bets if nothing more fits.
  */
 export function addChip(bets: Bets, id: BetId, chip: number): Bets {
   const b = betOf(id)!;

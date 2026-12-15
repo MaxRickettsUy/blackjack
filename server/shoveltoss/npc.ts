@@ -1,4 +1,4 @@
-import { type Bets, LIMITS, MIN_BET as MIN, betOf, betTotal } from '../../shared/shoveltoss.ts';
+import { type Bets, LIMITS, betOf, betTotal } from '../../shared/shoveltoss.ts';
 import { randInt } from '../npc.ts';
 
 /**
@@ -10,7 +10,7 @@ export type ShovelKind = 'steady' | 'underdog' | 'sticker' | 'dreamer' | 'hunch'
 
 export interface ShovelNpc {
   kind: ShovelKind;
-  /** Their usual bet on In or Out, in dollars (a multiple of $5, at least the $25 minimum). */
+  /** Their usual bet on In or Out, in dollars (a multiple of $5). */
   unit: number;
   /** Tosses left before they get up and leave on their own. */
   staying: number;
@@ -21,15 +21,15 @@ const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.len
 
 const KINDS: { kind: ShovelKind; weight: number; unit: readonly number[] }[] = [
   // Always backs In, the favourite.
-  { kind: 'steady', weight: 3, unit: [25, 50, 100, 200] },
+  { kind: 'steady', weight: 3, unit: [10, 25, 50, 100] },
   // Likes Out, for the better payout.
-  { kind: 'underdog', weight: 2, unit: [25, 50, 100] },
-  // Lives for the stick: the least on Stick every toss, and the least on In half the time.
-  { kind: 'sticker', weight: 2, unit: [25] },
-  // The least on Perfect stick every toss, whatever else.
-  { kind: 'dreamer', weight: 2, unit: [25, 50] },
+  { kind: 'underdog', weight: 2, unit: [10, 25, 50] },
+  // Lives for the stick: a few dollars on Stick every toss, a little on In half the time.
+  { kind: 'sticker', weight: 2, unit: [5, 10] },
+  // A dollar on Perfect stick every toss, whatever else.
+  { kind: 'dreamer', weight: 2, unit: [5, 10, 25] },
   // Goes with the last landing, or against it.
-  { kind: 'hunch', weight: 2, unit: [25, 50] },
+  { kind: 'hunch', weight: 2, unit: [10, 25] },
 ];
 
 export function newShovelNpc(): ShovelNpc {
@@ -65,18 +65,18 @@ export function shovelNpcBets(npc: ShovelNpc, bankroll: number, lastLanding: str
       else bets.in = u;
       break;
     case 'sticker':
-      bets.stick = MIN;
+      bets.stick = randInt(2, 5);
       if (Math.random() < 0.5) bets.in = u;
       break;
     case 'dreamer':
-      bets.perfect = MIN;
+      bets.perfect = 1;
       bets[Math.random() < 0.6 ? 'in' : 'out'] = u;
       break;
     case 'hunch': {
       const last = lastLanding === 'out' ? 'out' : lastLanding ? 'in' : pick(['in', 'out'] as const);
       const against = last === 'in' ? 'out' : 'in';
       bets[Math.random() < 0.6 ? last : against] = u;
-      if (lastLanding === 'stick' || lastLanding === 'perfect') bets.stick = MIN;
+      if (lastLanding === 'stick' || lastLanding === 'perfect') bets.stick = 1;
       break;
     }
   }

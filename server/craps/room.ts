@@ -618,6 +618,7 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
       public: this.isPublic,
       theme: this.dressedIn,
       secret: !!this.theme,
+      nets: this.sessionNets(),
     };
   }
 

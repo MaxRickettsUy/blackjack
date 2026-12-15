@@ -144,25 +144,25 @@ function App() {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <BlackjackPlay table={table} conn={conn} onLeave={leave} />;
     if (me) {
-      bank = <BlackjackBank me={me} />;
+      bank = <BlackjackBank me={me} net={table.nets[me.id]} />;
       menuTop = <BlackjackStackSetting table={table} me={me} send={conn.send} />;
     }
   } else if (table.game === 'holdem') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <HoldemPlay table={table} conn={conn} />;
     if (me) {
-      bank = <HoldemBank me={me} />;
+      bank = <HoldemBank me={me} net={table.nets[me.id]} />;
       menuTop = <HoldemSeatSettings table={table} me={me} send={conn.send} />;
     }
   } else if (table.game === 'roulette') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <RoulettePlay table={table} conn={conn} />;
-    if (me) bank = <RouletteBank me={me} />;
+    if (me) bank = <RouletteBank me={me} net={table.nets[me.id]} />;
   } else {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <CrapsPlay table={table} conn={conn} />;
     if (me) {
-      bank = <CrapsBank me={me} />;
+      bank = <CrapsBank me={me} net={table.nets[me.id]} />;
       menuTop = <CrapsSeatSettings me={me} send={conn.send} />;
     }
   }

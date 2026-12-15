@@ -58,5 +58,6 @@ export function sampleCraps(phase: CrapsPhase, count = 5, point: Point | null = 
     public: true,
     theme,
     secret: false,
+    nets: { me: 45 },
   };
 }

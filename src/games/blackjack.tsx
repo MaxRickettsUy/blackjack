@@ -1,5 +1,6 @@
 import type { BlackjackView, ClientMessage, PlayerView } from '../../shared/types.ts';
 import { Dock } from '../components/Dock.tsx';
+import { TopbarBank } from '../components/TopbarBank.tsx';
 import { type BetTarget, Table } from '../components/Table.tsx';
 import { useEffect, useState } from 'preact/hooks';
 import { money } from '../format.ts';
@@ -49,13 +50,13 @@ export function BlackjackPlay({ table, conn, onLeave }: { table: BlackjackView; 
 }
 
 /** Your bankroll in the top bar; with a table stack set, the stack and, smaller, the whole bankroll. */
-export function BlackjackBank({ me }: { me: PlayerView }) {
+export function BlackjackBank({ me, net }: { me: PlayerView; net?: number }) {
   return (
-    <span class="topbar-bank">
+    <TopbarBank net={net}>
       <span class="topbar-label">{me.stackLimit !== null ? 'Stack' : 'Bankroll'}</span>
       <span class="topbar-value">{money(me.bankroll)}</span>
       {me.stackLimit !== null && <span class="topbar-bank-total">of {money(me.bank)}</span>}
-    </span>
+    </TopbarBank>
   );
 }
 

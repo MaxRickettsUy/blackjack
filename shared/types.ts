@@ -180,6 +180,8 @@ export interface TableCommon {
   theme: string | null;
   /** A secret table (its code is the theme's): never listed, and finding it unlocks its card back. */
   secret: boolean;
+  /** Each seated person's profit or loss since they sat down here, by player id (no house players). */
+  nets: Record<string, number>;
 }
 
 /** A table as its players see it: blackjack, Hold'em (shared/holdem.ts), roulette (shared/roulette.ts) or craps (shared/craps.ts). */

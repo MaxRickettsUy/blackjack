@@ -136,6 +136,8 @@ export function RoulettePreview() {
     public: false,
     theme: theme || null,
     secret: false,
+    // Your chips leave the bankroll as the wheel spins, but they're yours until the ball lands.
+    nets: { me: bank + (phase === 'spinning' ? betTotal(mine) : 0) - 1_000 },
   };
   const me = view.players.find((p) => p.id === 'me')!;
   useRouletteSounds(view, 'me');

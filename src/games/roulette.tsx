@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { type Bets, type RoulettePlayerView, type RouletteView, betsProblem } from '../../shared/roulette.ts';
 import { RouletteDock, type Placing } from '../components/roulette/RouletteDock.tsx';
 import { RouletteTable } from '../components/roulette/RouletteTable.tsx';
+import { TopbarBank } from '../components/TopbarBank.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
 import { playBetChange, playChip, useRouletteSounds } from '../sound.ts';
@@ -117,11 +118,11 @@ export function RoulettePlay({ table, conn }: { table: RouletteView; conn: Conne
 }
 
 /** Your bankroll in the top bar: what's on the layout is still in it until the wheel starts. */
-export function RouletteBank({ me }: { me: RoulettePlayerView }) {
+export function RouletteBank({ me, net }: { me: RoulettePlayerView; net?: number }) {
   return (
-    <span class="topbar-bank wide-too">
+    <TopbarBank net={net}>
       <span class="topbar-label">Bankroll</span>
       <span class="topbar-value">{money(me.bank)}</span>
-    </span>
+    </TopbarBank>
   );
 }

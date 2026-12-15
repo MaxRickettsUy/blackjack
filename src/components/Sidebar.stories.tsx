@@ -17,21 +17,21 @@ function parts(game: Game) {
   if (game === 'blackjack') {
     const table = sampleRound('settling', 5);
     const me = table.players.find((p) => p.id === 'me')!;
-    return { table: table as TableView, bank: <BlackjackBank me={me} />, top: <BlackjackStackSetting table={table} me={me} send={() => {}} /> };
+    return { table: table as TableView, bank: <BlackjackBank me={me} net={table.nets[me.id]} />, top: <BlackjackStackSetting table={table} me={me} send={() => {}} /> };
   }
   if (game === 'holdem') {
     const table = sampleHoldem('turn', 6, null);
     const me = table.players.find((p) => p.id === 'me')!;
-    return { table: table as TableView, bank: <HoldemBank me={me} />, top: <HoldemSeatSettings table={table} me={me} send={() => {}} /> };
+    return { table: table as TableView, bank: <HoldemBank me={me} net={table.nets[me.id]} />, top: <HoldemSeatSettings table={table} me={me} send={() => {}} /> };
   }
   if (game === 'craps') {
     const table = sampleCraps('result', 5);
     const me = table.players.find((p) => p.id === 'me')!;
-    return { table: table as TableView, bank: <CrapsBank me={me} />, top: <CrapsSeatSettings me={me} send={() => {}} /> };
+    return { table: table as TableView, bank: <CrapsBank me={me} net={table.nets[me.id]} />, top: <CrapsSeatSettings me={me} send={() => {}} /> };
   }
   const table = sampleRoulette('landed', 5);
   const me = table.players.find((p) => p.id === 'me')!;
-  return { table: table as TableView, bank: <RouletteBank me={me} />, top: null };
+  return { table: table as TableView, bank: <RouletteBank me={me} net={table.nets[me.id]} />, top: null };
 }
 
 /**

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { type Bets, type CrapsPlayerView, type CrapsView, betTotal, betsProblem } from '../../shared/craps.ts';
 import { CrapsDock, type Placing } from '../components/craps/CrapsDock.tsx';
 import { CrapsTable } from '../components/craps/CrapsTable.tsx';
+import { TopbarBank } from '../components/TopbarBank.tsx';
 import { apply, diff, sameBets, tapChanges } from '../components/craps/tap.ts';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
@@ -148,16 +149,16 @@ export function CrapsPlay({ table, conn }: { table: CrapsView; conn: Connection 
 }
 
 /** Your bankroll in the top bar, and what you have on the felt beside it. */
-export function CrapsBank({ me }: { me: CrapsPlayerView }) {
+export function CrapsBank({ me, net }: { me: CrapsPlayerView; net?: number }) {
   const felt = betTotal(me.bets);
   return (
-    <span class="topbar-bank wide-too">
+    <TopbarBank net={net}>
       <span class="topbar-label">Bankroll</span>
       <span class="topbar-value">
         {money(me.bank)}
         {felt > 0 && <span class="topbar-felt"> + {money(felt)} down</span>}
       </span>
-    </span>
+    </TopbarBank>
   );
 }
 

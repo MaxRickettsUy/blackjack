@@ -4,7 +4,7 @@ import type { GameKind, TableListing, TableView } from '../shared/types.ts';
 import { isIcon } from '../shared/emoji.ts';
 import { type ThemeCode, isThemeCode } from '../shared/themes.ts';
 import { PEAK, busyness, npcTarget, validTimeZone } from './npc.ts';
-import { type Wallet, type Wallets, creditBuyback, holdings } from './wallets.ts';
+import { type Wallet, type Wallets, creditBuyback, holdings, profitOf } from './wallets.ts';
 
 /**
  * What every table in the casino shares, whatever game it plays (docs/casino-plan.md, 1.1):
@@ -52,6 +52,8 @@ export interface Seat {
   waitingForSeat: boolean;
   /** When their last connection dropped (null while connected): long enough away frees the seat. */
   awaySince: number | null;
+  /** Where they stood (see `standing`) when they sat down here, for their profit or loss since. */
+  sessionStart?: number;
 }
 
 /** Why someone's seat is being freed, so a game can reset what it needs to. */
@@ -133,6 +135,26 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
   abstract snapshot(): { game: GameKind; code: string };
   /** Money this token has riding on a hand still in play here: refunded if the server restarts. */
   abstract stakedFor(token: string): number;
+
+  /**
+   * Each seated person's profit or loss since they sat down here, by player id. It goes by their
+   * profit (so the house's gifts, buybacks and daily winnings, counted as money given, don't show
+   * as winnings), with money riding on a hand in play counted as still theirs, so it moves only
+   * when a round settles. Taken from the first view after they sit (or after a restart).
+   */
+  protected sessionNets(): Record<string, number> {
+    const nets: Record<string, number> = {};
+    for (const p of this.players.values()) {
+      if (p.npc || p.seat === null) {
+        delete p.sessionStart;
+        continue;
+      }
+      const now = profitOf(p.wallet) + this.stakedFor(p.token);
+      p.sessionStart ??= now;
+      nets[p.id] = now - p.sessionStart;
+    }
+    return nets;
+  }
   /**
    * Chips this token has sitting at this table, apart from their bankroll (Hold'em buy-ins). A
    * blackjack table stack is part of the bankroll, so blackjack holds none.
@@ -199,6 +221,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       p.waitingForSeat = false;
       this.players.set(token, p);
       this.forgetDeparted();
+      delete p.sessionStart; // a new session here: the next view takes where they stand now
       this.onSit(p);
       if (this.betweenHands) {
         // The first person at a quiet table finds the regulars already there.
@@ -413,6 +436,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
       if (seat === undefined) break;
       p.seat = seat;
       p.waitingForSeat = false;
+      delete p.sessionStart; // a new session here: the next view takes where they stand now
       this.onSit(p);
     }
   }

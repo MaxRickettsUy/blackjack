@@ -318,6 +318,7 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
       public: this.isPublic,
       theme: this.dressedIn,
       secret: !!this.theme,
+      nets: this.sessionNets(),
     };
   }
 

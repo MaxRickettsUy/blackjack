@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { DEAL_STEP, type HoldemPlayerView, type HoldemView, stakesLabel } from '../../shared/holdem.ts';
 import { HoldemDock, type PokerChoice, useRaiseTo } from '../components/holdem/HoldemDock.tsx';
 import { HoldemTable, boardFlipAfter } from '../components/holdem/HoldemTable.tsx';
+import { TopbarBank } from '../components/TopbarBank.tsx';
 import { money } from '../format.ts';
 import type { Connection } from '../net.ts';
 import { playChip, playDeal, playFlip, playPayout } from '../sound.ts';
@@ -96,13 +97,13 @@ export function HoldemPlay({ table, conn }: { table: HoldemView; conn: Connectio
  * Your chips at this table in the top bar, and smaller, everything you have: "Chips $200 of
  * $1,000". Shown on wide screens too, where blackjack's bankroll is on the seat instead.
  */
-export function HoldemBank({ me }: { me: HoldemPlayerView }) {
+export function HoldemBank({ me, net }: { me: HoldemPlayerView; net?: number }) {
   return (
-    <span class="topbar-bank wide-too" title="Chips at this table, of everything you have">
+    <TopbarBank net={net} title="Chips at this table, of everything you have">
       <span class="topbar-label">Chips</span>
       <span class="topbar-value">{money(me.stack + me.bet)}</span>
       {me.bank !== null && <span class="topbar-bank-total">of {money(me.bank)}</span>}
-    </span>
+    </TopbarBank>
   );
 }
 

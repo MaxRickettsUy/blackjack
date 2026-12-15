@@ -195,6 +195,7 @@ export function sampleTable(scenario: Scenario, count: number, theme: string | n
     code: 'HOLD',
     theme,
     secret: false,
+    nets: { me: -36 },
     public: true,
     street: plan.street,
     board: BOARD.slice(0, plan.board),

@@ -536,6 +536,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
       public: this.isPublic,
       theme: this.dressedIn,
       secret: !!this.theme,
+      nets: this.sessionNets(),
       street: hand ? hand.street : 'waiting',
       board: hand ? hand.board : [],
       pots: hand && !hand.finished ? hand.pots() : [],

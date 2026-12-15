@@ -49,5 +49,6 @@ export function sampleRoulette(phase: RoulettePhase, count = 4, result = 17, the
     public: true,
     theme,
     secret: false,
+    nets: { me: -25 },
   };
 }

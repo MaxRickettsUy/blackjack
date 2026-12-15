@@ -890,6 +890,7 @@ export class Room extends Table<Player, Npc> {
       public: this.isPublic,
       theme: this.dressedIn,
       secret: !!this.theme,
+      nets: this.sessionNets(),
     };
   }
 

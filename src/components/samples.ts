@@ -74,6 +74,7 @@ export function sampleTable(over: Partial<BlackjackView> = {}): BlackjackView {
     public: true,
     theme: null,
     secret: false,
+    nets: { me: 120 },
     phase: 'betting',
     round: 12,
     players: [samplePlayer()],

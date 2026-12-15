@@ -210,6 +210,40 @@ describe('rounds and money', () => {
   });
 });
 
+describe('how you are doing at this table', () => {
+  test('starts even when you sit down, follows each round, and ignores money the house gives', async () => {
+    const { room, sit, wallets } = setup();
+    const p = sit('t-ana', 'Ana');
+    const net = () => room.view().nets[p.id];
+    assert.equal(net(), 0, 'even when you sit down');
+
+    room.setBet('t-ana', 50);
+    room.setReady('t-ana', true);
+    let mid: number | undefined;
+    for (let guard = 0; guard < 400 && room.phase !== 'settling'; guard++) {
+      // Mid-round, the bet on the table still counts as yours: nothing moves until it settles.
+      if (room.phase === 'playing' && mid === undefined) mid = net();
+      if (room.phase === 'insurance' && !p.insuranceDecided) room.insurance('t-ana', false);
+      const turn = room.view().turn;
+      if (turn?.playerId === p.id && turn.options.stand) void room.act('t-ana', 'stand').catch(() => {});
+      await pass(100);
+    }
+    if (mid !== undefined) assert.equal(mid, 0, 'a bet in play is still yours');
+    assert.equal(net(), p.lastNet, 'after the round, what it won or lost');
+
+    // Down to $5 (as if lost elsewhere), then a $150 buyback: the loss shows, the buyback doesn't.
+    p.wallet.bankroll = 5;
+    assert.equal(net(), 5 - 1000);
+    room.grantBuyback('t-ana', 150);
+    assert.equal(net(), 5 - 1000, 'a buyback is money given, not a win');
+
+    // Someone already down $500 from other tables starts this one even.
+    wallets.get('t-bo').bankroll = 500;
+    const bo = sit('t-bo', 'Bo');
+    assert.equal(room.view().nets[bo.id], 0, 'counted from when you sit down here');
+  });
+});
+
 describe('table stacks', () => {
   test('a stack caps bets, moves with wins and losses, and reloads from the bankroll', async () => {
     const { room, sit } = setup();

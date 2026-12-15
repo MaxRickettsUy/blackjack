@@ -223,6 +223,8 @@ export function CrapsPreview() {
     public: false,
     theme: theme || null,
     secret: false,
+    // Bets leave the bankroll as they go down, but they're still yours until a throw settles them.
+    nets: { me: bank + betTotal(mine) - 1_000 },
   };
   const me = view.players.find((p) => p.id === 'me')!;
   useCrapsSounds(view, 'me');

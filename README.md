@@ -112,6 +112,8 @@ When your whole bankroll drops below $10, the lowest minimum of any table, you p
 
 ## Table stacks
 
+Under your money in the top bar, every game shows how you're doing at this table: Up, Down or Even since you sat down. It counts your profit, so money the house gives (buybacks, the daily game, rewards) doesn't show as a win, and a bet still in play counts as yours until it settles. Sitting down again starts it over.
+
 To practise with less than your whole bankroll, pick a table stack in the menu's Settings tab: All (the default), $100, $250, $500 or $1,000. Your bets, doubles, splits and insurance are capped by the stack; wins and losses still come out of your bankroll, and the stack moves with them. When the stack can't cover the minimum, reload it from your bankroll. The top bar shows the stack and your whole bankroll; the leaderboard and profile always use whole bankrolls.
 
 ## Secret tables and your collection

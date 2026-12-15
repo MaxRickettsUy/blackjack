@@ -1052,8 +1052,31 @@ a.door:hover .art-holdem .card {
 .topbar-bank {
   margin-left: auto;
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* What you have (each game's own words), then under it how you're doing at this table. */
+.topbar-line {
+  display: flex;
   align-items: baseline;
   gap: 6px;
+  line-height: 1.15;
+}
+
+.topbar-net {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.topbar-net.up {
+  color: var(--up);
+}
+
+.topbar-net.down {
+  color: var(--down);
 }
 
 .topbar-label {
@@ -1230,7 +1253,7 @@ a.door:hover .art-holdem .card {
   .table-btn {
     display: none;
   }
-  /* Hold'em's chips stay in the top bar: its seats don't show what you have in all. */
+  /* Your money stays in the top bar on a wide screen too, with how you're doing at this table under it. */
   .topbar-bank.wide-too {
     display: flex;
   }

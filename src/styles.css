@@ -5976,6 +5976,15 @@ a.door:hover .art-holdem .card {
   animation: rl-pop 0.4s var(--ease-out) both;
 }
 
+/* Your bets came out ahead on this spin, or behind. */
+.rl-cell.hit.up::after {
+  box-shadow: 0 0 0 3px var(--up), 0 0 18px 3px rgb(143 240 164 / 0.6);
+}
+
+.rl-cell.hit.down::after {
+  box-shadow: 0 0 0 3px var(--down), 0 0 18px 3px rgb(240 153 138 / 0.6);
+}
+
 /* The line bets' targets, over the numbers. Invisible, but wider than the lines they sit on. */
 .rl-zones {
   grid-column: 1 / 4;

@@ -161,6 +161,10 @@ export function RouletteTable({
     if (result === null) return new Set<string>();
     return new Set(view.players.flatMap((p) => p.wins.map((w) => w.spot)));
   }, [view]);
+  // The ring round the winning number: green if your bets came out ahead on this spin, red if behind.
+  const you = view.players.find((p) => p.id === me);
+  const net = result !== null && you && betTotal(you.bets) > 0 ? you.lastNet : null;
+  const outcome = net ? (net > 0 ? 'up' : 'down') : null;
   // Between spins the ball rests where it last landed.
   const resting = view.phase === 'spinning' ? null : (result ?? view.recent[0] ?? null);
 
@@ -216,6 +220,7 @@ export function RouletteTable({
           disabled={!canBet}
           result={result}
           wonSpots={wonSpots}
+          outcome={outcome}
           wide={wide}
           corners={onReact ? [<ChatButton key="chat" onSay={onReact} />, <ReactButton key="react" onReact={onReact} />] : undefined}
         />

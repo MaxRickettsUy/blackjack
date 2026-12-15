@@ -5775,6 +5775,15 @@ a.door:hover .art-holdem .card {
   animation: rl-pop 0.4s var(--ease-out) both;
 }
 
+/* Your bets came out ahead on this spin, or behind. */
+.rl-dot.big.up {
+  box-shadow: 0 0 0 4px var(--up), 0 0 22px 2px rgb(143 240 164 / 0.45), 0 10px 24px -6px rgb(0 0 0 / 0.7);
+}
+
+.rl-dot.big.down {
+  box-shadow: 0 0 0 4px var(--down), 0 0 22px 2px rgb(240 153 138 / 0.45), 0 10px 24px -6px rgb(0 0 0 / 0.7);
+}
+
 .rl-players {
   display: flex;
   flex-wrap: wrap;
@@ -5974,15 +5983,6 @@ a.door:hover .art-holdem .card {
   box-shadow: 0 0 0 2px var(--brass-hi), 0 0 16px 2px rgb(230 204 144 / 0.6);
   pointer-events: none;
   animation: rl-pop 0.4s var(--ease-out) both;
-}
-
-/* Your bets came out ahead on this spin, or behind. */
-.rl-cell.hit.up::after {
-  box-shadow: 0 0 0 3px var(--up), 0 0 18px 3px rgb(143 240 164 / 0.6);
-}
-
-.rl-cell.hit.down::after {
-  box-shadow: 0 0 0 3px var(--down), 0 0 18px 3px rgb(240 153 138 / 0.6);
 }
 
 /* The line bets' targets, over the numbers. Invisible, but wider than the lines they sit on. */

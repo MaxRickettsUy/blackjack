@@ -101,7 +101,6 @@ export function Layout({
   disabled,
   result,
   wonSpots,
-  outcome = null,
   wide = false,
   corners,
 }: {
@@ -114,8 +113,6 @@ export function Layout({
   result: number | null;
   /** Spots that won this spin, to make them glow. */
   wonSpots: Set<string>;
-  /** How your bets did on this spin, for the ring round the number: green up, red down, brass otherwise. */
-  outcome?: 'up' | 'down' | null;
   /** Lying across a wide screen rather than standing up. */
   wide?: boolean;
   /** What sits in the two blank corners: beside (or under) zero, and past the 2:1 boxes. */
@@ -162,7 +159,7 @@ export function Layout({
     return (
       <div
         key={id}
-        class={`rl-cell ${cls}${on ? ' lit' : ''}${n !== null && n === result ? ` hit${outcome ? ` ${outcome}` : ''}` : ''}${wonSpots.has(id) ? ' won' : ''}${extra}`}
+        class={`rl-cell ${cls}${on ? ' lit' : ''}${n !== null && n === result ? ' hit' : ''}${wonSpots.has(id) ? ' won' : ''}${extra}`}
         style={style}
         data-spot={id}
       >

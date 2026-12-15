@@ -100,7 +100,7 @@ function useBoardSpace(box: { current: HTMLElement | null }) {
 export const colourName = (n: number) => ({ red: 'Red', black: 'Black', green: 'Zero' })[colourOf(n)];
 
 /** What the wheel says underneath: no more bets, or the number that came in. */
-function Call({ view }: { view: RouletteView }) {
+function Call({ view, outcome }: { view: RouletteView; outcome: 'up' | 'down' | null }) {
   const n = view.phase === 'landed' ? view.result : null;
   return (
     <p class="rl-call" aria-live="polite">
@@ -108,7 +108,7 @@ function Call({ view }: { view: RouletteView }) {
         'No more bets'
       ) : n !== null ? (
         <>
-          <span class={`rl-dot big ${colourOf(n)}`}>{n}</span>
+          <span class={`rl-dot big ${colourOf(n)}${outcome ? ` ${outcome}` : ''}`}>{n}</span>
           <span class="rl-call-word">{colourName(n)}</span>
         </>
       ) : (
@@ -161,7 +161,7 @@ export function RouletteTable({
     if (result === null) return new Set<string>();
     return new Set(view.players.flatMap((p) => p.wins.map((w) => w.spot)));
   }, [view]);
-  // The ring round the winning number: green if your bets came out ahead on this spin, red if behind.
+  // The ring round the called number: green if your bets came out ahead on this spin, red if behind.
   const you = view.players.find((p) => p.id === me);
   const net = result !== null && you && betTotal(you.bets) > 0 ? you.lastNet : null;
   const outcome = net ? (net > 0 ? 'up' : 'down') : null;
@@ -211,7 +211,7 @@ export function RouletteTable({
         {wide && (
           <div class="rl-side-wheel">
             <Wheel spinning={view.phase === 'spinning'} result={resting} size={Math.max(150, Math.min(280, height - 90))} />
-            <Call view={view} />
+            <Call view={view} outcome={outcome} />
           </div>
         )}
         <Layout
@@ -220,7 +220,6 @@ export function RouletteTable({
           disabled={!canBet}
           result={result}
           wonSpots={wonSpots}
-          outcome={outcome}
           wide={wide}
           corners={onReact ? [<ChatButton key="chat" onSay={onReact} />, <ReactButton key="react" onReact={onReact} />] : undefined}
         />
@@ -242,7 +241,7 @@ export function RouletteTable({
         {!wide && stage && (
           <div class={`rl-stage${view.phase === 'landed' ? ' landed' : ''}`}>
             <Wheel spinning={view.phase === 'spinning'} result={result} size={Math.min(300, innerWidth - 64, innerHeight - 320)} />
-            <Call view={view} />
+            <Call view={view} outcome={outcome} />
           </div>
         )}
       </div>

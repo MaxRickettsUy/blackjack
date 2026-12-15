@@ -46,14 +46,16 @@ export function ShoveltossPreview() {
   const q = new URLSearchParams(location.search);
   const [count, setCount] = useState(() => Math.max(1, Math.min(6, Number(q.get('players')) || 4)));
   const [theme, setTheme] = useState(() => q.get('theme') ?? '');
+  // The three.js pit (Pit3D), unless ?pit=flat asks for the flat one, to compare.
+  const [three, setThree] = useState(() => q.get('pit') !== 'flat');
   const [force, setForce] = useState<Landing | ''>(() => {
     const l = q.get('land');
     return isLanding(l) ? l : '';
   });
   useEffect(() => {
-    const next = new URLSearchParams({ players: String(count), ...(theme ? { theme } : {}), ...(force ? { land: force } : {}) });
+    const next = new URLSearchParams({ players: String(count), ...(theme ? { theme } : {}), ...(force ? { land: force } : {}), ...(three ? {} : { pit: 'flat' }) });
     history.replaceState(null, '', `/shoveltoss-preview?${next}`);
-  }, [count, theme, force]);
+  }, [count, theme, force, three]);
   document.title = 'Shoveltoss preview | buddies.casino';
 
   const [phase, setPhase] = useState<ShovelPhase>('betting');
@@ -208,10 +210,17 @@ export function ShoveltossPreview() {
             ))}
           </select>
         </label>
+        <label class="pk-pick">
+          <span>Pit</span>
+          <select value={three ? '3d' : 'flat'} onChange={(e) => setThree((e.target as HTMLSelectElement).value === '3d')}>
+            <option value="3d">3D</option>
+            <option value="flat">Flat</option>
+          </select>
+        </label>
         <span class="rl-bank">{money(bank)}</span>
       </header>
       <main class="rl-table sv-table">
-        <ShoveltossTable view={view} me="me" mine={mine} onPlace={place} canBet={phase === 'betting'} />
+        <ShoveltossTable view={view} me="me" mine={mine} onPlace={place} canBet={phase === 'betting'} three={three} />
         <ShoveltossDock
           view={view}
           me={me}

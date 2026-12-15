@@ -8433,6 +8433,21 @@ button.c-ring {
   animation-duration: 0.675s;
 }
 
+/* The three.js pit (Pit3D): its canvas fills the box, fading in once the scene is drawn. */
+.sv-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.sv-pit-3d.ready .sv-canvas {
+  opacity: 1;
+}
+
 /* What's said over the pit, in the sky. */
 .sv-call {
   position: absolute;

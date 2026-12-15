@@ -23,6 +23,7 @@
     "lucide-preact": "^1.87.0",
     "obscenity": "0.4.6",
     "preact": "^11.2.0",
+    "three": "^0.187.0",
     "tsx": "^4.23.15",
     "ws": "^8.23.1"
   },
@@ -30,6 +31,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@storybook/preact-vite": "^11.0.5",
     "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
     "@types/ws": "^8.18.2",
     "storybook": "^11.0.5",
     "typescript": "^7.0.2",

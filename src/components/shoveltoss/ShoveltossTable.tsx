@@ -4,6 +4,7 @@ import { money } from '../../format.ts';
 import type { Reaction } from '../../net.ts';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import { Chips, type SeatBets } from '../roulette/Layout.tsx';
+import { Pit3D } from './Pit3D.tsx';
 
 /**
  * A Shoveltoss table (docs/shoveltoss-plan.md, 6.7): the last landings and who's playing across
@@ -131,6 +132,7 @@ export function ShoveltossTable({
   canBet,
   reactions = [],
   onReact,
+  three = false,
 }: {
   view: ShoveltossView;
   /** Your player id, or null if you're watching. */
@@ -143,6 +145,8 @@ export function ShoveltossTable({
   reactions?: Reaction[];
   /** Send a reaction or a line of quick chat; without it, there are no buttons. */
   onReact?: (emoji: string) => void;
+  /** Draw the pit in three.js (a prototype, in the preview only for now). */
+  three?: boolean;
 }) {
   const seats: SeatBets[] = view.players.map((p) => ({ seat: p.seat, mine: p.id === me, npc: p.npc, bets: (p.id === me && mine ? mine : p.bets) as Record<string, number> }));
   const landing = view.phase === 'landed' ? view.landing : null;
@@ -203,9 +207,22 @@ export function ShoveltossTable({
 
       <div class="sv-board">
         <div class="sv-scene">
-          <Pit view={view}>
-            <Call view={view} outcome={outcome} />
-          </Pit>
+          {three ? (
+            <Pit3D
+              view={view}
+              fallback={
+                <Pit view={view}>
+                  <Call view={view} outcome={outcome} />
+                </Pit>
+              }
+            >
+              <Call view={view} outcome={outcome} />
+            </Pit3D>
+          ) : (
+            <Pit view={view}>
+              <Call view={view} outcome={outcome} />
+            </Pit>
+          )}
           {onReact && (
             <div class="sv-corners">
               <ChatButton onSay={onReact} />

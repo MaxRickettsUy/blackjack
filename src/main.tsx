@@ -19,6 +19,7 @@ import { CrapsPreview } from './components/craps/CrapsPreview.tsx';
 import { RoulettePreview } from './components/roulette/RoulettePreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby, gamePath } from './components/Lobby.tsx';
+import { Secrets } from './components/Secrets.tsx';
 import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { money } from './format.ts';
@@ -115,7 +116,8 @@ function App() {
           emoji={emoji}
           onEmoji={setEmoji}
         />
-        {/* The day's free game, offered as you come in, whether to the lobby or straight to your table. */}
+        {/* The secret tables, once; then the day's free game, offered as you come in, whether to the lobby or straight to your table. */}
+        <Secrets />
         <Daily />
       </>
     );
@@ -217,6 +219,7 @@ function App() {
           {toast}
         </div>
       )}
+      <Secrets />
       <Daily />
       {conn.buyback && (
         <BuybackModal view={conn.buyback} onMove={(move) => conn.send({ t: 'buyback-move', move })} onCollect={() => conn.send({ t: 'buyback-collect' })} />

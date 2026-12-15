@@ -3,7 +3,7 @@ import { BUYBACK_MAX, type BuybackMove, type BuybackView } from '../../shared/bu
 import { money } from '../format.ts';
 import { playerToken } from '../net.ts';
 import { BuybackModal } from './Buyback.tsx';
-import { WELCOME_CLOSED, welcomeOpen } from './Welcome.tsx';
+import { claim, release, whenFree } from '../dialogs.ts';
 
 /**
  * The daily game (server/daily.ts): once a day, whatever your bankroll, one of the buyback games
@@ -44,22 +44,34 @@ export function Daily() {
 
   useEffect(() => {
     if (notNow) return;
+    let mounted = true;
+    let stopWaiting = () => {};
     void daily<{ available: boolean; view?: BuybackView }>('')
       .then((d) => {
+        if (!mounted) return;
         // A game started and not collected (the page reloaded mid-game) picks up where it was.
         if (d.view) {
+          claim('daily');
           setView(d.view);
           setStage('playing');
         } else if (d.available || again) {
-          // Never on top of the welcome: the offer waits until it's closed.
-          if (!welcomeOpen()) return setStage('offer');
-          window.addEventListener(WELCOME_CLOSED, () => setStage('offer'), { once: true });
+          // Never on top of another pop-up: the offer waits its turn (src/dialogs.ts).
+          stopWaiting = whenFree('daily', () => setStage('offer'));
         }
       })
       .catch(() => {
         /* no offer rather than a broken one */
       });
+    return () => {
+      mounted = false;
+      stopWaiting();
+      release('daily');
+    };
   }, []);
+  // Done with (turned down, or collected): the next pop-up's turn.
+  useEffect(() => {
+    if (stage === 'none') release('daily');
+  }, [stage]);
 
   const play = async () => {
     setBusy(true);

@@ -3280,6 +3280,119 @@ a.door:hover .art-holdem .card {
   flex: 1;
 }
 
+/* Telling people about the secret tables: three steps, each with its art in a space of the same
+   height, so the card doesn't change size between them. */
+.secrets-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 190px;
+  margin-bottom: 10px;
+}
+
+.secrets-step {
+  animation: fade-in 0.3s ease both;
+}
+
+/* Step one: three locked backs, fanned. */
+.secrets-fan {
+  position: relative;
+  width: 84px;
+  height: 118px;
+}
+
+.secrets-fan-card {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 130%;
+  transform: rotate(calc(var(--i) * 14deg));
+  animation: secrets-fan-in 0.6s var(--ease-out) both;
+  animation-delay: calc((var(--i) + 1) * 80ms);
+}
+
+.secrets-fan .back-tile.locked {
+  background: #2a1d17;
+  box-shadow: inset 0 0 0 1px rgb(230 204 144 / 0.3), 0 14px 26px -12px rgb(0 0 0 / 0.9);
+}
+
+@keyframes secrets-fan-in {
+  from {
+    opacity: 0;
+    transform: rotate(0deg) translateY(16px);
+  }
+}
+
+/* Step two: hints as the profile shows them. */
+.secrets-hints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 14px;
+}
+
+.secrets-hints .collection-code.hint {
+  font-size: 14px;
+  color: var(--brass-hi);
+}
+
+/* Step three: the reward, in the light. */
+.secrets-reward {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.secrets-reward .unlock-rays {
+  width: 260px;
+  height: 260px;
+}
+
+.secrets-amount {
+  position: relative;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 54px;
+  font-variation-settings: 'opsz' 72;
+  line-height: 1;
+  color: var(--brass-hi);
+  text-shadow: 0 0 30px rgb(230 204 144 / 0.35);
+  animation: back-rise 0.7s var(--ease-out) both;
+}
+
+.secrets-dots {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.secrets-dots li {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.secrets-dots li.on {
+  background: var(--brass-hi);
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .secrets-step,
+  .secrets-fan-card,
+  .secrets-amount {
+    animation: none;
+  }
+}
+
 /* The welcome: "$1,000" appears, bursts at --burst, and comes down as chips that land in stacks;
    each stack's value, then the words and the way in, show once they've settled (--settled). */
 .welcome-art {

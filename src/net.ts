@@ -12,6 +12,8 @@ const TABLE_KEY = 'holecard.table';
 const EMOJI_KEY = 'holecard.emoji';
 /** Set once you've been greeted with your starting chips (src/components/Welcome.tsx). */
 const WELCOMED_KEY = 'holecard.welcomed';
+/** Set once you've been told about the secret tables (src/components/Secrets.tsx). */
+const SECRETS_KEY = 'holecard.secretsShown';
 
 function store(key: string, value?: string): string | null {
   try {
@@ -46,6 +48,9 @@ export const savedName = () => store(NAME_KEY) ?? '';
 /** Whether this browser has seen the welcome; and marking that it has. */
 export const welcomed = () => store(WELCOMED_KEY) === '1';
 export const markWelcomed = () => void store(WELCOMED_KEY, '1');
+/** Whether this browser has been told about the secret tables; and marking that it has. */
+export const secretsShown = () => store(SECRETS_KEY) === '1';
+export const markSecretsShown = () => void store(SECRETS_KEY, '1');
 /** Keep a name (from the profile page) for the next time you sit down. */
 export const rememberName = (name: string) => void store(NAME_KEY, name);
 /** Keep an icon (from the profile page); null for none. */

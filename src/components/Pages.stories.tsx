@@ -4,6 +4,7 @@ import { Daily } from './Daily.tsx';
 import { LeaderboardPage } from './LeaderboardPage.tsx';
 import { BackTile, ProfilePage, ProfileTab, UnlockPopup } from './Profile.tsx';
 import { sampleLeaderboard, sampleProfile } from './samples.ts';
+import { SecretsSteps } from './Secrets.tsx';
 import { Welcome } from './Welcome.tsx';
 import { FIND_REWARD, THEME_CODES, themeBack } from '../../shared/themes.ts';
 
@@ -67,7 +68,12 @@ export const Leaderboard: StoryObj<{ yourRank: number }> = {
   render: (args) => <LeaderboardPage key={args.yourRank} />,
 };
 
-/** Finding a secret table: its card back joins your collection. */
+/** Telling people about the secret tables, once on each device: what they are, the profile's hints, and the reward. */
+export const SecretTablesIntro: StoryObj = {
+  render: () => <SecretsSteps onClose={() => {}} />,
+};
+
+/** Finding a secret table: its card back joins your collection, and the reward goes in your bankroll. */
 export const CardBackUnlocked: StoryObj<{ theme: string }> = {
   args: { theme: 'MEOW' },
   argTypes: { theme: { control: 'select', options: THEME_CODES } },

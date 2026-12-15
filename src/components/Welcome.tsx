@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { claim, release } from '../dialogs.ts';
 import { markWelcomed, playerToken, welcomed } from '../net.ts';
 import { playChip, playChipRiffle } from '../sound.ts';
 import { chipLabel, toCasinoChips } from './Chip.tsx';
-
-/** Sent when the welcome closes, so the daily game's offer can wait its turn (src/components/Daily.tsx). */
-export const WELCOME_CLOSED = 'buddies:welcome-closed';
-let welcomeShowing = false;
-/** Whether the welcome is on screen now. */
-export const welcomeOpen = () => welcomeShowing;
 
 /** What everyone starts with (server/rules.ts). */
 const STARTING_BANKROLL = 1000;
@@ -18,38 +13,37 @@ const STARTING_BANKROLL = 1000;
  * Whether to greet someone: once, the first time they come to the casino, before they have a
  * bankroll. Someone who already has one is marked as greeted without seeing it. `?welcome` in the
  * address shows it again, to see it while working on it.
+ *
+ * It goes before the other pop-ups (src/dialogs.ts): it holds their turn while it finds out
+ * whether you're new, and gives it back once it's closed or not needed.
  */
 function useWelcome(): [boolean, () => void] {
-  const [show, setShowState] = useState(false);
-  const setShow = (on: boolean) => {
-    welcomeShowing = on;
-    setShowState(on);
-    if (!on) window.dispatchEvent(new Event(WELCOME_CLOSED));
-  };
+  const [show, setShow] = useState(false);
   useEffect(() => {
     let mounted = true;
-    // Gone while still open (without being closed): it's no longer on screen, so nothing that waits
-    // its turn behind it (the daily game's offer) should go on waiting.
+    // Gone while still open (without being closed): nothing should go on waiting behind it.
     const gone = () => {
       mounted = false;
-      if (welcomeShowing) {
-        welcomeShowing = false;
-        window.dispatchEvent(new Event(WELCOME_CLOSED));
-      }
+      release('welcome');
     };
     if (new URLSearchParams(location.search).has('welcome')) {
+      claim('welcome');
       setShow(true);
       return gone;
     }
     if (welcomed()) return gone;
+    claim('welcome');
     void (async () => {
       try {
         const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
         const p = (await res.json()) as Profile | null;
-        if (p) markWelcomed();
-        else if (mounted) setShow(true);
+        if (p) {
+          markWelcomed();
+          release('welcome');
+        } else if (mounted) setShow(true);
       } catch {
         /* no greeting rather than a wrong one */
+        release('welcome');
       }
     })();
     return gone;
@@ -57,6 +51,7 @@ function useWelcome(): [boolean, () => void] {
   const close = () => {
     markWelcomed();
     setShow(false);
+    release('welcome');
   };
   return [show, close];
 }

@@ -8236,7 +8236,8 @@ button.c-ring {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  /* The pit's rim is drawn 6px outside it, so this leaves a clear gap between the rim and the bets. */
+  gap: 26px;
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
@@ -8357,35 +8358,35 @@ button.c-ring {
 
 .sv-shovel.tumbling {
   animation:
-    sv-up 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both,
-    sv-hover 1.3s 0.7s ease-in-out infinite alternate;
+    sv-up 0.525s cubic-bezier(0.2, 0.7, 0.3, 1) both,
+    sv-hover 0.975s 0.525s ease-in-out infinite alternate;
 }
 
 .sv-shovel.tumbling .sv-spin {
-  animation: sv-turn 0.75s linear infinite;
+  animation: sv-turn 0.56s linear infinite;
 }
 
 /* Coming down: falling into its place, still turning, then settling. */
 .sv-shovel.dropping {
-  animation: sv-fall 0.55s cubic-bezier(0.5, 0, 1, 1) both;
+  animation: sv-fall 0.41s cubic-bezier(0.5, 0, 1, 1) both;
 }
 
 .sv-shovel.dropping .sv-spin {
-  animation: sv-land-turn 0.55s cubic-bezier(0.25, 0.5, 0.5, 1) both;
+  animation: sv-land-turn 0.41s cubic-bezier(0.25, 0.5, 0.5, 1) both;
 }
 
 .sv-shovel.dropping.pose-out-left .sv-shovel-art,
 .sv-shovel.dropping.pose-out-right .sv-shovel-art {
-  animation: sv-skid 0.5s 0.55s ease-out both;
+  animation: sv-skid 0.375s 0.41s ease-out both;
 }
 
 /* A stick quivers where it bit in; a perfect stick quivers longer. */
 .sv-shovel.dropping.pose-stick .sv-shovel-art {
-  animation: sv-wobble 0.9s 0.55s ease-out both;
+  animation: sv-wobble 0.675s 0.41s ease-out both;
 }
 
 .sv-shovel.dropping.pose-perfect .sv-shovel-art {
-  animation: sv-wobble 1.6s 0.55s ease-out both;
+  animation: sv-wobble 1.2s 0.41s ease-out both;
 }
 
 /* The dirt it kicks up, from where it came down. */
@@ -8419,7 +8420,7 @@ button.c-ring {
   border-radius: 50%;
   background: #8a5a34;
   opacity: 0;
-  animation: sv-puff 0.6s 0.52s ease-out both;
+  animation: sv-puff 0.45s 0.39s ease-out both;
 }
 
 .sv-puff span:nth-child(odd) {
@@ -8429,7 +8430,7 @@ button.c-ring {
 }
 
 .sv-puff.big span {
-  animation-duration: 0.9s;
+  animation-duration: 0.675s;
 }
 
 /* What's said over the pit, in the sky. */
@@ -8461,7 +8462,7 @@ button.c-ring {
   line-height: 1.1;
   color: var(--ivory);
   text-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
-  animation: sv-call 0.4s 0.5s var(--ease-out) both;
+  animation: sv-call 0.3s 0.375s var(--ease-out) both;
 }
 
 .sv-call-word.stick,
@@ -8608,7 +8609,7 @@ button.c-ring {
 
 @media (max-height: 760px) {
   .sv-board {
-    gap: 8px;
+    gap: 18px;
     padding: 4px 12px 8px;
   }
   .sv-spot {

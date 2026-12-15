@@ -162,30 +162,47 @@ describe('a toss', () => {
     assert.deepEqual(ana.wallet.games?.shoveltoss, { tosses: 1, won: 0, sticks: 0, biggestWin: 0, net: -12 });
   });
 
-  test('with two people, it goes up when both are in, or 20 seconds after the first; Toss now skips the wait', async () => {
+  test('a clock starts as betting opens; it goes up when everyone is in, or when it runs out, with every chip down', async () => {
     const { room, sit } = setup();
     sit('ana', 'Ana');
     sit('bo', 'Bo');
+    assert.ok(room.view().deadline, 'the clock runs from the start, as at craps');
     room.setBets('ana', { in: 5 });
     room.setReady('ana', true);
     assert.equal(room.phase, 'betting', 'waiting for Bo');
-    assert.ok(room.view().deadline);
     room.setBets('bo', { out: 5 });
     room.setReady('bo', true);
-    assert.equal(room.phase, 'tossing');
+    assert.equal(room.phase, 'tossing', 'both in: no waiting out the clock');
     await pass(TIMING.toss + TIMING.landed);
 
+    // Bo puts chips down but never presses Toss: they ride when the clock runs out.
+    assert.equal(room.phase, 'betting');
+    assert.ok(room.view().deadline);
     room.setBets('ana', { in: 5 });
+    room.setBets('bo', { out: 10 });
     room.setReady('ana', true);
     await pass(TIMING.betCountdown);
-    assert.equal(room.phase, 'tossing', 'Bo sat that one out');
-    assert.equal(room.stakedFor('bo'), 0);
+    assert.equal(room.phase, 'tossing');
+    assert.equal(room.stakedFor('bo'), 10);
     await pass(TIMING.toss + TIMING.landed);
 
     room.setBets('ana', { in: 5 });
     room.setReady('ana', true);
     room.tossNow('ana');
     assert.equal(room.phase, 'tossing');
+  });
+
+  test('a clock that runs out with nothing down waits, and starts again with the first chips', async () => {
+    const { room, sit } = setup();
+    sit('ana', 'Ana');
+    assert.ok(room.view().deadline);
+    await pass(TIMING.betCountdown);
+    assert.equal(room.phase, 'betting');
+    assert.equal(room.view().deadline, null, 'no clock while nobody bets');
+    room.setBets('ana', { in: 5 });
+    assert.ok(room.view().deadline, 'chips down: the clock starts again');
+    await pass(TIMING.betCountdown);
+    assert.equal(room.phase, 'tossing', 'up it goes without pressing Toss');
   });
 
   test('no bets while the shovel is in the air, and none you can’t cover', async () => {

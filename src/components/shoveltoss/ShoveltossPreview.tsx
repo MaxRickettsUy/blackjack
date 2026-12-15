@@ -29,7 +29,7 @@ import { ShoveltossTable } from './ShoveltossTable.tsx';
  */
 
 const ME = 2;
-const TIMES = { toss: 4_000, landed: 6_000 };
+const TIMES = { clock: 20_000, toss: 3_000, landed: 6_000 };
 
 const OTHERS: { seat: number; name: string; bets: () => Bets }[] = [
   { seat: 0, name: 'Rosa', bets: () => ({ in: 25 }) },
@@ -65,6 +65,8 @@ export function ShoveltossPreview() {
   const [lastBets, setLastBets] = useState<Bets | null>(null);
   const [lastNet, setLastNet] = useState<number | null>(null);
   const [placing, setPlacing] = useState<Placing>(5);
+  // The clock to the toss, as on the server: from betting opening, or the first chips after it ran out quiet.
+  const [deadline, setDeadline] = useState<number | null>(() => Date.now() + TIMES.clock);
   const [others, setOthers] = useState(() => OTHERS.map((o) => ({ ...o, placed: o.bets() })));
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -79,6 +81,7 @@ export function ShoveltossPreview() {
     playBetChange(mine as Record<string, number>, next as Record<string, number>);
     setUndo((u) => [...u.slice(-50), mine]);
     setMine(next);
+    if (!deadline && betTotal(next)) setDeadline(Date.now() + TIMES.clock);
   };
   const place = (bet: BetId) => {
     if (placing === 'eraser') {
@@ -87,16 +90,25 @@ export function ShoveltossPreview() {
       change(rest);
     } else change(addChip(mine, bet, placing));
   };
+  const goUp = () => {
+    setBank((b) => b - betTotal(mine));
+    setLastBets(mine);
+    setUndo([]);
+    setToss((s) => s + 1);
+    setDeadline(null);
+    setPhase('tossing');
+  };
   // Alone at a pretend table, pressing Toss sends it up at once.
   const move = (m: ShovelMove) => {
-    if (m.kind === 'ready' && m.ready && phase === 'betting' && betTotal(mine)) {
-      setBank((b) => b - betTotal(mine));
-      setLastBets(mine);
-      setUndo([]);
-      setToss((s) => s + 1);
-      setPhase('tossing');
-    }
+    if (m.kind === 'ready' && m.ready && phase === 'betting' && betTotal(mine)) goUp();
   };
+
+  // The clock running out: up it goes with your chips, or it waits for some.
+  useEffect(() => {
+    if (phase !== 'betting' || !deadline) return;
+    const t = setTimeout(() => (betTotal(mine) ? goUp() : setDeadline(null)), Math.max(0, deadline - Date.now()));
+    return () => clearTimeout(t);
+  }, [phase, deadline, mine]);
 
   useEffect(() => {
     if (phase === 'tossing') {
@@ -114,6 +126,7 @@ export function ShoveltossPreview() {
     if (phase === 'landed') {
       const t = setTimeout(() => {
         setPhase('betting');
+        setDeadline(Date.now() + TIMES.clock);
         setLanding(null);
         setOthers((os) => os.map((o) => ({ ...o, placed: o.bets() })));
         setMine({});
@@ -145,7 +158,7 @@ export function ShoveltossPreview() {
     landing: phase === 'landed' ? landing : null,
     recent,
     seats: 6,
-    deadline: null,
+    deadline: phase === 'betting' ? deadline : null,
     now: Date.now(),
     waiting: [],
     public: false,

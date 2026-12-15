@@ -20,10 +20,12 @@ import type { Wallet, Wallets } from '../wallets.ts';
 import { type ShovelNpc, newShovelNpc, shovelNpcBankroll, shovelNpcBets } from './npc.ts';
 
 /**
- * A Shoveltoss table (docs/shoveltoss-plan.md): six seats around one pit and one shared layout,
- * played like roulette. Everyone's chips go down while betting is open; the house tosses once
- * every connected person has pressed Toss, or when the countdown from the first one runs out. The
- * landing is drawn as the shovel goes up and kept from every view until it comes down.
+ * A Shoveltoss table (docs/shoveltoss-plan.md): six seats around one pit and one shared layout.
+ * Everyone's chips go down while betting is open, against a clock that starts as it opens, as the
+ * shooter's does at craps. The house tosses once every connected person has pressed Toss, or when
+ * the clock runs out, and every chip on the layout rides, Toss pressed or not. A clock that runs
+ * out with no person's chips down stops, and starts again when someone bets. The landing is drawn
+ * as the shovel goes up and kept from every view until it comes down.
  *
  * Money: bets stay in your bankroll while you place them, leave it as the shovel goes up, and
  * come back with any winnings when it lands. A toss cut off by a restart is refunded (stakedFor).
@@ -34,8 +36,8 @@ const RECENT = 50;
 const HISTORY = 80;
 
 export const TIMING = {
-  betCountdown: 20_000, // after the first person presses Toss
-  toss: 4_000, // the shovel in the air, with nobody told how it'll land
+  betCountdown: 20_000, // from betting opening (or the first chips after a quiet clock) to the toss
+  toss: 3_000, // the shovel in the air, with nobody told how it'll land
   landed: 6_000, // the landing called and winnings paid, before betting opens again
 };
 
@@ -76,6 +78,8 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
   /** How the shovel will land, or has: drawn as it goes up, shown only once it's down. */
   private landing: Landing | null = null;
   private recent: Landing[] = [];
+  /** The clock ran out with no person's chips down: it waits for some before starting again. */
+  private quiet = false;
 
   constructor(
     code: string,
@@ -122,6 +126,11 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
     this.maybeToss();
   }
 
+  // Someone back at the table: the clock starts if it was waiting for a person.
+  protected onConnect() {
+    this.maybeToss();
+  }
+
   protected onSeated() {
     this.npcBets();
     this.maybeToss();
@@ -158,7 +167,7 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
     this.emit();
   }
 
-  /** A ready player doesn't wait out the countdown; anyone still betting sits this toss out. */
+  /** A ready player doesn't wait out the clock; everyone's chips on the layout go up with it. */
   tossNow(token: string) {
     const p = this.seated(token);
     if (this.phase !== 'betting' || !this.deadline) return;
@@ -169,14 +178,21 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
 
   private maybeToss() {
     if (this.phase !== 'betting') return;
-    const seated = this.seatedPlayers();
-    // NPCs bet as soon as betting opens, but the shovel only goes up for a person.
-    if (!seated.some((p) => p.ready && !p.npc)) {
-      this.clearTimer();
-      return;
-    }
-    if (seated.every((p) => p.ready || p.npc || p.sockets === 0)) this.startToss();
-    else if (!this.deadline && !NO_TIMERS) this.setDeadline(TIMING.betCountdown, () => this.startToss());
+    const people = this.seatedPlayers().filter((p) => !p.npc);
+    // Everyone here has pressed Toss: no need to wait. (NPCs bet as soon as betting opens, but the
+    // shovel only goes up for a person.)
+    if (people.some((p) => p.ready) && people.every((p) => p.ready || p.sockets === 0)) return this.startToss();
+    // Nobody here to bet: no clock.
+    if (!people.some((p) => p.sockets > 0)) return this.clearTimer();
+    const down = people.some((p) => betTotal(p.bets) > 0);
+    if (down) this.quiet = false;
+    if (!this.deadline && !this.quiet && !NO_TIMERS) this.setDeadline(TIMING.betCountdown, () => this.clockRanOut());
+  }
+
+  /** Time's up: up it goes with whatever's on the layout, or the clock waits for someone to bet. */
+  private clockRanOut() {
+    if (this.seatedPlayers().some((p) => !p.npc && betTotal(p.bets) > 0)) this.startToss();
+    else this.quiet = true;
   }
 
   // ─── The toss ──────────────────────────────────────────────────────────
@@ -184,7 +200,8 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
   private startToss() {
     if (this.phase !== 'betting') return;
     this.clearTimer();
-    const players = this.seatedPlayers().filter((p) => p.ready && betTotal(p.bets) > 0);
+    // Every chip on the layout rides, whether or not its owner pressed Toss.
+    const players = this.seatedPlayers().filter((p) => betTotal(p.bets) > 0);
     if (players.length === 0) return;
     this.toss++;
     this.phase = 'tossing';
@@ -206,7 +223,6 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
       p.lastNet = null;
       p.inRound = true;
     }
-    // Anyone seated who wasn't ready keeps their chips on the layout for the next toss.
     this.landing = landingOf(this.draw());
     this.setDeadline(TIMING.toss, () => this.land());
   }
@@ -243,6 +259,7 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
   private openBetting() {
     this.clearTimer();
     this.phase = 'betting';
+    this.quiet = false;
     this.landing = null;
     for (const p of this.players.values()) {
       p.riding = {};

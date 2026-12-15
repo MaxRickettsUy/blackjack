@@ -14,7 +14,7 @@ import { Chips, type SeatBets } from '../roulette/Layout.tsx';
  */
 
 /** How long the shovel takes to drop into its landing once it's down (the thud sounds at its end). */
-export const DROP = 550;
+export const DROP = 410;
 
 /** Where the shovel rests between tosses: wherever it last came down, or leaning on the pit. */
 type Pose = 'rest' | 'air' | 'out-left' | 'out-right' | 'in' | 'stick' | 'perfect';

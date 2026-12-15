@@ -603,7 +603,7 @@ export function useCrapsSounds(table: CrapsView, me: string | null) {
 function playShovelUp() {
   if (!canPlay()) return;
   const t = ctx!.currentTime;
-  for (let i = 0; i < 4; i++) swish(t + i * 0.18, { from: 520 - i * 60, to: 260, q: 0.9, gain: 0.22 * (1 - i * 0.2), attack: 0.03, decay: 0.16 });
+  for (let i = 0; i < 4; i++) swish(t + i * 0.135, { from: 520 - i * 60, to: 260, q: 0.9, gain: 0.22 * (1 - i * 0.2), attack: 0.03, decay: 0.12 });
 }
 
 /** The shovel coming down: a dull thud into the dirt, a knock for a stick's blade biting in, or a bounce off the grass. */
@@ -632,10 +632,10 @@ export function useShoveltossSounds(table: { phase: string; toss: number; landin
     if (now.phase === 'landed' && was.phase === 'tossing' && table.landing) {
       // As the shovel hits the ground at the end of its drop (DROP in ShoveltossTable).
       const landing = table.landing;
-      setTimeout(() => playShovelDown(landing), 520);
+      setTimeout(() => playShovelDown(landing), 390);
       const mine = table.players.find((p) => p.id === me);
-      if (mine?.lastNet && mine.lastNet > 0) playPayout(landing === 'perfect', 1.2);
-      else if (mine?.lastNet && mine.lastNet < 0) setTimeout(playChipsClear, 1_200);
+      if (mine?.lastNet && mine.lastNet > 0) playPayout(landing === 'perfect', 0.9);
+      else if (mine?.lastNet && mine.lastNet < 0) setTimeout(playChipsClear, 900);
     }
   }, [table.phase, table.toss]);
 }

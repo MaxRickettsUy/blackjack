@@ -50,8 +50,8 @@ export function ShoveltossDock({
 }) {
   const total = betTotal(bets);
   const room = Math.min(me.bank, LIMITS.maxToss);
-  // Someone has pressed Toss and it goes up when the countdown runs out: everyone sees it
-  // draining along the top of the dock, whether they've pressed Toss or are still betting.
+  // The clock to the toss, as at craps: it starts as betting opens and drains along the top of
+  // the dock. When it runs out the shovel goes up with every chip on the layout.
   const counting = view.phase === 'betting' && !!view.deadline;
   const clock = counting && <Countdown deadline={view.deadline} skew={skew} bar />;
 
@@ -154,7 +154,7 @@ export function ShoveltossDock({
           </button>
           <button type="button" class="btn primary rl-spin" disabled={!total} onClick={() => onMove({ kind: 'ready', ready: true })}>
             Toss{total ? ` ${money(total)}` : ''}
-            {/* It goes up without you unless you're in by then. */}
+            {/* It goes up when the clock runs out, with your chips if they're down. */}
             {counting && (
               <span class="rl-spin-clock">
                 <Countdown deadline={view.deadline} skew={skew} />s

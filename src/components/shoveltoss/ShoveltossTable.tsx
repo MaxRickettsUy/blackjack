@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { BETS, type Bets, LANDING_NAMES, type Landing, type ShoveltossView, TOSS_MS, betTotal, paysLabel } from '../../../shared/shoveltoss.ts';
+import { BETS, type Bets, LANDING_NAMES, type Landing, type ShoveltossView, betTotal, paysLabel } from '../../../shared/shoveltoss.ts';
 import { money } from '../../format.ts';
 import type { Reaction } from '../../net.ts';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
@@ -101,29 +101,13 @@ function Pit({ view, children }: { view: ShoveltossView; children?: preact.Compo
   );
 }
 
-/**
- * How long until the shovel comes down: a bar that fills as it's in the air, full as it lands.
- * Worked out once, as it appears (joining mid-toss starts it part full), then left to CSS.
- */
-function TossBar({ deadline, skew }: { deadline: number | null; skew: number }) {
-  const [left] = useState(() => (deadline ? Math.max(0, Math.min(TOSS_MS, deadline - (Date.now() + skew))) : TOSS_MS));
-  return (
-    <span class="sv-toss-bar" role="progressbar" aria-label="Time until the shovel lands">
-      <span style={{ '--from': 1 - left / TOSS_MS, animationDuration: `${left}ms` }} />
-    </span>
-  );
-}
-
-/** What's said over the pit: no more bets, how long until it's down, or how it came down. */
-function Call({ view, outcome, skew }: { view: ShoveltossView; outcome: 'up' | 'down' | null; skew: number }) {
+/** What's said over the pit: no more bets, or how it came down. */
+function Call({ view, outcome }: { view: ShoveltossView; outcome: 'up' | 'down' | null }) {
   const landing = view.phase === 'landed' ? view.landing : null;
   return (
     <p class="sv-call" aria-live="polite">
       {view.phase === 'tossing' ? (
-        <>
-          <span class="sv-call-quiet">It's in the air</span>
-          <TossBar key={view.toss} deadline={view.deadline} skew={skew} />
-        </>
+        <span class="sv-call-quiet">It's in the air</span>
       ) : landing ? (
         <span key={view.toss} class={`sv-call-word ${landing}${outcome ? ` ${outcome}` : ''}`}>
           {LANDING_NAMES[landing]}
@@ -147,7 +131,6 @@ export function ShoveltossTable({
   canBet,
   reactions = [],
   onReact,
-  skew = 0,
 }: {
   view: ShoveltossView;
   /** Your player id, or null if you're watching. */
@@ -160,8 +143,6 @@ export function ShoveltossTable({
   reactions?: Reaction[];
   /** Send a reaction or a line of quick chat; without it, there are no buttons. */
   onReact?: (emoji: string) => void;
-  /** The server clock's lead on this one, for the toss's progress bar. */
-  skew?: number;
 }) {
   const seats: SeatBets[] = view.players.map((p) => ({ seat: p.seat, mine: p.id === me, npc: p.npc, bets: (p.id === me && mine ? mine : p.bets) as Record<string, number> }));
   const landing = view.phase === 'landed' ? view.landing : null;
@@ -223,7 +204,7 @@ export function ShoveltossTable({
       <div class="sv-board">
         <div class="sv-scene">
           <Pit view={view}>
-            <Call view={view} outcome={outcome} skew={skew} />
+            <Call view={view} outcome={outcome} />
           </Pit>
           {onReact && (
             <div class="sv-corners">

@@ -1,6 +1,6 @@
 # buddies.casino
 
-Formerly BLKJK. Multiplayer casino games in the browser: blackjack, Texas Hold'em, roulette and craps. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game. How the casino was built, and what's next, is in `docs/casino-plan.md`, `docs/craps-plan.md` and `docs/baccarat-plan.md`.
+Formerly BLKJK. Multiplayer casino games in the browser: blackjack, Texas Hold'em, roulette, craps and Shoveltoss, a game of our own. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game. How the casino was built, and what's next, is in `docs/casino-plan.md`, `docs/craps-plan.md`, `docs/shoveltoss-plan.md` and `docs/baccarat-plan.md`.
 
 ## Run it
 
@@ -50,7 +50,7 @@ A row of dots tracks your last ten rounds since you sat down (green a win, red a
 
 ## Open tables
 
-The entrance (`/`) has a door for each game: Blackjack, Texas Hold'em, Roulette and Craps. Each door shows its stakes and, on a line of its own, how many people are playing it now; a wide door under them goes to the leaderboard, and below that you can join any table by its code. Each game has its own room, `/blackjack`, `/poker`, `/roulette` or `/craps`, with its house rules (at craps, how a hand goes, in four lines), its public tables, and a panel to open your own (with stakes at poker, and a table look). The tables list shows who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. A public table stays listed from the moment it's opened, empty or not, until it's forgotten after half an hour unused, so people find the tables already open rather than opening more; a full one drops off the list until a seat frees. Enter your name and tap Join. Leaving a table takes you back to that game's room. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+The entrance (`/`) has a door for each game: Blackjack, Texas Hold'em, Roulette, Craps and Shoveltoss. Each door shows its stakes and, on a line of its own, how many people are playing it now; a wide door under them goes to the leaderboard, and below that you can join any table by its code. Each game has its own room, `/blackjack`, `/poker`, `/roulette`, `/craps` or `/shoveltoss`, with its house rules (at craps and Shoveltoss, how a round goes, in four lines), its public tables, and a panel to open your own (with stakes at poker, and a table look). The tables list shows who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. A public table stays listed from the moment it's opened, empty or not, until it's forgotten after half an hour unused, so people find the tables already open rather than opening more; a full one drops off the list until a seat frees. Enter your name and tap Join. Leaving a table takes you back to that game's room. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
 
 ## Texas Hold'em
 
@@ -105,6 +105,28 @@ Bank craps for up to six, everyone betting with the house. The dice go round the
 - **Stats:** hands (a shooter's turn you had money on), hands won, points you made as shooter, your longest hand and your net, on your profile and the leaderboard's craps view. The table remembers its longest hand.
 
 A preview with pretend players, for working on the design, is at `/craps-preview` in development.
+
+## Shoveltoss
+
+A game of our own, for up to six. The house throws a shovel over a pit of dirt, and everyone bets on how it lands, against the house, as at roulette. The plan, with every decision and its reasons, is `docs/shoveltoss-plan.md`.
+
+- **The toss:** it lands out of the pit, in the pit, or stuck blade first in the dirt; a stick counts as in. Out of 100 results, 45 are out, 47 in, 7 a stick and 1 a perfect stick (dead upright). The server draws one of the 100 as the shovel goes up and shows nobody until it's down.
+- **Bets:**
+
+  | Bet | Wins when | Pays | House edge |
+  |---|---|---|---|
+  | **In** | In the pit, stuck or not | 4 to 5 | 1% |
+  | **Out** | Out of the pit | 6 to 5 | 1% |
+  | **Stick** | A stick or a perfect stick | 11 to 1 | 4% |
+  | **Perfect stick** | A perfect stick | 95 to 1 | 4% |
+
+  In and Out go in $5 steps, $5 to $1,000; Stick and Perfect stick are $1 to $100. At most $5,000 a toss. A perfect stick pays Perfect stick, Stick and In at once. `shared/shoveltoss.ts` holds the rules, and its tests work every edge out from the 100 results.
+- **A toss:** chips go down while betting is open, and the shovel goes up once everyone has pressed **Toss**, or 20 seconds after the first person did (**Toss now** skips the wait). It's in the air for 4 seconds and on the ground for 6, then betting opens again. Undo, Repeat, ×2 and Clear work as at roulette.
+- **Money:** bets stay in your bankroll while you place them, leave it as the shovel goes up, and come back with winnings when it lands. Leave mid-toss and your bets ride and are paid. A restart refunds a toss still in the air.
+- **The table:** the last 20 landings and the players along the top, with how many sticks in the last 50; the pit under an evening sky, where the shovel tumbles up and comes down onto the grass, flat in the dirt, or blade first into it with a puff of dirt and a wobble; then the four bets. Reduced motion shows the shovel where it lands, without the tumble.
+- **Stats:** tosses, tosses you came out ahead on, sticks you won a Stick bet on, and your net, on your profile and the leaderboard's Shoveltoss view.
+
+A preview with pretend players, for working on the design, is at `/shoveltoss-preview` in development (`?land=stick` makes every toss land that way).
 
 ## Buybacks
 

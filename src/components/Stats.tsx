@@ -35,8 +35,8 @@ function Game({ name, net, four, children }: { name: string; net: number; four?:
  * game they've played, with what they're up or down at it.
  */
 export function RecordStats({ record }: { record: PlayerRecord }) {
-  const { stats, holdem, roulette, craps } = record;
-  const rounds = stats.hands + (holdem?.hands ?? 0) + (roulette?.spins ?? 0) + (craps?.hands ?? 0);
+  const { stats, holdem, roulette, craps, shoveltoss } = record;
+  const rounds = stats.hands + (holdem?.hands ?? 0) + (roulette?.spins ?? 0) + (craps?.hands ?? 0) + (shoveltoss?.tosses ?? 0);
   if (rounds === 0) return <p class="profile-note">No hands played yet.</p>;
   return (
     <section class="stats" aria-label="Stats">
@@ -73,6 +73,13 @@ export function RecordStats({ record }: { record: PlayerRecord }) {
             <Stat value={pct(craps.won, craps.hands)} label="Won" />
             <Stat value={craps.pointsMade} label="Points made" />
             <Stat value={`${craps.longestHand} throws`} label="Longest roll" />
+          </Game>
+        )}
+        {shoveltoss && shoveltoss.tosses > 0 && (
+          <Game name="Shoveltoss" net={shoveltoss.net}>
+            <Stat value={shoveltoss.tosses} label="Tosses" />
+            <Stat value={pct(shoveltoss.won, shoveltoss.tosses)} label="Won" />
+            <Stat value={shoveltoss.sticks} label={shoveltoss.sticks === 1 ? 'Stick hit' : 'Sticks hit'} />
           </Game>
         )}
       </ul>

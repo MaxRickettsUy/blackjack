@@ -15,6 +15,8 @@ House players, or NPCs, keep tables lively when friends aren't around. They sit 
 | `server/craps/npc.ts` | Craps' personalities and what each bets |
 | `server/craps/room.ts` | How craps NPCs bet before each throw, shoot when the dice come round, and buy more chips |
 | `test/craps.test.ts` | Craps' NPC tests: each personality alone over thousands of throws, and a table of them with people |
+| `server/shoveltoss/npc.ts` | Shoveltoss' personalities and what each bets |
+| `test/shoveltoss.test.ts` | Shoveltoss' NPC tests: every kind's bets are within the rules, whatever its bankroll |
 
 ## Coming and going (every game)
 
@@ -42,7 +44,7 @@ Weekends add 0.2, up to a maximum of 0.95. A weekend runs from Friday 5pm to Mon
   - Two short of the target or more: two arrive.
   - One short: one arrives half the time.
   - Over the target: one leaves 35% of the time.
-- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30, craps 2 to 6 shooters' hands) and then "cashes out" or "leaves the table".
+- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30, craps 2 to 6 shooters' hands, Shoveltoss 8 to 30) and then "cashes out" or "leaves the table".
 - **Craps counts in hands, not throws:** NPCs arrive and leave only when a shooter's hand ends, never while they hold the dice, and the last person leaving takes them all, whatever they have on the felt.
 - **Hold'em's floor:** a poker table always has at least **two** NPCs while a person is seated, whatever the hour, in whatever seats people (and anyone waiting for one) leave free. Five people leave room for one, six for none. One who leaves is replaced straight away, rather than drifting back in with the next hand. The floor is `npcFloor` in `server/table.ts`, set by `server/holdem/room.ts`; the other games have none.
 - **Making room:** when people take seats, NPCs over the new limit "leave to make room", from the highest-numbered seat down.
@@ -216,6 +218,21 @@ Before every throw, each NPC says what it would like to change on the felt, and 
 
 - **Sitting out:** a line bettor skips a come-out 8% of the time, unless they're shooting.
 - **Shooting:** an NPC handed the dice on a come-out bets the line first (the table minimum, for the Place bettors). They throw 1 to 5 seconds after the Roll button wakes, so 4 to 8 seconds after betting opens, or at once when every person at the table has pressed **Ready**. They never throw with no person connected.
+
+## Shoveltoss NPCs
+
+As at roulette, they put their chips down the moment betting opens, and the shovel never goes up for NPCs alone. Each one sits a toss out 8% of the time.
+
+| Kind | Weight | Unit | How they bet |
+|---|---|---|---|
+| Steady | 3 | $10, $25, $50 or $100 | In, every toss |
+| Underdog | 2 | $10, $25 or $50 | Out 85% of the time, otherwise In |
+| Stick chaser | 2 | $5 or $10 | $2 to $5 on Stick every toss, and their unit on In half the time |
+| Dreamer | 2 | $5, $10 or $25 | $1 on Perfect stick every toss, with their unit on In (60%) or Out |
+| Hunch | 2 | $10 or $25 | With the last landing 60% of the time (a stick counts as in), against it otherwise, and $1 on Stick after a stick |
+
+- **Bankroll:** they sit down with 30 to 80 times their unit, to the nearest $5 and at least $50, and buy that much again once they can't cover their unit.
+- **Within limits:** bets they can't cover are dropped, keeping In or Out first, so they never go over their bankroll or $5,000.
 
 ## Adjusting them
 

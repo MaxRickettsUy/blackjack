@@ -596,3 +596,46 @@ export function useCrapsSounds(table: CrapsView, me: string | null) {
     }
   }, [table.phase, table.throws]);
 }
+
+// ─── Shoveltoss ──────────────────────────────────────────────────────────
+
+/** The shovel going up: a few swishes as it turns over, fading as it climbs. */
+function playShovelUp() {
+  if (!canPlay()) return;
+  const t = ctx!.currentTime;
+  for (let i = 0; i < 4; i++) swish(t + i * 0.18, { from: 520 - i * 60, to: 260, q: 0.9, gain: 0.22 * (1 - i * 0.2), attack: 0.03, decay: 0.16 });
+}
+
+/** The shovel coming down: a dull thud into the dirt, a knock for a stick's blade biting in, or a bounce off the grass. */
+function playShovelDown(landing: string) {
+  if (!canPlay()) return;
+  const t = ctx!.currentTime;
+  if (landing === 'out') {
+    thud(t, 0.16);
+    thud(t + 0.16, 0.08);
+    return;
+  }
+  thud(t, 0.26);
+  swish(t + 0.01, { from: 1800, to: 900, q: 0.7, gain: 0.08, attack: 0.002, decay: 0.12 }); // the dirt
+  if (landing === 'stick' || landing === 'perfect') clack(t + 0.02, 0.14, 0.7);
+}
+
+/** Shoveltoss's sounds: the toss, the landing, and your winnings pushed across or your chips swept. */
+export function useShoveltossSounds(table: { phase: string; toss: number; landing: string | null; players: { id: string; lastNet: number | null }[] }, me: string | null) {
+  const prev = useRef<{ phase: string; toss: number } | null>(null);
+  useEffect(() => {
+    const now = { phase: table.phase, toss: table.toss };
+    const was = prev.current;
+    prev.current = now;
+    if (!was) return;
+    if (now.phase === 'tossing' && was.phase !== 'tossing') playShovelUp();
+    if (now.phase === 'landed' && was.phase === 'tossing' && table.landing) {
+      // As the shovel hits the ground at the end of its drop (DROP in ShoveltossTable).
+      const landing = table.landing;
+      setTimeout(() => playShovelDown(landing), 520);
+      const mine = table.players.find((p) => p.id === me);
+      if (mine?.lastNet && mine.lastNet > 0) playPayout(landing === 'perfect', 1.2);
+      else if (mine?.lastNet && mine.lastNet < 0) setTimeout(playChipsClear, 1_200);
+    }
+  }, [table.phase, table.toss]);
+}

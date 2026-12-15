@@ -17,6 +17,7 @@ import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, p
 import type { HoldemRoom } from './holdem/room.ts';
 import type { CrapsRoom } from './craps/room.ts';
 import type { RouletteRoom } from './roulette/room.ts';
+import type { ShoveltossRoom } from './shoveltoss/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { type Wallet, Wallets, creditBuyback, findSecretTable } from './wallets.ts';
 
@@ -65,6 +66,12 @@ function craps(room: AnyTable): CrapsRoom {
 /** The table as a roulette table, for roulette's own moves. */
 function roulette(room: AnyTable): RouletteRoom {
   if (room.game !== 'roulette') throw new GameError("That isn't a move at this table.");
+  return room;
+}
+
+/** The table as a Shoveltoss table, for its own moves. */
+function shoveltoss(room: AnyTable): ShoveltossRoom {
+  if (room.game !== 'shoveltoss') throw new GameError("That isn't a move at this table.");
   return room;
 }
 
@@ -806,6 +813,15 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           else if (move?.kind === 'roll') craps(room).roll(token);
           else if (move?.kind === 'shoot') craps(room).setShoots(token, Boolean(move.on));
           else if (move?.kind === 'ready') craps(room).setReady(token, Boolean(move.ready));
+          break;
+        }
+
+        // ─── Shoveltoss's moves ───
+        case 'shoveltoss': {
+          const move = msg.move;
+          if (move?.kind === 'bets') shoveltoss(room).setBets(token, move.bets);
+          else if (move?.kind === 'ready') shoveltoss(room).setReady(token, Boolean(move.ready));
+          else if (move?.kind === 'now') shoveltoss(room).tossNow(token);
           break;
         }
 

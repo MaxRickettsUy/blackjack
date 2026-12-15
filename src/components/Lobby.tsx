@@ -15,7 +15,7 @@ import { Die } from './craps/Dice.tsx';
 /*
  * The front of the casino, in three rooms:
  *   /          the entrance: a door for each game, and joining by code
- *   /blackjack, /poker, /roulette, /craps
+ *   /blackjack, /poker, /roulette, /craps, /shoveltoss
  *              a game's own room: its house rules, its open tables, and opening a new one
  *   /t/CODE    an invite: pick a name and sit down at that table
  */
@@ -86,6 +86,14 @@ export const GAMES: GameInfo[] = [
     blurb: 'Take your turn with the dice. Make the point and the whole table cheers.',
     stakes: 'Line bets from $5',
   },
+  {
+    game: 'shoveltoss',
+    path: '/shoveltoss',
+    name: 'Shoveltoss',
+    tagline: 'The house throws a shovel at a pit of dirt',
+    blurb: 'Will it land in the pit, out of it, or stick blade first in the dirt?',
+    stakes: 'Bets from $1',
+  },
 ];
 
 /** How a hand of craps goes, in the craps room (docs/craps-plan.md, 5.7). */
@@ -100,6 +108,22 @@ function CrapsHow() {
         <li>Once there's a point, you can add odds behind your bet. They pay true odds, so the house has no edge on them.</li>
       </ol>
       <p class="room-how-note">Pass Line with full odds is the best bet on the table. The one-roll bets are the worst. Every throw is independent.</p>
+    </section>
+  );
+}
+
+/** How a toss goes, in the Shoveltoss room (docs/shoveltoss-plan.md). */
+function ShovelHow() {
+  return (
+    <section class="room-how" aria-label="How a toss goes">
+      <h2 class="open-title">How a toss goes</h2>
+      <ol>
+        <li>Put chips on In or Out, and on Stick or Perfect stick if you like. Then press Toss.</li>
+        <li>The house throws the shovel over the pit. It lands out of the pit, in it, or stuck blade first in the dirt.</li>
+        <li>In pays 4 to 5 and Out pays 6 to 5. A stick counts as in, so In wins on a stick too.</li>
+        <li>Stick pays 11 to 1. Perfect stick, standing dead upright, pays 95 to 1 and wins Stick and In as well.</li>
+      </ol>
+      <p class="room-how-note">In and Out are the best bets on the table. Every toss is independent.</p>
     </section>
   );
 }
@@ -200,7 +224,7 @@ function whoIsPlaying(tables: TableListing[] | null, game: GameKind): string | n
 }
 
 /** A small scene of each game's table: the felt and a few cards, drawn for its door and its room. */
-const ART: Record<Exclude<GameKind, 'roulette' | 'craps'>, Card[]> = {
+const ART: Record<Exclude<GameKind, 'roulette' | 'craps' | 'shoveltoss'>, Card[]> = {
   blackjack: [
     { id: 'art-a', rank: 'A', suit: 'S' },
     { id: 'art-k', rank: 'K', suit: 'H' },
@@ -213,6 +237,16 @@ const ART: Record<Exclude<GameKind, 'roulette' | 'craps'>, Card[]> = {
 };
 
 export function GameArt({ game }: { game: GameKind }) {
+  if (game === 'shoveltoss') {
+    return (
+      <div class="art art-shoveltoss" aria-hidden="true">
+        <div class="art-felt">
+          <div class="art-pit" />
+          <div class="art-shovel" />
+        </div>
+      </div>
+    );
+  }
   if (game === 'craps') {
     return (
       <div class="art art-craps" aria-hidden="true">
@@ -699,6 +733,7 @@ function GameRoom({
           </div>
           <OpenTables tables={listed} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} onNeedName={needName} />
           {info.game === 'craps' && <CrapsHow />}
+          {info.game === 'shoveltoss' && <ShovelHow />}
         </section>
 
         <form class="room-open" onSubmit={open}>
@@ -707,7 +742,7 @@ function GameRoom({
           {holdem && <StakesPicker stakes={stakes} onPick={pickStakes} />}
           <LookPicker looks={looks} look={look} onPick={setLook} />
           <button class="btn primary large" disabled={busy}>
-            {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : `Open a ${info.name.toLowerCase()} table`}
+            {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : `Open a ${info.game === 'shoveltoss' ? info.name : info.name.toLowerCase()} table`}
           </button>
           <LobbyError error={error} />
         </form>

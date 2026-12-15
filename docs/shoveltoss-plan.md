@@ -1,5 +1,7 @@
 # Shoveltoss: the plan
 
+Built: the game is live as the lobby's fifth door. What it does now is in the README's Shoveltoss section; this page keeps the decisions and their reasons.
+
 Part 6 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roulette part 4) and `docs/craps-plan.md` (part 5); its sections are numbered to match. Baccarat (`docs/baccarat-plan.md`) moves to part 7.
 
 The lobby's fifth door, and a game of our own. A shovel is tossed into the air over a pit of dirt, and it lands one of three ways: **out** of the pit, **in** the pit, or **stuck**, its blade in the dirt and the handle in the air. Everyone at the table bets on the same toss, against the house, as at roulette. It's quick to learn (three outcomes, four bets), each toss takes a few seconds, and the stick, rare enough to cheer for, is the moment the table waits for.

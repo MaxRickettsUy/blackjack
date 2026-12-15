@@ -81,7 +81,7 @@ const DOZENS = ['d1', 'd2', 'd3'];
 const short = (n: number) => (n >= 1000 ? `${n % 1000 === 0 ? n / 1000 : (n / 1000).toFixed(1)}k` : String(n));
 
 /** Everyone's chips on one spot: a small stack per seat, yours on top. */
-function Chips({ id, seats }: { id: string; seats: SeatBets[] }) {
+export function Chips({ id, seats }: { id: string; seats: SeatBets[] }) {
   const on = seats.filter((s) => s.bets[id]).sort((a, b) => Number(a.mine) - Number(b.mine));
   if (on.length === 0) return null;
   return (

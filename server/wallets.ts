@@ -1,4 +1,4 @@
-import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, moneyIn } from '../shared/types.ts';
+import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, type ShoveltossStats, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
 import { FIND_REWARD } from '../shared/looks.ts';
@@ -47,7 +47,7 @@ export interface Wallet {
    */
   onTables?: number;
   /** Each game's record beside blackjack's `stats`. Missing until a player plays that game. */
-  games?: { holdem?: HoldemStats; roulette?: RouletteStats; craps?: CrapsStats };
+  games?: { holdem?: HoldemStats; roulette?: RouletteStats; craps?: CrapsStats; shoveltoss?: ShoveltossStats };
   /**
    * When their daily game's clock last started (server/daily.ts): when they last played it, or
    * when the wallet opened, so a new player's first daily game comes the next day (the welcome's
@@ -191,34 +191,14 @@ export class Wallets {
 
   /**
    * The all-time top `size` players by profit, and where `token` stands: across everything (rebuys
-   * and buybacks count as money put in), or for one game. Hold'em's, roulette's and craps' profit is
-   * each one's net; blackjack's is everything else. Each needs MIN_HANDS hands (or spins) of what it
-   * ranks; a craps hand is one shooter's turn with the dice.
+   * and buybacks count as money put in), or for one game. Each game but blackjack ranks its own
+   * net; blackjack's is everything else. Each needs MIN_HANDS hands (or spins, or tosses) of what
+   * it ranks; a craps hand is one shooter's turn with the dice.
    */
   leaderboard(token: string | null, size = LEADERBOARD_SIZE, game: LeaderGame = 'all'): Leaderboard {
-    const holdem = (w: Wallet) => w.games?.holdem;
-    const roulette = (w: Wallet) => w.games?.roulette;
-    const craps = (w: Wallet) => w.games?.craps;
-    const profit = (w: Wallet) =>
-      game === 'holdem'
-        ? (holdem(w)?.net ?? 0)
-        : game === 'roulette'
-          ? (roulette(w)?.net ?? 0)
-          : game === 'craps'
-            ? (craps(w)?.net ?? 0)
-            : game === 'blackjack'
-              ? blackjackNet(w)
-              : profitOf(w);
-    const hands = (w: Wallet) =>
-      game === 'holdem'
-        ? (holdem(w)?.hands ?? 0)
-        : game === 'roulette'
-          ? (roulette(w)?.spins ?? 0)
-          : game === 'craps'
-            ? (craps(w)?.hands ?? 0)
-            : game === 'blackjack'
-              ? w.stats.hands
-              : w.stats.hands + (holdem(w)?.hands ?? 0) + (roulette(w)?.spins ?? 0) + (craps(w)?.hands ?? 0);
+    const profit = (w: Wallet) => (game === 'all' ? profitOf(w) : game === 'blackjack' ? blackjackNet(w) : (OTHER_GAMES[game](w)?.net ?? 0));
+    const played = (w: Wallet, g: Exclude<LeaderGame, 'all'>) => (g === 'blackjack' ? w.stats.hands : roundsOf(g, w));
+    const hands = (w: Wallet) => (game === 'all' ? (['blackjack', ...OTHER_GAME_KINDS] as const).reduce((n, g) => n + played(w, g), 0) : played(w, game));
     const ranked = [...this.map.values()]
       .filter((w) => w.name && hands(w) >= MIN_HANDS)
       .sort((a, b) => profit(b) - profit(a) || hands(b) - hands(a));
@@ -244,9 +224,27 @@ export class Wallets {
   }
 }
 
+/** Each game but blackjack, and its record in a wallet (blackjack's is the wallet's own stats). */
+const OTHER_GAMES = {
+  holdem: (w: Wallet) => w.games?.holdem,
+  roulette: (w: Wallet) => w.games?.roulette,
+  craps: (w: Wallet) => w.games?.craps,
+  shoveltoss: (w: Wallet) => w.games?.shoveltoss,
+} as const;
+
+const OTHER_GAME_KINDS = Object.keys(OTHER_GAMES) as (keyof typeof OTHER_GAMES)[];
+
+/** How many rounds of a game a wallet has played: hands, or spins at roulette, or tosses. */
+function roundsOf(game: keyof typeof OTHER_GAMES, w: Wallet): number {
+  if (game === 'holdem') return w.games?.holdem?.hands ?? 0;
+  if (game === 'roulette') return w.games?.roulette?.spins ?? 0;
+  if (game === 'craps') return w.games?.craps?.hands ?? 0;
+  return w.games?.shoveltoss?.tosses ?? 0;
+}
+
 /** Blackjack's share of a player's profit: everything the other games' nets don't account for. */
 export function blackjackNet(w: Wallet) {
-  return profitOf(w) - (w.games?.holdem?.net ?? 0) - (w.games?.roulette?.net ?? 0) - (w.games?.craps?.net ?? 0);
+  return OTHER_GAME_KINDS.reduce((n, g) => n - (OTHER_GAMES[g](w)?.net ?? 0), profitOf(w));
 }
 
 /** A player's record as anyone can see it (a name that fails the name check shows as Player). */
@@ -261,6 +259,7 @@ function record(w: Wallet): PlayerRecord {
     holdem: w.games?.holdem ?? null,
     roulette: w.games?.roulette ?? null,
     craps: w.games?.craps ?? null,
+    shoveltoss: w.games?.shoveltoss ?? null,
     found: (w.backs ?? []).filter(isThemeCode).length,
   };
 }

@@ -165,7 +165,14 @@ function airTurn(t: number, toss: number) {
 
 const airCentre = (t: number) => APEX.clone().add(new THREE.Vector3(Math.sin(t * 1.7) * 0.15, Math.sin(t * 3.1) * 0.12, 0));
 
-export function createPitScene(canvas: HTMLCanvasElement): PitScene {
+/** Where the camera stands and looks, if not the table's view: for the lobby's still picture (ShoveltossArt). */
+export interface PitCamera {
+  at: [number, number, number];
+  look: [number, number, number];
+  fov: number;
+}
+
+export function createPitScene(canvas: HTMLCanvasElement, view?: PitCamera): PitScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -199,9 +206,9 @@ export function createPitScene(canvas: HTMLCanvasElement): PitScene {
   scene.environmentIntensity = 0.35;
 
   // Low and close, tilted up enough that the sky shows along the top for the call.
-  const camera = new THREE.PerspectiveCamera(44, 2, 0.1, 60);
-  const CAMERA = new THREE.Vector3(0, 2.7, 5.7);
-  const LOOK = new THREE.Vector3(0, 0.8, 0);
+  const camera = new THREE.PerspectiveCamera(view?.fov ?? 44, 2, 0.1, 60);
+  const CAMERA = view ? new THREE.Vector3(...view.at) : new THREE.Vector3(0, 2.7, 5.7);
+  const LOOK = view ? new THREE.Vector3(...view.look) : new THREE.Vector3(0, 0.8, 0);
   camera.position.copy(CAMERA);
   camera.lookAt(LOOK);
 

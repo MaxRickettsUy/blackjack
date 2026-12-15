@@ -709,53 +709,35 @@ a.door:hover .art-dice .cp-die:last-child {
   transform: rotate(24deg) translate(4px, 6px);
 }
 
-/* Shoveltoss: a pit dug in the grass, a shovel stuck in it. */
+/* Shoveltoss: a still of the 3D pit, a shovel stuck in it. It's 2 by 1, so every door's shape
+   crops a little off its sides or its top and bottom, with the pit kept in the middle. */
 .art-shoveltoss .art-felt {
   border-radius: 14px;
-  background: linear-gradient(180deg, #121c27 0, #22344a 37%, #2f5326 38%, #24431d 100%);
-  background-blend-mode: normal;
+  overflow: hidden;
+  background: #22344a;
 }
 
-.art-pit {
+.art-scene {
   position: absolute;
-  left: 50%;
-  top: 56%;
-  width: 56%;
-  height: 30%;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 40%, #6a4528, #3b2414 70%);
-  box-shadow: inset 0 6px 10px rgb(0 0 0 / 0.45), 0 0 0 3px #4a6e2c;
-}
-
-.art-shovel {
-  position: absolute;
-  left: 50%;
-  top: 14%;
-  width: 6px;
-  height: 52%;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #2b2b2b 0 10%, #b07a43 10% 78%, #9aa3ad 78% 100%);
-  transform: translateX(-50%) rotate(14deg);
-  transform-origin: 50% 100%;
+  inset: 0;
+  background: url('/art/shoveltoss.jpg') 50% 62% / cover no-repeat;
   transition: transform 0.35s var(--ease-out);
 }
 
-/* The blade: wider than the handle. */
-.art-shovel::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -4px;
-  width: 16px;
-  height: 26%;
-  transform: translateX(-50%);
-  border-radius: 2px 2px 50% 50%;
-  background: #9aa3ad;
+a.door:hover .art-scene {
+  transform: scale(1.06);
 }
 
-a.door:hover .art-shovel {
-  transform: translateX(-50%) rotate(0deg);
+/* In a small door (a phone's, the menu's), closer in on the pit so the shovel still shows. */
+.art-shoveltoss .art-felt {
+  container-type: inline-size;
+}
+
+@container (max-width: 260px) {
+  .art-scene {
+    background-size: auto 150%;
+    background-position: 53% 64%;
+  }
 }
 
 /* Roulette: a wheel on its felt. */

@@ -16,6 +16,7 @@ import { Daily } from './components/Daily.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
 import { CrapsPreview } from './components/craps/CrapsPreview.tsx';
+import { ShoveltossArt } from './components/shoveltoss/ShoveltossArt.tsx';
 import { ShoveltossPreview } from './components/shoveltoss/ShoveltossPreview.tsx';
 import { RoulettePreview } from './components/roulette/RoulettePreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
@@ -271,6 +272,8 @@ render(
     <CrapsPreview />
   ) : import.meta.env.DEV && path === '/shoveltoss-preview' ? (
     <ShoveltossPreview />
+  ) : import.meta.env.DEV && path === '/shoveltoss-art' ? (
+    <ShoveltossArt />
   ) : (
     <App />
   ),

@@ -241,8 +241,8 @@ export function GameArt({ game }: { game: GameKind }) {
     return (
       <div class="art art-shoveltoss" aria-hidden="true">
         <div class="art-felt">
-          <div class="art-pit" />
-          <div class="art-shovel" />
+          {/* A still of the 3D pit, made at /shoveltoss-art (ShoveltossArt.tsx). */}
+          <div class="art-scene" />
         </div>
       </div>
     );

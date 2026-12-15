@@ -822,9 +822,6 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'emoji':
           room.setEmoji(token, msg.emoji);
           break;
-        case 'leaderboard':
-          send({ t: 'leaderboard', board: wallets.leaderboard(token, undefined, isLeaderGame(msg.game) ? msg.game : 'all') });
-          break;
         case 'visibility':
           room.setPublic(token, Boolean(msg.public));
           break;

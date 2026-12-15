@@ -125,13 +125,15 @@ function App() {
   // supplies its table and dock, the chips in the top bar, and its own sections of the menu.
   const table = conn.table!;
   const theme = table.theme && isThemeCode(table.theme) ? table.theme : null;
-  // Leaving takes you back to the room of the game you were playing, to pick another table.
-  const leave = () => {
+  // Leaving takes you back to the room of the game you were playing, to pick another table, or
+  // from the menu's Games tab to another game's room.
+  const leaveTo = (to: string) => {
     setSheet(false);
-    const to = gamePath(table.game);
     conn.leave(to);
     setPath(to);
+    window.scrollTo(0, 0);
   };
+  const leave = () => leaveTo(gamePath(table.game));
   let play: preact.ComponentChildren;
   let bank: preact.ComponentChildren = null;
   let menuTop: preact.ComponentChildren = null;
@@ -186,7 +188,7 @@ function App() {
           <LogOut size={18} aria-hidden="true" />
           <span class="leave-label">Leave table</span>
         </button>
-        {/* Opens the table menu (code, invite link, settings, leaderboard) on a phone. */}
+        {/* Opens the table menu (other games, the table's code and settings, your profile) on a phone. */}
         <button
           class="table-btn"
           onClick={() => setSheet(true)}
@@ -205,7 +207,7 @@ function App() {
           me={conn.playerId}
           open={sheet}
           onClose={() => setSheet(false)}
-          leaderboard={conn.leaderboard}
+          onGo={leaveTo}
           send={conn.send}
           gameTop={menuTop}
         />

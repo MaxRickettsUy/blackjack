@@ -213,7 +213,7 @@ const ART: Record<Exclude<GameKind, 'roulette' | 'craps'>, Card[]> = {
   ],
 };
 
-function GameArt({ game }: { game: GameKind }) {
+export function GameArt({ game }: { game: GameKind }) {
   if (game === 'craps') {
     return (
       <div class="art art-craps" aria-hidden="true">
@@ -249,7 +249,7 @@ function GameArt({ game }: { game: GameKind }) {
 }
 
 /** The leaderboard's scene, as the games' doors have theirs: a podium on the felt, first in the middle. */
-function LeaderboardArt() {
+export function LeaderboardArt() {
   return (
     <div class="art art-leaderboard" aria-hidden="true">
       <div class="art-felt">
@@ -264,7 +264,7 @@ function LeaderboardArt() {
 }
 
 /** An in-app link: a plain link for new tabs and copied addresses, a page change otherwise. */
-function navClick(path: string, go: (path: string) => void) {
+export function navClick(path: string, go: (path: string) => void) {
   return (e: MouseEvent) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();

@@ -112,7 +112,7 @@ When your whole bankroll drops below $10, the lowest minimum of any table, you p
 
 ## Table stacks
 
-To practise with less than your whole bankroll, pick a table stack in the menu's Table tab: All (the default), $100, $250, $500 or $1,000. Your bets, doubles, splits and insurance are capped by the stack; wins and losses still come out of your bankroll, and the stack moves with them. When the stack can't cover the minimum, reload it from your bankroll. The top bar shows the stack and your whole bankroll; the leaderboard and profile always use whole bankrolls.
+To practise with less than your whole bankroll, pick a table stack in the menu's Settings tab: All (the default), $100, $250, $500 or $1,000. Your bets, doubles, splits and insurance are capped by the stack; wins and losses still come out of your bankroll, and the stack moves with them. When the stack can't cover the minimum, reload it from your bankroll. The top bar shows the stack and your whole bankroll; the leaderboard and profile always use whole bankrolls.
 
 ## Secret tables and your collection
 
@@ -122,7 +122,7 @@ Every card back you've found is also a **table look**: when you open a table of 
 
 ## Leaderboard
 
-The table menu has an all-time leaderboard for the game you're playing: the top 10 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. The full top 50 is at `/leaderboard`, linked from the lobby and the menu, overall or for one game: blackjack's profit, or Hold'em's, roulette's or craps' net winnings, each needing 20 hands (or spins) of that game. Your profile shows your Hold'em, roulette and craps records beside your blackjack one.
+The all-time leaderboard is at `/leaderboard`, linked from the lobby and from the table menu's Games tab. It shows the top 50 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. It ranks everyone overall or for one game: blackjack's profit, or Hold'em's, roulette's or craps' net winnings, each needing 20 hands (or spins) of that game. Your profile shows your Hold'em, roulette and craps records beside your blackjack one.
 
 ## Icons and reactions
 

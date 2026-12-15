@@ -2751,6 +2751,99 @@ a.door:hover .art-holdem .card {
   color: var(--text);
 }
 
+/* The menu's Games tab: the other games and the leaderboard, as small doors (the entrance's, on a
+   phone): the scene on the left, the words on the right. */
+.menu-games {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.menu-game {
+  display: flex;
+  align-items: stretch;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(0 0 0 / 0.12));
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.menu-game:hover,
+.menu-game:focus-visible {
+  border-color: rgb(201 164 92 / 0.6);
+}
+
+.menu-game .art {
+  flex: 0 0 104px;
+  aspect-ratio: auto;
+  padding: 14px 13px;
+  border-right: 1px solid var(--hair);
+}
+
+.menu-game .art-felt {
+  height: auto;
+  aspect-ratio: 3 / 2;
+  box-shadow: 0 0 0 4px var(--rail), 0 0 0 5px var(--brass-lo), 0 8px 16px -8px rgb(0 0 0 / 0.8);
+}
+
+.menu-game .art-holdem .art-felt {
+  width: 100%;
+  aspect-ratio: 1.7;
+}
+
+.menu-game .art-cards {
+  --cw: 22px;
+}
+
+.menu-game .art-holdem .art-cards {
+  --cw: 18px;
+}
+
+.menu-game .art-holdem .art-cards .card {
+  transform: translateX(calc((var(--i) - 1) * (var(--cw) + 2px)));
+}
+
+.menu-game .art-dice .cp-die {
+  /* The door's dice are drawn at 30px (an inline size); the menu's are smaller. */
+  --die: 20px !important;
+}
+
+.menu-game .art-dice {
+  gap: 6px;
+}
+
+.menu-game .art-podium .step {
+  width: 18px;
+  font-size: 10px;
+}
+
+.menu-game-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.menu-game-name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.15;
+  font-variation-settings: 'opsz' 24;
+}
+
+.menu-game-line {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .panel-title {
   margin: 0 0 12px;
   font-family: var(--serif);
@@ -2758,49 +2851,6 @@ a.door:hover .art-holdem .card {
   font-weight: 500;
   font-size: 21px;
   font-variation-settings: 'opsz' 28;
-}
-
-.pr-rank {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 18px;
-  color: var(--faint);
-  text-align: center;
-  line-height: 1.3;
-}
-
-.pr-name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.leaders {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.leader-row {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  font-size: 14px;
-}
-
-.leader-row.mine {
-  background: rgb(201 164 92 / 0.12);
-}
-
-.leader-row .pr-rank {
-  font-size: 16px;
 }
 
 /* ─── Open tables in the lobby, and the switch that lists a table ─────── */
@@ -2978,7 +3028,6 @@ a.door:hover .art-holdem .card {
   transform: translateX(18px);
 }
 
-.panel-link,
 .lobby-leaders {
   display: inline-block;
   margin-top: 8px;
@@ -2987,7 +3036,6 @@ a.door:hover .art-holdem .card {
   text-decoration: none;
 }
 
-.panel-link:hover,
 .lobby-leaders:hover {
   text-decoration: underline;
 }
@@ -3904,28 +3952,6 @@ a.door:hover .art-holdem .card {
   line-height: 1;
 }
 
-.pr-profit {
-  font-size: 13px;
-  font-weight: 600;
-  min-width: 64px;
-  text-align: right;
-  color: var(--muted);
-}
-
-.pr-profit.up {
-  color: var(--up);
-}
-
-.pr-profit.down {
-  color: var(--down);
-}
-
-.panel-empty {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--faint);
-}
-
 /* The phone menu is a sheet over the game, so it's kept tight: one header row and smaller titles. */
 @media (max-width: 960px) {
   .sidebar {
@@ -3949,9 +3975,6 @@ a.door:hover .art-holdem .card {
   .panel-title {
     margin-bottom: 6px;
     font-size: 17px;
-  }
-  .leader-row {
-    padding: 3px 8px;
   }
   /* Sections keep their size; the sheet scrolls if they don't fit. */
   .sidebar > * {
@@ -6048,12 +6071,6 @@ a.door:hover .art-holdem .card {
 
 .rl-player-bet.down {
   color: var(--down);
-}
-
-.pr-name .rl-swatch {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: -1px;
 }
 
 /* Lying across a wide screen: zero on the left, the numbers running right, the dozens and the

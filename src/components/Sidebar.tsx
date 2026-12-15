@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import type { ClientMessage, GameKind, Leaderboard, LeaderRow, TableView } from '../../shared/types.ts';
-import { money } from '../format.ts';
+import type { ClientMessage, GameKind, TableView } from '../../shared/types.ts';
 import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
 import { useShowTotals } from '../settings.ts';
 import { THEMES, isThemeCode } from '../../shared/themes.ts';
 import { useMuted } from '../sound.ts';
-import { NameIcon } from './Emoji.tsx';
+import { GAMES, GameArt, LeaderboardArt, navClick } from './Lobby.tsx';
 import { ProfileTab } from './Profile.tsx';
 
 /**
@@ -88,72 +87,7 @@ function useDragToClose(ref: { current: HTMLElement | null }, open: boolean, onC
   }, [open]);
 }
 
-function LeaderLine({ row }: { row: LeaderRow }) {
-  return (
-    <li class={`leader-row${row.you ? ' mine' : ''}`}>
-      <span class="pr-rank">{row.rank}</span>
-      <span class="pr-name">
-        <NameIcon emoji={row.emoji} />
-        {row.name}
-        {row.you && <span class="plate-you"> (you)</span>}
-      </span>
-      <span class={`pr-profit ${row.profit > 0 ? 'up' : row.profit < 0 ? 'down' : ''}`}>{money(row.profit, { sign: true })}</span>
-    </li>
-  );
-}
-
-/**
- * Everyone's all-time standings, by profit. Asked for when the panel shows (always on desktop,
- * when the sheet opens on a phone) and every half minute while it stays up.
- */
-/** The standings for the game at this table, with a link to the full leaderboard. */
-function LeaderboardPanel({ board, send, visible, game }: { board: Leaderboard | null; send: (m: ClientMessage) => void; visible: boolean; game: GameKind }) {
-  useEffect(() => {
-    if (!visible) return;
-    send({ t: 'leaderboard', game });
-    const t = setInterval(() => send({ t: 'leaderboard', game }), 30_000);
-    return () => clearInterval(t);
-  }, [visible, game]);
-  // An answer for another view (from before switching tables) isn't shown here.
-  if (board && board.game !== game) board = null;
-  const youBelow = board?.you && !board.top.some((r) => r.you);
-  // Roulette is counted in spins; the cards in hands.
-  const [one, many] = game === 'roulette' ? ['spin', 'spins'] : ['hand', 'hands'];
-  return (
-    <section class="panel">
-      <h2 class="panel-title">{{ blackjack: 'Blackjack', holdem: "Hold'em", roulette: 'Roulette', craps: 'Craps' }[game]} leaderboard</h2>
-      {!board ? (
-        <p class="panel-empty">Loading…</p>
-      ) : board.top.length === 0 ? (
-        <p class="panel-empty">Nobody's ranked yet. Play {board.minHands} {many} to get on the board.</p>
-      ) : (
-        <ol class="leaders">
-          {board.top.map((r) => (
-            <LeaderLine key={r.rank} row={r} />
-          ))}
-          {youBelow && (
-            <>
-              <li class="leader-gap" aria-hidden="true">
-                ⋯
-              </li>
-              <LeaderLine row={board.you!} />
-            </>
-          )}
-        </ol>
-      )}
-      {board && !board.you && (
-        <p class="panel-empty">
-          Play {board.minHands - board.yourHands} more {board.minHands - board.yourHands === 1 ? one : many} to be ranked.
-        </p>
-      )}
-      <a class="panel-link" href={`/leaderboard?game=${game}`}>
-        Full leaderboard →
-      </a>
-    </section>
-  );
-}
-
-/** The menu's Settings tab: per-device preferences. */
+/** The menu's Settings tab, under the table's own settings: this device's preferences. */
 function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
   const [showTotals, setShowTotals] = useShowTotals();
   const [muted, toggleMute] = useMuted();
@@ -201,15 +135,40 @@ function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
 }
 
 /**
- * The table menu, for any game: its Table tab has the invite, the game's own settings (`gameTop`,
- * such as blackjack's table stack), the lobby listing and the leaderboard.
+ * The menu's Games tab: a door to each of the other games and the leaderboard, as at the entrance.
+ * A game's door leaves this table for that game's room. The leaderboard is a page of its own (a
+ * plain link, as at the entrance), so going back returns you to your seat.
+ */
+function GamesTab({ here, onGo }: { here: GameKind; onGo: (path: string) => void }) {
+  const row = (path: string, art: ComponentChildren, name: string, line: string, leave = true) => (
+    <a key={path} class="menu-game" href={path} onClick={leave ? navClick(path, onGo) : undefined}>
+      {art}
+      <span class="menu-game-text">
+        <span class="menu-game-name">{name}</span>
+        <span class="menu-game-line">{line}</span>
+      </span>
+    </a>
+  );
+  return (
+    <nav class="menu-games" aria-label="Games">
+      {GAMES.filter((g) => g.game !== here).map((g) => row(g.path, <GameArt game={g.game} />, g.name, g.tagline))}
+      {row(`/leaderboard?game=${here}`, <LeaderboardArt />, 'Leaderboard', "Who's up the most, overall and for each game", false)}
+      <p class="listed-note">Going to another game takes you away from this table.</p>
+    </nav>
+  );
+}
+
+/**
+ * The table menu, for any game. Games leads to the other games; Settings has this table's invite,
+ * the game's own settings (`gameTop`, such as blackjack's table stack) and the lobby listing, then
+ * this device's preferences; Profile is yours.
  */
 export function Sidebar({
   table,
   me,
   open,
   onClose,
-  leaderboard,
+  onGo,
   send,
   gameTop,
 }: {
@@ -217,20 +176,13 @@ export function Sidebar({
   me: string | null;
   open: boolean;
   onClose: () => void;
-  leaderboard: Leaderboard | null;
+  /** Leave the table for another game's room. */
+  onGo: (path: string) => void;
   send: (m: ClientMessage) => void;
   gameTop?: ComponentChildren;
 }) {
-  // On a phone the sidebar is a sheet that's only visible while open; on desktop it always is.
-  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 961px)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 961px)');
-    const on = () => setWide(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'lobby' | 'settings' | 'profile'>('lobby');
+  const [tab, setTab] = useState<'games' | 'settings' | 'profile'>('games');
   const sheet = useRef<HTMLElement>(null);
   useDragToClose(sheet, open, onClose);
   const invite = `${location.origin}/t/${table.code}`;
@@ -245,8 +197,14 @@ export function Sidebar({
     }
   };
 
+  const tabButton = (id: typeof tab, label: string) => (
+    <button type="button" role="tab" class={`menu-tab${tab === id ? ' on' : ''}`} aria-selected={tab === id} onClick={() => setTab(id)}>
+      {label}
+    </button>
+  );
+
   return (
-    <aside class={`sidebar${open ? ' open' : ''}`} aria-label="Table details" ref={sheet}>
+    <aside class={`sidebar${open ? ' open' : ''}`} aria-label="Table menu" ref={sheet}>
       <div class="sheet-head">
         <span class="sheet-grip" aria-hidden="true" />
         <button class="btn ghost small sheet-close" onClick={onClose}>
@@ -255,65 +213,47 @@ export function Sidebar({
       </div>
 
       <div class="menu-tabs" role="tablist" aria-label="Menu">
-        <button type="button" role="tab" class={`menu-tab${tab === 'lobby' ? ' on' : ''}`} aria-selected={tab === 'lobby'} onClick={() => setTab('lobby')}>
-          Table
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class={`menu-tab${tab === 'settings' ? ' on' : ''}`}
-          aria-selected={tab === 'settings'}
-          onClick={() => setTab('settings')}
-        >
-          Settings
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class={`menu-tab${tab === 'profile' ? ' on' : ''}`}
-          aria-selected={tab === 'profile'}
-          onClick={() => setTab('profile')}
-        >
-          Profile
-        </button>
+        {tabButton('games', 'Games')}
+        {tabButton('settings', 'Settings')}
+        {tabButton('profile', 'Profile')}
       </div>
 
       {tab === 'profile' ? (
         <ProfileTab />
-      ) : tab === 'settings' ? (
-        <SettingsTab send={send} />
+      ) : tab === 'games' ? (
+        <GamesTab here={table.game} onGo={onGo} />
       ) : (
         <>
-      <div class="invite">
-        <div>
-          {/* A secret table goes by its name; a table wearing a chosen look is just a table. */}
-          <span class="invite-label">{table.secret && table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
-          <span class="invite-code">{table.code}</span>
-        </div>
-        <button class="btn ghost small" onClick={copy}>
-          {copied ? 'Link copied' : 'Copy invite link'}
-        </button>
-      </div>
+          <div class="invite">
+            <div>
+              {/* A secret table goes by its name; a table wearing a chosen look is just a table. */}
+              <span class="invite-label">{table.secret && table.theme && isThemeCode(table.theme) ? THEMES[table.theme].name : 'Table code'}</span>
+              <span class="invite-code">{table.code}</span>
+            </div>
+            <button class="btn ghost small" onClick={copy}>
+              {copied ? 'Link copied' : 'Copy invite link'}
+            </button>
+          </div>
 
-      {gameTop}
+          {gameTop}
 
-      {/* Themed tables stay private, so they have no switch. */}
-      {!table.secret && table.players.some((p) => p.id === me) && (
-        <label class="listed">
-          <span>
-            Listed in the lobby
-            <span class="listed-note">{table.public ? 'Anyone can find and join this table' : 'Only people with the code can join'}</span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={table.public}
-            onChange={(e) => send({ t: 'visibility', public: e.currentTarget.checked })}
-          />
-        </label>
-      )}
+          {/* Themed tables stay private, so they have no switch. */}
+          {!table.secret && table.players.some((p) => p.id === me) && (
+            <label class="listed">
+              <span>
+                Listed in the lobby
+                <span class="listed-note">{table.public ? 'Anyone can find and join this table' : 'Only people with the code can join'}</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={table.public}
+                onChange={(e) => send({ t: 'visibility', public: e.currentTarget.checked })}
+              />
+            </label>
+          )}
 
-      <LeaderboardPanel board={leaderboard} send={send} visible={(open || wide) && tab === 'lobby'} game={table.game} />
+          <SettingsTab send={send} />
         </>
       )}
     </aside>

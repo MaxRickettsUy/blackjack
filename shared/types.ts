@@ -304,8 +304,6 @@ export type ClientMessage =
       emoji?: string | null;
     }
   | { t: 'emoji'; emoji: string | null }
-  /** The standings: everything, or one game's. */
-  | { t: 'leaderboard'; game?: LeaderGame }
   /** A move at a Hold'em table: fold, check, call, bet, raise or all in. */
   | { t: 'poker'; action: PokerAction }
   /** At a Hold'em table between hands: top your chips back up, or sit out of hands and come back. */
@@ -341,7 +339,6 @@ export type ServerMessage =
   | { t: 'state'; state: TableView }
   | { t: 'error'; message: string; fatal?: boolean }
   | { t: 'left' }
-  | { t: 'leaderboard'; board: Leaderboard }
   /** Your buyback mini game, as it stands; null once it's collected. */
   | { t: 'buyback'; view: BuybackView | null }
   /** You found a secret themed table: its card back is now in your collection. */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { BuybackView } from '../shared/buyback.ts';
-import type { ClientMessage, GameKind, Leaderboard, Profile, ServerMessage, TableView } from '../shared/types.ts';
+import type { ClientMessage, GameKind, Profile, ServerMessage, TableView } from '../shared/types.ts';
 
 // Storage keys keep the app's old name: changing them would make every returning player a
 // stranger to the server, losing their seat and bankroll.
@@ -98,8 +98,6 @@ export interface Connection {
   reactions: Reaction[];
   /** Change your icon: saved on this device, and shown at the table if you're seated. */
   setEmoji(emoji: string | null): void;
-  /** The all-time leaderboard, once asked for. */
-  leaderboard: Leaderboard | null;
   /** Your buyback mini game while one is open. */
   buyback: BuybackView | null;
   /** A secret table's card back you just collected, until the reward pop-up is dismissed. */
@@ -114,7 +112,6 @@ export function useConnection(): Connection {
   const [error, setError] = useState<Connection['error']>(null);
   const [skew, setSkew] = useState(0);
   const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [leaderboard, setLeaderboard] = useState<Leaderboard | null>(null);
   const [unlocked, setUnlocked] = useState<string | null>(null);
   const [buyback, setBuyback] = useState<BuybackView | null>(null);
   const ws = useRef<WebSocket | null>(null);
@@ -146,6 +143,9 @@ export function useConnection(): Connection {
       );
     };
     sock.onmessage = (ev) => {
+      // After leaving (or reconnecting), the old socket can still deliver a last update before it
+      // closes; it would put the table you left back.
+      if (ws.current !== sock) return;
       const msg = JSON.parse(ev.data) as ServerMessage;
       switch (msg.t) {
         case 'welcome':
@@ -182,9 +182,6 @@ export function useConnection(): Connection {
           break;
         case 'unlocked':
           setUnlocked(msg.theme);
-          break;
-        case 'leaderboard':
-          setLeaderboard(msg.board);
           break;
         case 'left':
           break;
@@ -261,5 +258,5 @@ export function useConnection(): Connection {
 
   const dismissUnlocked = useCallback(() => setUnlocked(null), []);
 
-  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, leaderboard, unlocked, dismissUnlocked, buyback };
+  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, unlocked, dismissUnlocked, buyback };
 }

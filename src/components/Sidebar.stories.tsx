@@ -7,7 +7,7 @@ import { RouletteBank } from '../games/roulette.tsx';
 import { sampleTable as sampleHoldem } from './holdem/samples.ts';
 import { sampleCraps } from './craps/samples.ts';
 import { sampleRoulette } from './roulette/samples.ts';
-import { sampleLeaderboard, sampleRound } from './samples.ts';
+import { sampleRound } from './samples.ts';
 import { Sidebar } from './Sidebar.tsx';
 
 type Game = 'blackjack' | 'holdem' | 'roulette' | 'craps';
@@ -35,8 +35,8 @@ function parts(game: Game) {
 }
 
 /**
- * The table menu: the table's code and invite link, the game's own settings, the lobby listing
- * and the leaderboard. A side panel on a wide screen, a sheet from the bottom on a phone.
+ * The table menu: the other games and the leaderboard; the table's code, invite link, the game's
+ * own settings and the lobby listing, then this device's settings; and your profile. A side panel on a wide screen, a sheet from the bottom on a phone.
  */
 const meta: Meta<{ game: Game }> = {
   title: 'Shared/Table menu',
@@ -52,7 +52,7 @@ export const Menu: Story = {
     const { table, top } = parts(game);
     return (
       <div class="room" style={{ height: '100dvh', minHeight: '700px', justifyContent: 'flex-end' }}>
-        <Sidebar table={table} me="me" open onClose={() => {}} leaderboard={sampleLeaderboard(game)} send={() => {}} gameTop={top} />
+        <Sidebar table={table} me="me" open onClose={() => {}} onGo={() => {}} send={() => {}} gameTop={top} />
       </div>
     );
   },

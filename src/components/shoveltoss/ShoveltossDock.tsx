@@ -154,12 +154,6 @@ export function ShoveltossDock({
           </button>
           <button type="button" class="btn primary rl-spin" disabled={!total} onClick={() => onMove({ kind: 'ready', ready: true })}>
             Toss{total ? ` ${money(total)}` : ''}
-            {/* It goes up when the clock runs out, with your chips if they're down. */}
-            {counting && (
-              <span class="rl-spin-clock">
-                <Countdown deadline={view.deadline} skew={skew} />s
-              </span>
-            )}
           </button>
         </div>
       </section>

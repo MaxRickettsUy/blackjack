@@ -1,7 +1,6 @@
 import { Eraser, Repeat2, Undo2 } from 'lucide-preact';
-import { useState } from 'preact/hooks';
 import { BUYBACK_BELOW } from '../../../shared/buyback.ts';
-import { type Bets, LANDING_NAMES, LIMITS, type ShovelMove, type ShovelPlayerView, type ShoveltossView, TOSS_MS, betTotal, betsProblem, scaleBets } from '../../../shared/shoveltoss.ts';
+import { type Bets, LANDING_NAMES, LIMITS, type ShovelMove, type ShovelPlayerView, type ShoveltossView, betTotal, betsProblem, scaleBets } from '../../../shared/shoveltoss.ts';
 import { money } from '../../format.ts';
 import { Chip, type Denomination } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
@@ -21,20 +20,6 @@ export type Placing = Denomination | 'eraser';
 function nameList(list: ShovelPlayerView[]) {
   const n = list.map((p) => p.name);
   return n.length <= 2 ? n.join(' and ') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
-}
-
-/**
- * How long until the shovel comes down: a bar along the top of the dock that fills as it's in the
- * air, full as it lands, where the betting clock drained. Worked out once, as it appears (joining
- * mid-toss starts it part full), then left to CSS.
- */
-function TossBar({ deadline, skew }: { deadline: number | null; skew: number }) {
-  const [left] = useState(() => (deadline ? Math.max(0, Math.min(TOSS_MS, deadline - (Date.now() + skew))) : TOSS_MS));
-  return (
-    <span class="timer-bar sv-toss-bar" role="progressbar" aria-label="Time until the shovel lands">
-      <span style={{ '--from': 1 - left / TOSS_MS, animationDuration: `${left}ms` }} />
-    </span>
-  );
 }
 
 export function ShoveltossDock({
@@ -185,7 +170,6 @@ export function ShoveltossDock({
   if (view.phase === 'tossing') {
     return (
       <section class="dock rl-dock">
-        <TossBar key={view.toss} deadline={view.deadline} skew={skew} />
         <p class="dock-note rl-dock-note">{riding ? `No more bets. You have ${money(riding)} on this toss.` : "No more bets. You're in on the next toss."}</p>
       </section>
     );

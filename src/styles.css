@@ -8455,22 +8455,6 @@ button.c-ring {
   text-shadow: 0 1px 4px rgb(0 0 0 / 0.7);
 }
 
-/* The dock's bar while the shovel is in the air: fills until it lands. */
-.sv-toss-bar span {
-  transform: none;
-  transition: none;
-  animation: sv-fill linear both;
-}
-
-@keyframes sv-fill {
-  from {
-    transform: scaleX(var(--from, 0));
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .sv-call-word {
   display: inline-block;
   font-family: var(--serif);

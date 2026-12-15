@@ -74,10 +74,12 @@ export const SecretTablesIntro: StoryObj = {
 };
 
 /** Finding a secret table: its card back joins your collection, and the reward goes in your bankroll. */
-export const CardBackUnlocked: StoryObj<{ theme: string }> = {
-  args: { theme: 'MEOW' },
+export const CardBackUnlocked: StoryObj<{ theme: string; gift: boolean }> = {
+  args: { theme: 'MEOW', gift: false },
   argTypes: { theme: { control: 'select', options: THEME_CODES } },
-  render: ({ theme }) => <UnlockPopup theme={theme} reward={FIND_REWARD} onClose={() => {}} onViewCollection={() => {}} />,
+  render: ({ theme, gift }) => (
+    <UnlockPopup theme={theme} reward={FIND_REWARD} kicker={gift ? 'Merry Christmas' : undefined} onClose={() => {}} onViewCollection={() => {}} />
+  ),
 };
 
 /** A card back in the collection, found or still locked. */

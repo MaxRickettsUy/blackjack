@@ -1130,10 +1130,77 @@ a.door:hover .art-holdem .card {
 }
 
 .table-col {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+}
+
+/* Snow over the Holiday table (src/components/Snow.tsx). Each flake's column is the table's full
+   height, with the flake at its foot: moving the column from one height up to none carries the
+   flake from just above the table to its bottom. The flake sways on its own as it falls. Above the
+   table and dock, under the phone menu (30) and pop-ups. */
+.snow {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snow-fall {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  animation: snow-fall linear infinite;
+}
+
+.snow-flake {
+  position: absolute;
+  bottom: 0;
+  display: block;
+  color: #fffdf6;
+  filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.5));
+  animation: snow-sway ease-in-out infinite alternate;
+}
+
+.snow-flake svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.snow-dot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 45%, rgb(255 255 255 / 0) 72%);
+}
+
+@keyframes snow-fall {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(16px);
+  }
+}
+
+@keyframes snow-sway {
+  from {
+    transform: translateX(calc(var(--drift) * -0.5)) rotate(-20deg);
+  }
+  to {
+    transform: translateX(calc(var(--drift) * 0.5)) rotate(20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
 }
 
 .stage-box {

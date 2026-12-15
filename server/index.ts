@@ -10,6 +10,7 @@ import { FIND_REWARD, THEME_CODES, isThemeCode } from '../shared/themes.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
 import { Buybacks } from './buyback.ts';
 import { creditDaily, dailyAvailable } from './daily.ts';
+import { giveGifts } from './gifts.ts';
 import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable, saveTable } from './games.ts';
 import type { HoldemRoom } from './holdem/room.ts';
@@ -721,9 +722,13 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         send({ t: 'welcome', code: room.code, playerId: player.id });
         room.connect(token);
         // The first visit to a secret themed table adds its card back to your collection and
-        // FIND_REWARD to your bankroll, which everyone at the table sees straight away.
-        if (room.theme && findSecretTable(wallets.get(token), room.theme)) {
-          send({ t: 'unlocked', theme: room.theme, reward: FIND_REWARD });
+        // FIND_REWARD to your bankroll; so does a gift from the house that's due (server/gifts.ts).
+        // Everyone at the table sees the new bankroll straight away.
+        const w = wallets.get(token);
+        const found = room.theme && findSecretTable(w, room.theme) ? [{ theme: room.theme }] : [];
+        const gifts = giveGifts(w, msg.tz);
+        for (const u of [...found, ...gifts]) send({ t: 'unlocked', reward: FIND_REWARD, ...u });
+        if (found.length || gifts.length) {
           broadcast(room);
           scheduleSave();
         }

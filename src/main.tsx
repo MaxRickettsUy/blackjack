@@ -20,6 +20,7 @@ import { RoulettePreview } from './components/roulette/RoulettePreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby, gamePath } from './components/Lobby.tsx';
 import { Secrets } from './components/Secrets.tsx';
+import { Snow } from './components/Snow.tsx';
 import { ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { money } from './format.ts';
@@ -202,7 +203,11 @@ function App() {
         </button>
       </header>
       <main class="room">
-        <div class="table-col">{play}</div>
+        <div class="table-col">
+          {play}
+          {/* The Holiday table's snow, whichever game is wearing it. */}
+          {theme === 'XMAS' && <Snow />}
+        </div>
         {sheet && <div class="sheet-backdrop" onClick={() => setSheet(false)} />}
         <Sidebar
           table={table}
@@ -226,8 +231,10 @@ function App() {
       )}
       {conn.unlocked && (
         <UnlockPopup
+          key={conn.unlocked.theme}
           theme={conn.unlocked.theme}
           reward={conn.unlocked.reward}
+          kicker={conn.unlocked.kicker}
           onClose={conn.dismissUnlocked}
           onViewCollection={() => {
             conn.dismissUnlocked();

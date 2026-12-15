@@ -88,6 +88,13 @@ export const lastTable = () => store(TABLE_KEY);
 
 export type Status = 'idle' | 'connecting' | 'open' | 'reconnecting';
 
+/** A secret table you found, or one the house gave you (`kicker` says why), and what it paid. */
+export interface Unlock {
+  theme: string;
+  reward: number;
+  kicker?: string;
+}
+
 export interface Connection {
   status: Status;
   table: TableView | null;
@@ -106,7 +113,7 @@ export interface Connection {
   /** Your buyback mini game while one is open. */
   buyback: BuybackView | null;
   /** A secret table you just found, its card back and what it added to your bankroll, until the pop-up is dismissed. */
-  unlocked: { theme: string; reward: number } | null;
+  unlocked: Unlock | null;
   dismissUnlocked(): void;
 }
 
@@ -117,7 +124,8 @@ export function useConnection(): Connection {
   const [error, setError] = useState<Connection['error']>(null);
   const [skew, setSkew] = useState(0);
   const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [unlocked, setUnlocked] = useState<{ theme: string; reward: number } | null>(null);
+  // In turn: a find and a gift can come on the same sit-down.
+  const [unlocks, setUnlocks] = useState<Unlock[]>([]);
   const [buyback, setBuyback] = useState<BuybackView | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string; game?: GameKind; stakes?: string; look?: string | null } | null>(null);
@@ -186,7 +194,7 @@ export function useConnection(): Connection {
           setBuyback(msg.view);
           break;
         case 'unlocked':
-          setUnlocked({ theme: msg.theme, reward: msg.reward });
+          setUnlocks((u) => [...u, { theme: msg.theme, reward: msg.reward, kicker: msg.kicker }]);
           break;
         case 'left':
           break;
@@ -261,7 +269,7 @@ export function useConnection(): Connection {
     [send],
   );
 
-  const dismissUnlocked = useCallback(() => setUnlocked(null), []);
+  const dismissUnlocked = useCallback(() => setUnlocks((u) => u.slice(1)), []);
 
-  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, unlocked, dismissUnlocked, buyback };
+  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, unlocked: unlocks[0] ?? null, dismissUnlocked, buyback };
 }

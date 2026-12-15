@@ -14,7 +14,7 @@ import { type Wallet, creditGift } from './wallets.ts';
 const MIN_GAP = 12 * 60 * 60 * 1000;
 
 /** The calendar day of `at` in a time zone, like 2026-12-10. */
-function dayOf(at: number, timeZone: string) {
+export function dayOf(at: number, timeZone: string) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
 }
 

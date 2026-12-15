@@ -5,6 +5,7 @@ import { HoldemRoom } from '../server/holdem/room.ts';
 import { Room } from '../server/room.ts';
 import { Wallets, findSecretTable, profitOf } from '../server/wallets.ts';
 import { FIND_REWARD } from '../shared/themes.ts';
+import { giveGifts } from '../server/gifts.ts';
 
 /** Collected card backs as table looks (docs/casino-plan.md, part 3). */
 
@@ -89,5 +90,37 @@ describe('finding a secret table', () => {
 
     assert.equal(findSecretTable(w, 'WOOF'), true, 'each table pays once');
     assert.equal(w.bankroll, 1_000 + 2 * FIND_REWARD);
+  });
+});
+
+describe('the Christmas gift', () => {
+  const at = (iso: string) => new Date(iso).getTime();
+
+  test('from Christmas Day where you are, XMAS and $1,000, once', () => {
+    const w = new Wallets(() => false).get('tok-christmas-00001');
+    assert.deepEqual(giveGifts(w, 'America/New_York', at('2026-12-24T23:00:00-05:00')), [], 'not on Christmas Eve');
+    assert.equal(w.bankroll, 1_000);
+    assert.deepEqual(giveGifts(w, 'America/New_York', at('2026-12-25T00:30:00-05:00')), [{ theme: 'XMAS', kicker: 'Merry Christmas' }]);
+    assert.deepEqual(w.backs, ['XMAS']);
+    assert.equal(w.bankroll, 1_000 + FIND_REWARD);
+    assert.deepEqual(giveGifts(w, 'America/New_York', at('2026-12-26T12:00:00-05:00')), [], 'once');
+    assert.equal(w.bankroll, 1_000 + FIND_REWARD);
+  });
+
+  test('it goes by your own time zone, and later visits still get it', () => {
+    const tokyo = new Wallets(() => false).get('tok-christmas-00002');
+    const la = new Wallets(() => false).get('tok-christmas-00003');
+    const moment = at('2026-12-25T02:00:00Z'); // Christmas morning in Tokyo, Christmas Eve in Los Angeles
+    assert.equal(giveGifts(tokyo, 'Asia/Tokyo', moment).length, 1);
+    assert.equal(giveGifts(la, 'America/Los_Angeles', moment).length, 0);
+    assert.equal(giveGifts(la, 'America/Los_Angeles', at('2027-01-10T12:00:00Z')).length, 1, 'still there after Christmas');
+  });
+
+  test('someone who found the Holiday table already gets nothing more', () => {
+    const w = new Wallets(() => false).get('tok-christmas-00004');
+    findSecretTable(w, 'XMAS');
+    const bank = w.bankroll;
+    assert.deepEqual(giveGifts(w, 'UTC', at('2026-12-25T12:00:00Z')), []);
+    assert.equal(w.bankroll, bank);
   });
 });

@@ -35,8 +35,8 @@ function Game({ name, net, four, children }: { name: string; net: number; four?:
  * game they've played, with what they're up or down at it.
  */
 export function RecordStats({ record }: { record: PlayerRecord }) {
-  const { stats, holdem, roulette, craps, shoveltoss } = record;
-  const rounds = stats.hands + (holdem?.hands ?? 0) + (roulette?.spins ?? 0) + (craps?.hands ?? 0) + (shoveltoss?.tosses ?? 0);
+  const { stats, holdem, roulette, craps, shoveltoss, baccarat } = record;
+  const rounds = stats.hands + (holdem?.hands ?? 0) + (roulette?.spins ?? 0) + (craps?.hands ?? 0) + (shoveltoss?.tosses ?? 0) + (baccarat?.rounds ?? 0);
   if (rounds === 0) return <p class="profile-note">No hands played yet.</p>;
   return (
     <section class="stats" aria-label="Stats">
@@ -58,6 +58,13 @@ export function RecordStats({ record }: { record: PlayerRecord }) {
             <Stat value={holdem.hands} label="Hands" />
             <Stat value={holdem.won} label="Pots won" />
             <Stat value={money(holdem.biggestPot)} label="Biggest pot" />
+          </Game>
+        )}
+        {baccarat && baccarat.rounds > 0 && (
+          <Game name="Baccarat" net={baccarat.net}>
+            <Stat value={baccarat.rounds} label="Rounds" />
+            <Stat value={pct(baccarat.won, baccarat.rounds)} label="Won" />
+            <Stat value={money(baccarat.biggestWin)} label="Best round" />
           </Game>
         )}
         {roulette && roulette.spins > 0 && (

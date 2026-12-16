@@ -6,9 +6,9 @@ import { playerToken } from '../net.ts';
 import { NameIcon } from './Emoji.tsx';
 import { BackToTable, PageBar } from './PageBar.tsx';
 
-/** What a view counts: hands at the card games and craps (a shooter's hand), spins at roulette, tosses at Shoveltoss, and rounds of any overall. */
+/** What a view counts: hands at the card games and craps (a shooter's hand), spins at roulette, tosses at Shoveltoss, and rounds of baccarat or of any overall. */
 const unit = (game: LeaderGame): [string, string] =>
-  game === 'roulette' ? ['spin', 'spins'] : game === 'shoveltoss' ? ['toss', 'tosses'] : game === 'all' ? ['round', 'rounds'] : ['hand', 'hands'];
+  game === 'roulette' ? ['spin', 'spins'] : game === 'shoveltoss' ? ['toss', 'tosses'] : game === 'all' || game === 'baccarat' ? ['round', 'rounds'] : ['hand', 'hands'];
 
 function Row({ row, game }: { row: LeaderRow; game: LeaderGame }) {
   return (
@@ -34,6 +34,7 @@ const VIEWS: { game: LeaderGame; label: string }[] = [
   { game: 'all', label: 'Overall' },
   { game: 'blackjack', label: 'Blackjack' },
   { game: 'holdem', label: "Hold'em" },
+  { game: 'baccarat', label: 'Baccarat' },
   { game: 'roulette', label: 'Roulette' },
   { game: 'craps', label: 'Craps' },
   { game: 'shoveltoss', label: 'Shoveltoss' },

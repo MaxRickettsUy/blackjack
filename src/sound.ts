@@ -639,3 +639,33 @@ export function useShoveltossSounds(table: { phase: string; toss: number; landin
     }
   }, [table.phase, table.toss]);
 }
+
+// ─── Baccarat ────────────────────────────────────────────────────────────
+
+/**
+ * Baccarat's sounds: a swish for each card out of the shoe (the four of the deal one after
+ * another), the turn-over as each card is shown, and your winnings pushed across or your chips
+ * swept at the result.
+ */
+export function useBaccaratSounds(
+  table: { phase: string; round: number; hands: { player: { id: string; hidden?: true }[]; banker: { id: string; hidden?: true }[] }; players: { id: string; lastNet: number | null; bets: Record<string, number | undefined> }[] },
+  me: string | null,
+) {
+  const prev = useRef<{ round: number; out: number; up: number; phase: string } | null>(null);
+  useEffect(() => {
+    const cards = [...table.hands.player, ...table.hands.banker];
+    const now = { round: table.round, out: cards.length, up: cards.filter((c) => !c.hidden).length, phase: table.phase };
+    const was = prev.current;
+    prev.current = now;
+    if (!was) return;
+    const before = was.round === now.round ? was : { out: 0, up: 0, phase: 'betting' };
+    // As the cards leave the shoe (DEAL_STEP apart in BaccaratTable).
+    for (let i = 0; i < now.out - before.out; i++) playDeal(i * 0.26);
+    if (now.up > before.up) playFlip();
+    if (now.phase === 'result' && before.phase !== 'result') {
+      const mine = table.players.find((p) => p.id === me);
+      if (mine?.lastNet && mine.lastNet > 0) playPayout(false, 0.5);
+      else if (mine?.lastNet && mine.lastNet < 0) setTimeout(playChipsClear, 1_100);
+    }
+  }, [table.round, table.phase, table.hands.player.length, table.hands.banker.length, table.hands.player.filter((c) => !c.hidden).length, table.hands.banker.filter((c) => !c.hidden).length]);
+}

@@ -17,6 +17,8 @@ House players, or NPCs, keep tables lively when friends aren't around. They sit 
 | `test/craps.test.ts` | Craps' NPC tests: each personality alone over thousands of throws, and a table of them with people |
 | `server/shoveltoss/npc.ts` | Shoveltoss' personalities and what each bets |
 | `test/shoveltoss.test.ts` | Shoveltoss' NPC tests: every kind's bets are within the rules, whatever its bankroll |
+| `server/baccarat/npc.ts` | Baccarat's personalities and what each bets |
+| `test/baccarat.test.ts` | Baccarat's NPC tests: every kind within the rules over thousands of rounds, and the streak chaser, chopper and tie hunter reading the scoreboard |
 
 ## Coming and going (every game)
 
@@ -44,7 +46,7 @@ Weekends add 0.2, up to a maximum of 0.95. A weekend runs from Friday 5pm to Mon
   - Two short of the target or more: two arrive.
   - One short: one arrives half the time.
   - Over the target: one leaves 35% of the time.
-- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30, craps 2 to 6 shooters' hands, Shoveltoss 8 to 30) and then "cashes out" or "leaves the table".
+- **Leaving on their own:** each NPC stays a set number of rounds (blackjack 6 to 30, Hold'em 10 to 39, roulette 8 to 30, craps 2 to 6 shooters' hands, Shoveltoss 8 to 30, baccarat 10 to 40) and then "cashes out" or "leaves the table".
 - **Craps counts in hands, not throws:** NPCs arrive and leave only when a shooter's hand ends, never while they hold the dice, and the last person leaving takes them all, whatever they have on the felt.
 - **Hold'em's floor:** a poker table always has at least **two** NPCs while a person is seated, whatever the hour, in whatever seats people (and anyone waiting for one) leave free. Five people leave room for one, six for none. One who leaves is replaced straight away, rather than drifting back in with the next hand. The floor is `npcFloor` in `server/table.ts`, set by `server/holdem/room.ts`; the other games have none.
 - **Making room:** when people take seats, NPCs over the new limit "leave to make room", from the highest-numbered seat down.
@@ -233,6 +235,22 @@ As at roulette, they put their chips down the moment betting opens, and the shov
 
 - **Bankroll:** they sit down with 30 to 80 times their unit, to the nearest $5 and at least $50, and buy that much again once they can't cover their unit.
 - **Within limits:** bets they can't cover are dropped, keeping In or Out first, so they never go over their bankroll or $5,000.
+
+## Baccarat NPCs
+
+As at Shoveltoss, they put their chips down the moment betting opens, and the cards never come out for NPCs alone. Each one sits a round out 8% of the time. The streak chaser and the chopper read this shoe's scoreboard, as real players do; neither does any better for it, since every round is independent.
+
+| Kind | Weight | Unit | How they bet |
+|---|---|---|---|
+| Banker loyalist | 3 | $10, $25, $50 or $100 | Banker, every round |
+| Player loyalist | 2 | $10, $25 or $50 | Player, every round |
+| Streak chaser | 2 | $5, $10 or $25 | Whichever side won last (a tie doesn't count), doubling while that side keeps winning, up to eight times their unit, and back to their unit when it loses |
+| Chopper | 2 | $10 or $25 | Against whichever side won last |
+| Tie hunter | 1 | $10 or $25 | Banker, and $5 on Tie once there hasn't been one for 8 to 12 rounds |
+| Pair dabbler | 1 | $10 or $25 | Banker (60%) or Player, and $5 on a Pair 30% of the time |
+
+- **Bankroll:** they sit down with 30 to 80 times their unit, to the nearest $5 and at least $50, and buy that much again once they can't cover their unit.
+- **Within limits:** bets they can't cover are dropped, keeping Banker or Player first, so they never go over their bankroll or $5,000.
 
 ## Adjusting them
 

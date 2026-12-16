@@ -30,7 +30,7 @@ export function saveTable(table: AnyTable): TableSnapshot {
 }
 
 /** The games a new table can be opened for. A game not listed here is refused, and its saved tables left out. */
-export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem', 'roulette', 'craps', 'shoveltoss'];
+export const OPEN_GAMES: readonly GameKind[] = ['blackjack', 'holdem', 'roulette', 'craps', 'shoveltoss', 'baccarat'];
 
 export const GAME_NAMES: Record<GameKind, string> = { blackjack: 'Blackjack', holdem: "Texas Hold'em", roulette: 'Roulette', craps: 'Craps', shoveltoss: 'Shoveltoss', baccarat: 'Baccarat' };
 

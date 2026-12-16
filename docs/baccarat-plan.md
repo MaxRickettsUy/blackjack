@@ -4,7 +4,14 @@ Part 7 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roule
 
 The lobby's fifth door. Everyone at the table backs the **Player** hand, the **Banker** hand or a **Tie** on one shared layout, the dealer deals both hands once, and the whole table sweats the same reveal. It sits between the games we have: cards and a shoe like blackjack, one shared result like roulette, and no decisions once the cards are out. That makes it cheap to build, but it also means the fun has to come from the reveal and the scoreboard (6.7), not from choices.
 
-Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Nothing here is built yet.
+Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Phases 6a to 6d are built; the release is still to come.
+
+**As built, where it differs from the plan:**
+
+- **Pace:** the 20 second clock starts as betting opens, as at Shoveltoss and craps, rather than with the first person ready. A clock that runs out with nothing down stops until someone bets.
+- **Saves:** the scoreboard isn't saved. The shoe is reshuffled after a restart, and the scoreboard clears with it (6.8 said both).
+- **The layout:** a grid rather than a curve: Player and Banker across, under the hands they match, and the two Pairs either side of Tie under them, the same on a phone and a wide screen.
+- **The scoreboard:** a strip of the last results, newest first, with the shoe's count of each, across the top on every screen; pressing it opens the whole bead road.
 
 ## 6.1 Decisions
 
@@ -121,7 +128,7 @@ A baccarat table saves its code, look, listing, round count, this shoe's results
 | **6a. Engine** | `shared/baccarat.ts` and `server/baccarat/room.ts`: rules, betting, the deal and reveal, paying, timers, saves; no UI | Every drawing rule matches the table in 6.2, tested case by case; the edges in 6.2 come out of a full walk of the shoe; no chip is created or lost over thousands of random rounds; no card shows early; saves come back |
 | **6b. NPCs** | The six personalities and NPC seating | NPC-only rounds run thousands of times within the limits; the streak chaser and chopper follow the scoreboard |
 | **6c. UI** | The table for phone and desktop, the layout, the scoreboard, the lobby door and room | A full session with friends and NPCs on phones |
-| **6d. Polish and release** | Sounds, profile stats, the leaderboard's baccarat view, README | Released as **0.14.0** |
+| **6d. Polish and release** | Sounds, profile stats, the leaderboard's baccarat view, README | Released as **0.15.0** |
 
 ## 6.11 Later
 

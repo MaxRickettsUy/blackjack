@@ -32,6 +32,8 @@ import { BlackjackBank, BlackjackPlay, BlackjackStackSetting } from './games/bla
 import { HoldemBank, HoldemPlay, HoldemSeatSettings } from './games/holdem.tsx';
 import { CrapsBank, CrapsPlay, CrapsSeatSettings } from './games/craps.tsx';
 import { ShoveltossBank, ShoveltossPlay } from './games/shoveltoss.tsx';
+import { BaccaratBank, BaccaratPlay } from './games/baccarat.tsx';
+import { BaccaratPreview } from './components/baccarat/BaccaratPreview.tsx';
 import { RouletteBank, RoulettePlay } from './games/roulette.tsx';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
@@ -93,7 +95,7 @@ function App() {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    // Your chips at this table: blackjack's bankroll (or stack), your Hold'em stack, or your bankroll at roulette, craps and Shoveltoss.
+    // Your chips at this table: blackjack's bankroll (or stack), your Hold'em stack, or your bankroll at roulette, craps, Shoveltoss and baccarat.
     const chips = me ? ('bankroll' in me ? me.bankroll : 'stack' in me ? me.stack : me.bank) : null;
     // Away from a table, the lobby names its own page.
     if (conn.table) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
@@ -173,7 +175,9 @@ function App() {
       menuTop = <CrapsSeatSettings me={me} send={conn.send} />;
     }
   } else {
-    play = null;
+    const me = table.players.find((p) => p.id === conn.playerId);
+    play = <BaccaratPlay table={table} conn={conn} />;
+    if (me) bank = <BaccaratBank me={me} net={table.nets[me.id]} />;
   }
 
   return (
@@ -257,7 +261,7 @@ function App() {
 
 const path = location.pathname.replace(/\/$/, '');
 render(
-  // The card gallery and the Hold'em, roulette, craps and Shoveltoss previews are development tools: production builds leave them out.
+  // The card gallery and the Hold'em, roulette, craps, Shoveltoss and baccarat previews are development tools: production builds leave them out.
   path === '/leaderboard' ? (
     <LeaderboardPage />
   ) : path === '/profile' ? (
@@ -274,6 +278,8 @@ render(
     <CrapsPreview />
   ) : import.meta.env.DEV && path === '/shoveltoss-preview' ? (
     <ShoveltossPreview />
+  ) : import.meta.env.DEV && path === '/baccarat-preview' ? (
+    <BaccaratPreview />
   ) : import.meta.env.DEV && path === '/shoveltoss-art' ? (
     <ShoveltossArt />
   ) : (

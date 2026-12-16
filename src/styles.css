@@ -571,8 +571,7 @@ input {
   margin: 14px auto 0;
 }
 
-/* A door for each game: its table in miniature over its name. Five doors: three across, then
-   the last two wider under them. */
+/* A door for each game: its table in miniature over its name, three across. */
 .doors {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -581,15 +580,6 @@ input {
 
 .doors > .door {
   grid-column: span 2;
-}
-
-.doors > .door:nth-child(n + 4) {
-  grid-column: span 3;
-}
-
-/* The wider two keep the others' height: half as wide again, so a scene half as wide again. */
-.doors > .door:nth-child(n + 4) .art {
-  aspect-ratio: 8 / 3;
 }
 
 .door {
@@ -806,6 +796,32 @@ a.door:hover .art-podium .first {
   height: 82%;
 }
 
+/* Baccarat: the long table's rounded felt, with Player's hand on the left and Banker's on the right. */
+.art-baccarat .art-felt {
+  border-radius: 40px;
+}
+
+.art-baccarat .art-cards {
+  --cw: 30px;
+}
+
+/* Two pairs of cards, Player's then Banker's, with a gap between the hands that widens on hover. */
+.art-baccarat .art-cards .card {
+  transform: translateX(calc((var(--i) - 1.5) * var(--cw) * 0.62 - 9px));
+}
+
+.art-baccarat .art-cards .card:nth-child(n + 3) {
+  transform: translateX(calc((var(--i) - 1.5) * var(--cw) * 0.62 + 9px));
+}
+
+a.door:hover .art-baccarat .card {
+  transform: translateX(calc((var(--i) - 1.5) * var(--cw) * 0.62 - 15px)) translateY(-3px);
+}
+
+a.door:hover .art-baccarat .card:nth-child(n + 3) {
+  transform: translateX(calc((var(--i) - 1.5) * var(--cw) * 0.62 + 15px)) translateY(-3px);
+}
+
 /* Craps: two dice come to rest on the felt. */
 .art-craps .art-felt {
   border-radius: 14px;
@@ -961,12 +977,8 @@ a.door:hover .art-holdem .card {
   .doors {
     grid-template-columns: minmax(0, 1fr);
   }
-  .doors > .door,
-  .doors > .door:nth-child(n + 4) {
+  .doors > .door {
     grid-column: auto;
-  }
-  .doors > .door:nth-child(n + 4) .art {
-    aspect-ratio: auto;
   }
   .door {
     flex-direction: row;
@@ -8914,3 +8926,473 @@ button.c-ring {
     display: none;
   }
 }
+
+/* ─── Baccarat ───────────────────────────────────────────────────────────
+   The scoreboard and the players across the top, as at roulette; then the felt with the shoe and
+   the two hands, Player in blue on the left and Banker in red on the right; then the layout:
+   Player and Banker across, the Pairs either side of Tie under them. */
+
+.bc-table-area {
+  --bc-player: #3a7be0;
+  --bc-banker: #d2483e;
+  --bc-tie: #2f9a57;
+}
+
+/* The scoreboard: the last results in a strip, newest first, and this shoe's count of each. */
+.bc-score {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bc-strip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  margin: -3px;
+  padding: 3px;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, #000 80%, transparent);
+  cursor: pointer;
+}
+
+.bc-strip:disabled {
+  cursor: default;
+}
+
+/* A round on the scoreboard, and in the dock once it's decided. */
+.bc-bead {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-style: normal;
+  color: #fff;
+  background: var(--bc-player, #3a7be0);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.bc-bead.banker {
+  background: var(--bc-banker, #d2483e);
+}
+
+.bc-bead.tie {
+  background: var(--bc-tie, #2f9a57);
+}
+
+.bc-bead.latest {
+  box-shadow: 0 0 0 2px var(--brass-hi);
+}
+
+/* A pair: Banker's dot at the top left, Player's at the bottom right. */
+.bc-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ivory);
+}
+
+.bc-dot.banker {
+  top: -2px;
+  left: -2px;
+  background: var(--bc-banker);
+}
+
+.bc-dot.player {
+  right: -2px;
+  bottom: -2px;
+  background: var(--bc-player);
+}
+
+.bc-counts {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bc-counts .player {
+  color: #8fb8ff;
+}
+
+.bc-counts .banker {
+  color: #ff978e;
+}
+
+.bc-counts .tie {
+  color: #7fd9a0;
+}
+
+/* The whole bead road, six to a column, open over the table. */
+.bc-road {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  gap: 3px;
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  overflow-x: auto;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: rgb(14 8 6 / 0.96);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.9);
+  cursor: pointer;
+}
+
+.bc-road-col {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), 20px);
+  gap: 3px;
+}
+
+.rl-dock-note .bc-bead {
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+
+.bc-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 16px 12px;
+}
+
+/* The felt: a long table's curve along the players' side, the shoe at the dealer's left. */
+.bc-felt {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
+  max-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px 14px;
+  border-radius: 18px 18px 50% 50% / 18px 18px 26% 26%;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 40%, rgb(255 255 255 / 0.07), transparent 70%),
+    var(--felt-texture) 0 0 / 110px,
+    var(--felt);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow:
+    0 0 0 5px var(--rail),
+    0 0 0 6px var(--brass-lo),
+    0 16px 30px -12px rgb(0 0 0 / 0.8);
+}
+
+.bc-shoe {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  width: 30px;
+  height: 40px;
+  border-radius: 5px 9px 5px 5px;
+  background: linear-gradient(180deg, var(--rail-hi), var(--rail));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 12px -6px rgb(0 0 0 / 0.8);
+}
+
+/* A card back showing in the shoe's mouth, where the cards come from. */
+.bc-shoe::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 5px;
+  width: 16px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--back-img, linear-gradient(135deg, #7a1f24, #4a1014)) center / cover;
+  transform: skewY(-12deg);
+}
+
+.bc-shoe-mouth {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  width: 1px;
+  height: 1px;
+}
+
+.bc-hands {
+  --cw: clamp(50px, 15vw, 76px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.bc-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.bc-hand-name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1;
+  color: #a9c8ff;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+
+.bc-hand.banker .bc-hand-name {
+  color: #ffb0a8;
+}
+
+/* Two cards overlapping, and a third lying sideways across the end of the hand. */
+.bc-cards {
+  position: relative;
+  width: calc(var(--cw) * 2.65);
+  height: calc(var(--cw) * 1.405);
+}
+
+.bc-cards .card {
+  left: calc(var(--i) * var(--cw) * 0.6);
+  top: 0;
+}
+
+.bc-cards .card:nth-child(3) {
+  left: calc(var(--cw) * 1.45);
+  rotate: 90deg;
+}
+
+.bc-hand.lost .bc-cards {
+  opacity: 0.6;
+  transition: opacity 0.4s;
+}
+
+.bc-total {
+  justify-content: center;
+  min-width: 44px;
+}
+
+.bc-total.empty {
+  visibility: hidden;
+}
+
+.bc-hand.won .bc-total {
+  animation: pulse 1s ease-in-out 2;
+}
+
+.bc-call {
+  margin: 0;
+  min-height: 1.6em;
+  text-align: center;
+  pointer-events: none;
+}
+
+.bc-call-quiet {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #c9c2b4;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.7);
+}
+
+.bc-call-word {
+  display: inline-block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(19px, 4.6vw, 28px);
+  line-height: 1.15;
+  color: var(--ivory);
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
+  animation: sv-call 0.3s var(--ease-out) both;
+}
+
+.bc-call-word.up {
+  text-shadow: 0 0 16px rgb(143 240 164 / 0.65), 0 2px 8px rgb(0 0 0 / 0.6);
+}
+
+.bc-call-word.down {
+  text-shadow: 0 0 16px rgb(240 153 138 / 0.6), 0 2px 8px rgb(0 0 0 / 0.6);
+}
+
+/* The layout: Player and Banker across, then Player Pair, Tie and Banker Pair. */
+.bc-layout {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bc-spot {
+  --edge: rgb(245 237 220 / 0.8);
+  position: relative;
+  grid-column: span 2;
+  order: 1;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1px;
+  min-height: 56px;
+  padding: 8px 40px 8px 12px;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+  color: var(--ivory);
+  text-align: left;
+  background:
+    linear-gradient(color-mix(in srgb, var(--felt) 45%, transparent) 0 0),
+    var(--felt-texture) 0 0 / 110px,
+    var(--felt);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow: 0 10px 22px -14px rgb(0 0 0 / 0.8);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.25s, transform 0.12s;
+}
+
+.bc-spot.player,
+.bc-spot.banker {
+  grid-column: span 3;
+  order: 0;
+  min-height: 74px;
+}
+
+.bc-spot.player {
+  --edge: color-mix(in srgb, var(--bc-player), #fff 25%);
+}
+
+.bc-spot.banker {
+  --edge: color-mix(in srgb, var(--bc-banker), #fff 25%);
+}
+
+.bc-spot.tie {
+  --edge: color-mix(in srgb, var(--bc-tie), #fff 25%);
+  order: 2;
+}
+
+.bc-spot.bpair {
+  order: 3;
+}
+
+.bc-spot:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.bc-layout.closed .bc-spot {
+  cursor: default;
+}
+
+.bc-spot:disabled {
+  color: var(--ivory);
+}
+
+.bc-spot-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.1;
+}
+
+.bc-spot.player .bc-spot-name,
+.bc-spot.banker .bc-spot-name {
+  font-size: 24px;
+}
+
+.bc-spot-pays {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brass-hi);
+}
+
+.bc-spot-note {
+  font-weight: 600;
+  color: rgb(245 237 220 / 0.66);
+}
+
+/* Everyone's chips stack at the spot's right end. */
+.bc-spot > .rl-chips {
+  left: calc(100% - 24px);
+}
+
+.bc-spot.won {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 2px var(--brass-hi), 0 0 26px rgb(230 204 144 / 0.35), 0 10px 22px -14px rgb(0 0 0 / 0.8);
+}
+
+.bc-spot.won > .rl-chips .rl-chip {
+  animation: rl-win 0.9s ease-in-out 3 both;
+}
+
+.bc-spot.lost > .rl-chips {
+  opacity: 0.22;
+}
+
+@media (min-width: 761px) {
+  .bc-spot {
+    min-height: 64px;
+  }
+  .bc-spot.player,
+  .bc-spot.banker {
+    min-height: 84px;
+  }
+  .bc-spot.player .bc-spot-name,
+  .bc-spot.banker .bc-spot-name {
+    font-size: 28px;
+  }
+  .bc-spot-name {
+    font-size: 19px;
+  }
+}
+
+@media (max-height: 760px) {
+  .bc-board {
+    gap: 12px;
+    padding: 6px 12px 8px;
+  }
+  .bc-felt {
+    min-height: 180px;
+  }
+  .bc-spot.player,
+  .bc-spot.banker {
+    min-height: 62px;
+  }
+  .bc-spot {
+    min-height: 50px;
+    padding-block: 6px;
+  }
+}
+
+/* On a narrow phone the Pairs and Tie keep their names and payouts, and Banker's note goes. */
+@media (max-width: 420px) {
+  .bc-spot-note {
+    display: none;
+  }
+  .bc-spot {
+    padding-right: 30px;
+  }
+  .bc-spot-name {
+    font-size: 15px;
+  }
+}
+

@@ -14,7 +14,7 @@ import { Die } from './craps/Dice.tsx';
 /*
  * The front of the casino, in three rooms:
  *   /          the entrance: a door for each game, and joining by code
- *   /blackjack, /poker, /roulette, /craps, /shoveltoss
+ *   /blackjack, /poker, /baccarat, /roulette, /craps, /shoveltoss
  *              a game's own room: its house rules, its open tables, and opening a new one
  *   /t/CODE    an invite: pick a name and sit down at that table
  */
@@ -72,6 +72,14 @@ export const GAMES: GameInfo[] = [
     stakes: 'Blinds from $1/$2',
   },
   {
+    game: 'baccarat',
+    path: '/baccarat',
+    name: 'Baccarat',
+    tagline: 'Back the Player or the Banker, and sweat the cards together',
+    blurb: 'Two hands, dealt by the rules. Pick the one that comes closer to 9.',
+    stakes: 'Bets from $5',
+  },
+  {
     game: 'roulette',
     path: '/roulette',
     name: 'Roulette',
@@ -110,6 +118,23 @@ function CrapsHow() {
         <li>Once there's a point, you can add odds behind your bet. They pay true odds, so the house has no edge on them.</li>
       </ol>
       <p class="room-how-note">Pass Line with full odds is the best bet on the table. The one-roll bets are the worst. Every throw is independent.</p>
+    </section>
+  );
+}
+
+/** How a round goes, in the baccarat room (docs/baccarat-plan.md, 6.7). */
+function BaccaratHow() {
+  return (
+    <section class="room-how" aria-label="How a round goes">
+      <h2 class="open-title">How a round goes</h2>
+      <ol>
+        <li>Put chips on Player or Banker, and on Tie or a Pair if you like. Then press Deal.</li>
+        <li>The dealer deals two cards to each hand. Tens and faces count 0, aces 1, and a total over 9 keeps only its last digit, so 7 and 8 make 5.</li>
+        <li>An 8 or 9 on two cards is a natural and ends the round. Otherwise each hand may take a third card, by fixed rules. Nobody decides anything.</li>
+        <li>The hand closer to 9 wins. Player and Banker pay even money and push on a tie. A Banker win with three cards totalling 7 pushes Banker bets.</li>
+        <li>Tie pays 8 to 1. Each Pair pays 11 to 1 when that hand's first two cards are the same rank.</li>
+      </ol>
+      <p class="room-how-note">Banker is the best bet on the table, then Player. Tie and the Pairs are the worst. Every round is independent, whatever the scoreboard shows.</p>
     </section>
   );
 }
@@ -236,10 +261,12 @@ const ART: Record<Exclude<GameKind, 'roulette' | 'craps' | 'shoveltoss'>, Card[]
     { id: 'art-f7', rank: '7', suit: 'D' },
     { id: 'art-f2', rank: '2', suit: 'C' },
   ],
-  // A natural 9.
+  // Player's natural 9 against Banker's 7.
   baccarat: [
-    { id: 'art-b9', rank: '9', suit: 'D' },
-    { id: 'art-bk', rank: 'K', suit: 'C' },
+    { id: 'art-p9', rank: '9', suit: 'D' },
+    { id: 'art-pk', rank: 'K', suit: 'C' },
+    { id: 'art-b4', rank: '4', suit: 'S' },
+    { id: 'art-b3', rank: '3', suit: 'H' },
   ],
 };
 
@@ -714,6 +741,7 @@ function GameRoom({
           {/* The game's rules, after the tables and Open your own: under the tables on a wide screen, last on a phone. */}
           {info.game === 'craps' && <CrapsHow />}
           {info.game === 'shoveltoss' && <ShovelHow />}
+          {info.game === 'baccarat' && <BaccaratHow />}
         </div>
 
         <LobbyLinks profile={false} />

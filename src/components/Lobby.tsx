@@ -500,6 +500,16 @@ function Entrance({
         <p class="lede">bet hard. win it back</p>
       </header>
 
+      {/* The leaderboard first, as a door of its own across the top of the floor. (Its own page, so a plain link.) */}
+      <a class="door door-wide floor-leaderboard" href="/leaderboard">
+        <LeaderboardArt />
+        <span class="door-text">
+          <span class="door-name">Leaderboard</span>
+          <span class="door-tagline">Who's up the most, all time</span>
+          <span class="door-meta">Overall, and for each game</span>
+        </span>
+      </a>
+
       {/* What you have to play with, over the first door (once you've sat down), and your profile at the far end of the line. */}
       <div class="floor-bank">
         {bankroll !== null && (
@@ -535,15 +545,6 @@ function Entrance({
           </a>
         ))}
       </nav>
-      {/* The leaderboard, as a door of its own across the foot of the games. (Its own page, so a plain link.) */}
-      <a class="door door-wide floor-leaderboard" href="/leaderboard">
-        <LeaderboardArt />
-        <span class="door-text">
-          <span class="door-name">Leaderboard</span>
-          <span class="door-tagline">Who's up the most, all time</span>
-          <span class="door-meta">Overall, and for each game</span>
-        </span>
-      </a>
 
       <form
         class="lobby-join floor-code"

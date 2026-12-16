@@ -572,7 +572,7 @@ a.door:active {
 }
 
 .floor-leaderboard {
-  margin-top: clamp(12px, 2vw, 20px);
+  margin-bottom: clamp(20px, 3vw, 28px);
 }
 
 /* (On a phone every door is laid out this way already, at its own sizes.) */

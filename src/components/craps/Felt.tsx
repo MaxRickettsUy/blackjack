@@ -324,7 +324,7 @@ export function Felt({
         </div>
         {/* Under the felt: quick chat, the Props drawer (on a phone) and the rules, reactions. */}
         <div class="cp-corners">
-          <div class="rl-corner-slot cp-corner">{corners?.[0]}</div>
+          <div class="rl-corner-slot cp-corner cp-corner-start">{corners?.[0]}</div>
           <div class="cp-felt-buttons">
             {!wide && (
               <button type="button" class={`cp-props-tab${propsOpen ? ' open' : ''}`} onClick={() => setPropsOpen(!propsOpen)} aria-expanded={propsOpen}>

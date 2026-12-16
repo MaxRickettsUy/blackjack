@@ -7728,6 +7728,13 @@ button.c-ring {
   min-height: 36px;
 }
 
+/* Quick chat is in the left corner, so its card opens rightwards from it, onto the felt, rather
+   than leftwards off the screen. */
+.cp-corner-start .react-pop {
+  left: 0;
+  right: auto;
+}
+
 .cp-props-tab {
   grid-column: 2;
   padding: 6px 18px;

@@ -5125,7 +5125,7 @@ a.door:hover .art-holdem .card {
 }
 
 
-/* The emoji and quick-chat cards are one size: two rows, the emoji five across and the words
+/* The emoji and quick-chat cards are one size: three rows, the emoji five across and the words
    three across. */
 .react-pop {
   display: grid;

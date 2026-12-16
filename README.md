@@ -152,7 +152,7 @@ Your profile (and anyone's) shows a few numbers across everything (rounds played
 
 ## Icons and reactions
 
-Pick an emoji to show beside your name, in the lobby or later from the table menu. It's remembered on your device and follows you to any table. The reaction button in the table's corner floats a quick 👍 👏 😂 😮 😬 😭 🔥 or 🎉 up from your seat for everyone. Both come from fixed lists the server checks, and reactions are limited to a few a second.
+Pick an emoji to show beside your name, in the lobby or later from the table menu. It's remembered on your device and follows you to any table. The reaction button in the table's corner floats a quick 👍 👏 😂 😍 😮 😬 😭 😡 🔥 🎉 🤑 😤 or 💀 up from your seat for everyone, and the chat button beside it a few words ("wow", "let's go!", "cmon!", "&@#!", "omg", "insane", "okay", "rigged", "bang!"). Both come from fixed lists the server checks, and reactions are limited to a few a second.
 
 ## NPCs
 

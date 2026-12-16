@@ -1,0 +1,23 @@
+# Running the server
+
+## Saves
+
+The server saves every wallet and who sits at which table to `rooms.json` in `$DATA_DIR`, the Railway volume when one is attached, or `data/` otherwise, so a restart doesn't wipe anyone out. If the server restarts mid-hand, the money on the table goes back to each player. Someone who has been disconnected for five minutes loses their seat (not mid-hand) so it can go to someone else or an NPC; their bankroll is kept and coming back seats them again. Tables with nobody connected are forgotten after half an hour (permanent tables never are), and wallets nobody has used in 90 days are forgotten too.
+
+To start everyone over (before a big release, say), set `RESET_SAVE` to a label such as `pre-1.0` and redeploy. On its next start the server moves the save aside as `rooms.before-pre-1.0-<date>.json` on the same volume and starts with no wallets and only the permanent tables: everyone gets a fresh $1,000, empty stats and an empty collection the next time they sit down. The label is kept in the new save, so later restarts don't reset again even if the variable stays set; a different label resets again. To undo it, stop the server and rename the backup to `rooms.json`.
+
+## Permanent tables
+
+To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to one or more four-letter codes, comma-separated (for example `PERMANENT_TABLES=HOME`). Those tables are opened on startup and are never cleaned up, so `/t/HOME` always works. A code can name its game after a colon (`HOME:blackjack`, `POKR:holdem`, `SPIN:roulette`, `DICE:craps`, `DIRT:shoveltoss` or `PUNT:baccarat`); left out, it's blackjack. Malformed entries are skipped with a warning in the log.
+
+## Deploys
+
+Railway deploys the `production` branch, and only a release moves it: publishing a GitHub release runs `.github/workflows/deploy-on-release.yml`, which points `production` at the release's commit. Pushes to `main` don't deploy, and pre-releases don't either. To roll back, run that workflow by hand (Actions → Deploy on release → Run workflow) with an older release's tag.
+
+To serve the game from your own domain, see [docs/custom-domain.md](custom-domain.md): with `CANONICAL_HOST` set (for example `CANONICAL_HOST=buddies.casino`), every other address hands players off to it with their bankroll and settings.
+
+## Limits and security
+
+The server caps itself so a script can't run it out of memory: at most 500 tables (an empty table quiet for 15 minutes makes way for a new one), 10,000 wallets (the longest-unused wallet not at a table makes way), 30 remembered players per table, and only the game's own pages may connect. Each address can open 5 tables a minute and 20 an hour, make 30 join attempts a minute and hold 20 connections, and each connection gets 10 joins a minute and 20 messages a second. None of this is felt in normal play.
+
+Every answer carries the usual protective headers: no other site may show the casino in a frame (so a hidden click can't place a bet), addresses, which carry table codes, aren't sent to other sites, and production tells browsers to use HTTPS only. The production page has a content security policy that runs only the site's own scripts and lets the game socket reach only its own host, so a player's text that was somehow mishandled still couldn't run as code. A malformed address gets a 400, files are only served from the build, and a request that goes wrong answers with a 500 rather than stopping the server.

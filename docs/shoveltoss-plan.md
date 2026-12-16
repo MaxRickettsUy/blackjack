@@ -1,6 +1,6 @@
 # Shoveltoss: the plan
 
-Built: the game is live as the lobby's fifth door. What it does now is in the README's Shoveltoss section; this page keeps the decisions and their reasons.
+Built: the game is live as the lobby's fifth door. What it does now is in `docs/games/shoveltoss.md`; this page keeps the decisions and their reasons.
 
 Changed after launch: sticks felt too common and the game too kind to players, so sticks became half as likely (1 in 25, from 200 results) with Stick paying 23 to 1 and Perfect stick 191 to 1, keeping their 4% edge. (A $25 minimum on every bet was tried and taken out again.) The pace changed too: a 20 second clock from when betting opens, as at craps, and 2 seconds in the air. The tables below are as first planned.
 

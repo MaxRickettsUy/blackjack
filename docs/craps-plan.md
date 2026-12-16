@@ -4,7 +4,7 @@ Part 5 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roule
 
 The lobby's fourth door. One person at a time is the **shooter** and throws two dice; everyone at the table bets on that throw and the ones after it, together, against the house. It's the loudest game in a real casino because the whole table wins at once when the shooter makes a point, and loses at once on a seven. That shared fortune, and the shooter being one of us rather than the dealer, is what makes it fit buddies.casino. It also has the most to learn of any game here, so the layout has to teach it (5.7).
 
-Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. *Built and released as 0.13.0* (README: "Craps"): the engine and its NPCs (`shared/craps.ts`, `server/craps/`, `test/craps.test.ts`; the NPCs' numbers are in `docs/npcs.md`), and the table, its door and its room (`src/components/craps/`, `src/games/craps.tsx`, with a preview at `/craps-preview` in development). Where the build differs from the plan below, the plan has been updated to match.
+Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. *Built and released as 0.13.0* (`docs/games/craps.md`): the engine and its NPCs (`shared/craps.ts`, `server/craps/`, `test/craps.test.ts`; the NPCs' numbers are in `docs/npcs.md`), and the table, its door and its room (`src/components/craps/`, `src/games/craps.tsx`, with a preview at `/craps-preview` in development). Where the build differs from the plan below, the plan has been updated to match.
 
 ## 5.1 Decisions
 

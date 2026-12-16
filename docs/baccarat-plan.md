@@ -4,7 +4,7 @@ Part 7 of the casino, following `docs/casino-plan.md` (Hold'em was part 2, roule
 
 The lobby's fifth door. Everyone at the table backs the **Player** hand, the **Banker** hand or a **Tie** on one shared layout, the dealer deals both hands once, and the whole table sweats the same reveal. It sits between the games we have: cards and a shoe like blackjack, one shared result like roulette, and no decisions once the cards are out. That makes it cheap to build, but it also means the fun has to come from the reveal and the scoreboard (6.7), not from choices.
 
-Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Phases 6a to 6d are built; the release is still to come.
+Like `docs/casino-plan.md`, each phase below ships on its own, and nothing about the other games changes. Built and released as 0.15.0. What it does now is in `docs/games/baccarat.md`; this page keeps the decisions and their reasons.
 
 **As built, where it differs from the plan:**
 

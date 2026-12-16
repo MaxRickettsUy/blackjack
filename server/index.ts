@@ -271,10 +271,73 @@ setInterval(() => {
 
 let handler: http.RequestListener;
 const server = http.createServer((req, res) => {
-  if (handOff(req, res)) return;
-  if (req.url?.startsWith('/api/')) return api(req, res);
-  handler(req, res);
+  secure(res);
+  // A mistake handling one request answers that request with an error; it never takes the server,
+  // and everyone's tables, down with it.
+  try {
+    if (handOff(req, res)) return;
+    if (req.url?.startsWith('/api/')) return api(req, res);
+    handler(req, res);
+  } catch (e) {
+    failed(res, e);
+  }
 });
+
+/** Answers a request that went wrong with a plain 500, once, and logs why. */
+function failed(res: http.ServerResponse, e: unknown) {
+  console.error('A request failed:', e);
+  if (res.headersSent) return res.destroy();
+  res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+  res.end('Something went wrong.');
+}
+
+/** A URL path with its %-escapes decoded, or null if one is malformed (a lone "%"), which would make decodeURIComponent throw. */
+function decodePath(p: string): string | null {
+  try {
+    return decodeURIComponent(p);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Headers on every answer: no other site may show the casino in a frame (where a hidden click
+ * could place a bet), addresses (with table codes in them) aren't sent to other sites, files are
+ * only ever what their type says, and the browser offers the page no camera, microphone or
+ * location. In production, browsers are also told to come back over HTTPS only.
+ */
+function secure(res: http.ServerResponse) {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('referrer-policy', 'same-origin');
+  res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  if (!DEV) res.setHeader('strict-transport-security', 'max-age=31536000');
+}
+
+/**
+ * The page's content security policy (production only: Vite's development server runs scripts of
+ * its own). Only the site's own scripts run, so text from a player that was ever mishandled still
+ * couldn't run as code; the game socket may only reach this same host. Styles may be inline for
+ * the style attributes the components set; images and sounds may come from data: and blob: URLs
+ * (the felt's texture, the 3D pit's canvases).
+ */
+function contentPolicy(req: http.IncomingMessage) {
+  const host = String(req.headers.host ?? '').toLowerCase();
+  const socket = /^[a-z0-9.-]+(:\d+)?$/.test(host) ? ` wss://${host} ws://${host}` : '';
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src 'self'${socket}`,
+    "media-src 'self' data: blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
 
 /**
  * One address for everyone: with CANONICAL_HOST set (e.g. "buddies.casino"), opening the game on
@@ -411,11 +474,13 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
       return reply(200, dailies.begin(token, BUYBACK_BELOW));
     }
     if (path === '/api/daily/move') {
-      void readJson(req).then((body) => {
-        const move = (body as { move?: unknown } | null)?.move;
-        const view = move && typeof move === 'object' ? dailies.move(token, move as never) : null;
-        reply(view ? 200 : 400, view ?? { error: "That move isn't one you can make." });
-      });
+      void readJson(req)
+        .then((body) => {
+          const move = (body as { move?: unknown } | null)?.move;
+          const view = move && typeof move === 'object' ? dailies.move(token, move as never) : null;
+          reply(view ? 200 : 400, view ?? { error: "That move isn't one you can make." });
+        })
+        .catch((e) => failed(res, e));
       return;
     }
     if (path === '/api/daily/collect') {
@@ -447,12 +512,13 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
       for (const r of rooms.values()) if (r.rename(token, name)) broadcast(r);
       scheduleSave();
       reply(200, wallets.profile(token, staked(token)));
-    });
+    }).catch((e) => failed(res, e));
     return;
   }
   if (req.method === 'GET' && path.startsWith('/api/players/')) {
     if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
-    const player = wallets.player(decodeURIComponent(path.slice('/api/players/'.length)).toUpperCase());
+    const id = decodePath(path.slice('/api/players/'.length));
+    const player = id === null ? null : wallets.player(id.toUpperCase());
     return player ? reply(200, player) : reply(404, { error: "There's no player with that ID." });
   }
   if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile'].includes(path)) return reply(404, { error: 'Not found' });
@@ -507,14 +573,24 @@ if (DEV) {
   };
   handler = (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
-    let file = path.join(dist, path.normalize(decodeURIComponent(url.pathname)));
-    if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = path.join(dist, 'index.html');
+    const wanted = decodePath(url.pathname);
+    if (wanted === null || wanted.includes('\0')) {
+      res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+      return res.end('That address is malformed.');
+    }
+    let file = path.join(dist, path.normalize(wanted));
+    // Inside the build and nowhere else: not even a folder beside it whose name starts the same.
+    const inside = file.startsWith(dist + path.sep);
+    if (!inside || !existsSync(file) || statSync(file).isDirectory()) file = path.join(dist, 'index.html');
     const ext = path.extname(file);
+    if (ext === '.html') res.setHeader('content-security-policy', contentPolicy(req));
     res.writeHead(200, {
       'content-type': types[ext] ?? 'application/octet-stream',
       'cache-control': file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
     });
-    createReadStream(file).pipe(res);
+    createReadStream(file)
+      .on('error', (e) => failed(res, e))
+      .pipe(res);
   };
 }
 

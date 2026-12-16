@@ -1,4 +1,4 @@
-import { House, Pencil, Trophy, UserRound } from 'lucide-preact';
+import { House, Pencil, Sparkles, Trophy, UserRound } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, Profile, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
@@ -50,6 +50,8 @@ interface GameInfo {
   /** A little more, at the top of its room. */
   blurb: string;
   stakes: string;
+  /** A game of our own, not found at other casinos: badged as such on its door. */
+  exclusive?: boolean;
 }
 
 /** The casino's games (docs/casino-plan.md, 1.6). */
@@ -93,6 +95,7 @@ export const GAMES: GameInfo[] = [
     tagline: 'The house throws a shovel at a pit of dirt',
     blurb: 'Will it land in the pit, out of it, or stick blade first in the dirt?',
     stakes: 'Bets from $1',
+    exclusive: true,
   },
 ];
 
@@ -515,7 +518,15 @@ function Entrance({
           <a key={g.game} class="door" href={g.path} onClick={navClick(g.path, go)}>
             <GameArt game={g.game} />
             <span class="door-text">
-              <span class="door-name">{g.name}</span>
+              <span class="door-name">
+                {g.name}
+                {g.exclusive && (
+                  <span class="door-exclusive">
+                    <Sparkles size={12} aria-hidden="true" />
+                    Buddies Exclusive
+                  </span>
+                )}
+              </span>
               <span class="door-tagline">{g.tagline}</span>
               {/* What it costs, then who's playing on a line of its own (held open until the tables load, so the door doesn't grow). */}
               <span class="door-meta">{g.stakes}</span>

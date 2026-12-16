@@ -236,6 +236,11 @@ const ART: Record<Exclude<GameKind, 'roulette' | 'craps' | 'shoveltoss'>, Card[]
     { id: 'art-f7', rank: '7', suit: 'D' },
     { id: 'art-f2', rank: '2', suit: 'C' },
   ],
+  // A natural 9.
+  baccarat: [
+    { id: 'art-b9', rank: '9', suit: 'D' },
+    { id: 'art-bk', rank: 'K', suit: 'C' },
+  ],
 };
 
 export function GameArt({ game }: { game: GameKind }) {

@@ -165,13 +165,15 @@ function App() {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <ShoveltossPlay table={table} conn={conn} />;
     if (me) bank = <ShoveltossBank me={me} net={table.nets[me.id]} />;
-  } else {
+  } else if (table.game === 'craps') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <CrapsPlay table={table} conn={conn} />;
     if (me) {
       bank = <CrapsBank me={me} net={table.nets[me.id]} />;
       menuTop = <CrapsSeatSettings me={me} send={conn.send} />;
     }
+  } else {
+    play = null;
   }
 
   return (

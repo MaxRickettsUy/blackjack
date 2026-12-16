@@ -1,4 +1,4 @@
-import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, type ShoveltossStats, moneyIn } from '../shared/types.ts';
+import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, type ShoveltossStats, type BaccaratStats, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
 import { FIND_REWARD } from '../shared/looks.ts';
@@ -47,7 +47,7 @@ export interface Wallet {
    */
   onTables?: number;
   /** Each game's record beside blackjack's `stats`. Missing until a player plays that game. */
-  games?: { holdem?: HoldemStats; roulette?: RouletteStats; craps?: CrapsStats; shoveltoss?: ShoveltossStats };
+  games?: { holdem?: HoldemStats; roulette?: RouletteStats; craps?: CrapsStats; shoveltoss?: ShoveltossStats; baccarat?: BaccaratStats };
   /**
    * When their daily game's clock last started (server/daily.ts): when they last played it, or
    * when the wallet opened, so a new player's first daily game comes the next day (the welcome's
@@ -230,15 +230,17 @@ const OTHER_GAMES = {
   roulette: (w: Wallet) => w.games?.roulette,
   craps: (w: Wallet) => w.games?.craps,
   shoveltoss: (w: Wallet) => w.games?.shoveltoss,
+  baccarat: (w: Wallet) => w.games?.baccarat,
 } as const;
 
 const OTHER_GAME_KINDS = Object.keys(OTHER_GAMES) as (keyof typeof OTHER_GAMES)[];
 
-/** How many rounds of a game a wallet has played: hands, or spins at roulette, or tosses. */
+/** How many rounds of a game a wallet has played: hands, or spins at roulette, or tosses, or rounds of baccarat. */
 function roundsOf(game: keyof typeof OTHER_GAMES, w: Wallet): number {
   if (game === 'holdem') return w.games?.holdem?.hands ?? 0;
   if (game === 'roulette') return w.games?.roulette?.spins ?? 0;
   if (game === 'craps') return w.games?.craps?.hands ?? 0;
+  if (game === 'baccarat') return w.games?.baccarat?.rounds ?? 0;
   return w.games?.shoveltoss?.tosses ?? 0;
 }
 
@@ -260,6 +262,7 @@ function record(w: Wallet): PlayerRecord {
     roulette: w.games?.roulette ?? null,
     craps: w.games?.craps ?? null,
     shoveltoss: w.games?.shoveltoss ?? null,
+    baccarat: w.games?.baccarat ?? null,
     found: (w.backs ?? []).filter(isThemeCode).length,
   };
 }

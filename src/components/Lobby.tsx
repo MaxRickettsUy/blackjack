@@ -53,8 +53,17 @@ interface GameInfo {
   exclusive?: boolean;
 }
 
-/** The casino's games (docs/casino-plan.md, 1.6). */
+/** The casino's games (docs/casino-plan.md, 1.6), Shoveltoss, our own, first. */
 export const GAMES: GameInfo[] = [
+  {
+    game: 'shoveltoss',
+    path: '/shoveltoss',
+    name: 'Shoveltoss',
+    tagline: 'The house throws a shovel at a pit of dirt',
+    blurb: 'Will it land in the pit, out of it, or stick blade first in the dirt?',
+    stakes: 'Bets from $1',
+    exclusive: true,
+  },
   {
     game: 'blackjack',
     path: '/blackjack',
@@ -94,15 +103,6 @@ export const GAMES: GameInfo[] = [
     tagline: 'The dice go round, and the table wins together',
     blurb: 'Take your turn with the dice. Make the point and the whole table cheers.',
     stakes: 'Line bets from $5',
-  },
-  {
-    game: 'shoveltoss',
-    path: '/shoveltoss',
-    name: 'Shoveltoss',
-    tagline: 'The house throws a shovel at a pit of dirt',
-    blurb: 'Will it land in the pit, out of it, or stick blade first in the dirt?',
-    stakes: 'Bets from $1',
-    exclusive: true,
   },
 ];
 

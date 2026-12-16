@@ -1,4 +1,4 @@
-import { ArrowLeft, Play } from 'lucide-preact';
+import { ArrowLeft, ChevronDown, Play } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { type LeaderGame, type Leaderboard, type LeaderRow, isLeaderGame } from '../../shared/types.ts';
 import { money } from '../format.ts';
@@ -86,13 +86,19 @@ export function LeaderboardPage() {
         </a>
       </header>
 
-      <h1 class="lb-title">Leaderboard</h1>
-      <div class="menu-tabs lb-views" role="tablist" aria-label="Standings">
-        {VIEWS.map((v) => (
-          <button key={v.game} type="button" role="tab" class={`menu-tab${game === v.game ? ' on' : ''}`} aria-selected={game === v.game} onClick={() => choose(v.game)}>
-            {v.label}
-          </button>
-        ))}
+      {/* The title, and which standings: overall or one game's, picked from a list. */}
+      <div class="lb-top">
+        <h1 class="lb-title">Leaderboard</h1>
+        <label class="lb-game">
+          <select value={game} aria-label="Standings" onChange={(e) => choose((e.target as HTMLSelectElement).value as LeaderGame)}>
+            {VIEWS.map((v) => (
+              <option key={v.game} value={v.game}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={18} aria-hidden="true" />
+        </label>
       </div>
 
       {error && <p class="lb-note">{error}</p>}

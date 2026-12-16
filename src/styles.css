@@ -4286,8 +4286,51 @@ a.door:hover .art-holdem .card {
   line-height: 1.1;
 }
 
-.lb-title {
+.lb-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
   margin-bottom: 20px;
+}
+
+/* Which standings: a list in a brass-edged box, its arrow drawn over it. */
+.lb-game {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lb-game select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 170px;
+  height: 44px;
+  padding: 0 42px 0 16px;
+  border: 1px solid rgb(201 164 92 / 0.45);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.3);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lb-game select:hover {
+  border-color: var(--brass-hi);
+}
+
+.lb-game select option {
+  background: #241510;
+}
+
+.lb-game svg {
+  position: absolute;
+  right: 14px;
+  color: var(--brass-hi);
+  pointer-events: none;
 }
 
 .lb-note {
@@ -5877,12 +5920,6 @@ a.door:hover .art-holdem .card {
   position: absolute;
   transform: translate(-50%, -100%);
   pointer-events: none;
-}
-
-/* The leaderboard page's views: overall, then each game. */
-.lb-views {
-  margin: 0 0 18px;
-  max-width: 420px;
 }
 
 /* Burned cards, squared up under the deck on the oval: one before each street. */

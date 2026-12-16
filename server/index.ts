@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, renameSync, statSync } from 'node:fs';
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
@@ -21,6 +21,7 @@ import type { ShoveltossRoom } from './shoveltoss/room.ts';
 import type { BaccaratRoom } from './baccarat/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { type Wallet, Wallets, creditBuyback, findSecretTable } from './wallets.ts';
+import { backUp, loadSave, writeSave } from './savefile.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 3100);
@@ -177,8 +178,9 @@ function save() {
   saveTimer = null;
   try {
     const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map(saveTable), reset: resetDone };
-    mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-    writeFileSync(DATA_FILE, JSON.stringify(data));
+    // Never half-written, and backed up hourly and daily (server/savefile.ts).
+    writeSave(DATA_FILE, JSON.stringify(data));
+    backUp(DATA_FILE);
     if (saveFailed) console.log(`Saving tables to ${DATA_FILE} works again`);
     saveFailed = false;
   } catch (e) {
@@ -193,14 +195,17 @@ function load() {
   if (process.env.RAILWAY_ENVIRONMENT && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR) {
     console.warn('No Railway volume is attached, so tables and bankrolls are lost on every redeploy.');
   }
-  if (!existsSync(DATA_FILE)) {
+  // An unreadable save falls back to the newest good backup, and with none the server won't start
+  // (this throws), so it never starts empty and then saves over everyone.
+  const loaded = loadSave(DATA_FILE);
+  if (!loaded) {
     console.log('No saved tables yet, starting fresh');
     // A brand new save counts as made after any reset asked for.
     resetDone = RESET_SAVE ?? undefined;
     return;
   }
-  try {
-    const data = JSON.parse(readFileSync(DATA_FILE, 'utf8')) as SaveFile | TableSnapshot[];
+  {
+    const data = loaded.data as SaveFile | TableSnapshot[];
     const madeAfter = Array.isArray(data) ? undefined : data.reset;
     if (RESET_SAVE && madeAfter !== RESET_SAVE) {
       // Moved aside rather than deleted: to undo, stop the server and rename it back to rooms.json.
@@ -228,7 +233,14 @@ function load() {
     const saved = Array.isArray(data) ? { wallets: [], rooms: data } : data;
     for (const w of saved.wallets) wallets.put(w);
     for (const s of saved.rooms) {
-      const table = restoreTable(s, broadcast, wallets);
+      // One table that can't come back is left out (its chips go home below), not everyone.
+      let table: ReturnType<typeof restoreTable> = null;
+      try {
+        table = restoreTable(s, broadcast, wallets);
+      } catch (e) {
+        console.error(`Left out saved table ${s.code}: it couldn't be restored:`, e);
+        continue;
+      }
       if (table) rooms.set(s.code, table);
       else console.warn(`Left out saved table ${s.code}: its game (${s.game}) isn't open here`);
     }
@@ -237,9 +249,7 @@ function load() {
       console.log(`Returned $${amount} of chips to ${wallets.get(token).name ?? token.slice(0, 6)}'s bankroll from a table that's gone`);
     }
     const note = Array.isArray(data) ? ', moving bankrolls from tables into wallets' : ` and ${saved.wallets.length} wallet(s)`;
-    console.log(`Restored ${rooms.size} table(s)${note} from ${DATA_FILE}`);
-  } catch (e) {
-    console.error('Could not read saved tables, starting fresh:', e);
+    console.log(`Restored ${rooms.size} table(s)${note} from ${loaded.file}`);
   }
 }
 

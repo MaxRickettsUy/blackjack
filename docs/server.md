@@ -4,6 +4,13 @@
 
 The server saves every wallet and who sits at which table to `rooms.json` in `$DATA_DIR`, the Railway volume when one is attached, or `data/` otherwise, so a restart doesn't wipe anyone out. If the server restarts mid-hand, the money on the table goes back to each player. Someone who has been disconnected for five minutes loses their seat (not mid-hand) so it can go to someone else or an NPC; their bankroll is kept and coming back seats them again. Tables with nobody connected are forgotten after half an hour (permanent tables never are), and wallets nobody has used in 90 days are forgotten too.
 
+The save can't be lost to a crash (`server/savefile.ts`):
+
+- **Never half-written.** Each save goes to `rooms.json.tmp`, is flushed to disk, then replaces `rooms.json` in one step. A crash mid-save leaves the last good save.
+- **Backups.** The first save of each hour and of each day is copied into `backups/` beside it, as `rooms-hourly-<date>T<hour>.json` and `rooms-daily-<date>.json`. The last 24 hourly and 7 daily copies are kept.
+- **Never started over by accident.** If `rooms.json` can't be read, or is missing while backups exist, the server starts from the newest backup that reads, and keeps the broken save as `rooms.unreadable-<time>.json`. Anything since that backup is lost, and the log says so. If nothing reads at all, the server refuses to start and leaves every file as it was, so each restart refuses again until someone looks. To start over on purpose, use `RESET_SAVE` (below), or delete `rooms.json` and the `backups/` folder.
+- A table that can't be restored is left out on its own, and its players' chips go back to their bankrolls. It no longer takes everyone else's saves with it.
+
 To start everyone over (before a big release, say), set `RESET_SAVE` to a label such as `pre-1.0` and redeploy. On its next start the server moves the save aside as `rooms.before-pre-1.0-<date>.json` on the same volume and starts with no wallets and only the permanent tables: everyone gets a fresh $1,000, empty stats and an empty collection the next time they sit down. The label is kept in the new save, so later restarts don't reset again even if the variable stays set; a different label resets again. To undo it, stop the server and rename the backup to `rooms.json`.
 
 ## Permanent tables

@@ -744,8 +744,6 @@ function GameRoom({
             {playing && <span class="room-count">{playing}</span>}
           </div>
           <OpenTables tables={listed} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} onNeedName={needName} />
-          {info.game === 'craps' && <CrapsHow />}
-          {info.game === 'shoveltoss' && <ShovelHow />}
         </section>
 
         <form class="room-open" onSubmit={open}>
@@ -758,6 +756,10 @@ function GameRoom({
           </button>
           <LobbyError error={error} />
         </form>
+
+        {/* The game's rules, after the tables and Open your own: under the tables on a wide screen, last on a phone. */}
+        {info.game === 'craps' && <CrapsHow />}
+        {info.game === 'shoveltoss' && <ShovelHow />}
       </div>
 
       <LobbyLinks profile={false} />

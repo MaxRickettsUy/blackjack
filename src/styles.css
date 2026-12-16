@@ -1014,8 +1014,25 @@ a.door:hover .art-holdem .card {
 .room-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  /* The tables, then the game's rules under them; Open your own beside both. */
+  grid-template-areas:
+    'tables open'
+    'how open';
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: clamp(20px, 4vw, 40px);
+  column-gap: clamp(20px, 4vw, 40px);
+}
+
+.room-tables {
+  grid-area: tables;
+}
+
+.room-open {
+  grid-area: open;
+}
+
+.room-body > .room-how {
+  grid-area: how;
 }
 
 .room-section-head {
@@ -1098,8 +1115,18 @@ a.door:hover .art-holdem .card {
   .room-head .art-cards {
     --cw: 44px;
   }
+  /* On a phone: the tables, then Open your own, then the rules. */
   .room-body {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'tables'
+      'open'
+      'how';
+    grid-template-rows: auto;
+    row-gap: 22px;
+  }
+  .room-body > .room-how {
+    margin-top: 0;
   }
 }
 

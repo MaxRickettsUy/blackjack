@@ -1006,6 +1006,10 @@ a.door:hover .art-holdem .card {
   .door .art-holdem .art-cards {
     --cw: 23px;
   }
+  /* Baccarat's four cards, two hands of two, a size down so their spread stays on the felt. */
+  .door .art-baccarat .art-cards {
+    --cw: 22px;
+  }
   .door .art-holdem .art-cards .card {
     transform: translateX(calc((var(--i) - 1) * (var(--cw) + 3px)));
   }

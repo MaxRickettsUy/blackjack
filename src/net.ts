@@ -100,7 +100,12 @@ export interface Connection {
   status: Status;
   table: TableView | null;
   playerId: string | null;
-  error: { message: string; at: number } | null;
+  /**
+   * The server's last error. `atTable` marks one about something done while seated (a refused bet,
+   * say): the table shows it for a moment, and the pages away from a table never do. The rest (a
+   * table that's full or gone) are about getting a seat, and those pages show them.
+   */
+  error: { message: string; at: number; atTable: boolean } | null;
   /** Server time minus local time, for countdowns. */
   skew: number;
   /** Sit down at the table with `code`, or open a new table playing `game` (blackjack if left out). */
@@ -131,6 +136,8 @@ export function useConnection(): Connection {
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string; game?: GameKind; stakes?: string; look?: string | null } | null>(null);
   const retry = useRef(0);
+  // Sitting at a table: from its welcome until you leave or lose it.
+  const seated = useRef(false);
   const retryTimer = useRef<number | undefined>(undefined);
 
   const open = useCallback(() => {
@@ -163,6 +170,7 @@ export function useConnection(): Connection {
       const msg = JSON.parse(ev.data) as ServerMessage;
       switch (msg.t) {
         case 'welcome':
+          seated.current = true;
           retry.current = 0;
           setStatus('open');
           setPlayerId(msg.playerId);
@@ -175,8 +183,9 @@ export function useConnection(): Connection {
           setTable(msg.state);
           break;
         case 'error':
-          setError({ message: msg.message, at: Date.now() });
+          setError({ message: msg.message, at: Date.now(), atTable: seated.current && !msg.fatal });
           if (msg.fatal) {
+            seated.current = false;
             // The table is gone (or never existed): stop sending you back to it.
             if (wanted.current?.code && wanted.current.code === lastTable()) forget(TABLE_KEY);
             wanted.current = null;
@@ -238,6 +247,7 @@ export function useConnection(): Connection {
       store(NAME_KEY, name);
       wanted.current = { name, code: code || undefined, game, stakes, look };
       retry.current = 0;
+      seated.current = false;
       setError(null);
       open();
     },
@@ -253,6 +263,9 @@ export function useConnection(): Connection {
     send({ t: 'leave' });
     forget(TABLE_KEY); // you chose to go, so the lobby is where you return
     wanted.current = null;
+    seated.current = false;
+    // Whatever went wrong at the table stays there.
+    setError(null);
     const sock = ws.current;
     ws.current = null;
     setTimeout(() => sock?.close(), 200);

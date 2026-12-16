@@ -1,8 +1,8 @@
-# BLKJK dealer voice script
+# buddies.casino dealer voice script
 
 Dec 5, 2026 · @max
 
-Record each line below as its own short audio file, named exactly as listed, and it becomes the dealer's voice in BLKJK. There are about 65 files in all; the first dozen cover a whole round.
+Record each line below as its own short audio file, named exactly as listed, and it becomes the dealer's voice at buddies.casino's blackjack tables. There are about 65 files in all; the first dozen cover a whole round.
 
 ## How to record
 
@@ -110,4 +110,4 @@ Then the dealer's final hand:
 2. Put them all in one folder named after you, for example `max`.
 3. Zip the folder and send it over. A partial set is fine; missing lines fall back to a computer voice.
 
-Your voice will be heard by anyone who plays BLKJK, so only send recordings if you're happy for them to be used that way.
+Your voice will be heard by anyone who plays blackjack at buddies.casino, so only send recordings if you're happy for them to be used that way.

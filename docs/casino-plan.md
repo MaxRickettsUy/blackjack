@@ -1,6 +1,6 @@
 # From blackjack to a casino: the plan
 
-This plan turns BLKJK into **buddies.casino**: one site and one bankroll, with several games. Blackjack stays as it is, Texas Hold'em is the second game and roulette the third. It comes in four parts:
+This plan turns a blackjack game into **buddies.casino**: one site and one bankroll, with several games. Blackjack stays as it is, Texas Hold'em is the second game and roulette the third. It comes in four parts:
 
 1. **The casino refactor:** make rooms, the protocol, saves and the client able to host more than one game, without changing how blackjack plays.
 2. **Texas Hold'em:** a six-seat no-limit cash game, played with friends and NPCs.
@@ -20,7 +20,7 @@ Each of these has a recommendation. Change it before building if you'd rather go
 | Buybacks and poker | Buybacks look at your bankroll **plus chips on poker tables**, so you can't sit $5,000 on a poker table and claim a buyback. Allow **one buyback per hour** to stop friends farming them by passing chips to each other (see "Chip dumping") |
 | Leaderboard | Keep one **overall** leaderboard by profit, and add a **per-game** view with blackjack and poker results |
 | Secret tables | Keep the six secret codes as blackjack tables. A back you've collected becomes a look for tables you open, at any game, poker included (Part 3). Poker-only secret codes, with new backs, can come later |
-| Branding | The wordmark becomes **buddies.casino**. "BLKJK" becomes the blackjack room's name |
+| Branding | The wordmark becomes **buddies.casino** |
 | Rake | **None.** Play money; the house takes nothing |
 
 ## Part 1: The casino refactor

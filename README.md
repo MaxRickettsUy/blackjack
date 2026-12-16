@@ -1,6 +1,6 @@
 # buddies.casino
 
-Formerly BLKJK. Multiplayer casino games in the browser: blackjack, Texas Hold'em, baccarat, roulette, craps and Shoveltoss, a game of our own. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game.
+Multiplayer casino games in the browser: blackjack, Texas Hold'em, baccarat, roulette, craps and Shoveltoss, a game of our own. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game.
 
 ## Run it
 

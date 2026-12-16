@@ -1,9 +1,10 @@
-import { ArrowLeft, ChevronDown, Play } from 'lucide-preact';
+import { ChevronDown } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { type LeaderGame, type Leaderboard, type LeaderRow, isLeaderGame } from '../../shared/types.ts';
 import { money } from '../format.ts';
-import { lastTable, playerToken } from '../net.ts';
+import { playerToken } from '../net.ts';
 import { NameIcon } from './Emoji.tsx';
+import { BackToTable, PageBar } from './PageBar.tsx';
 
 /** What a view counts: hands at the card games and craps (a shooter's hand), spins at roulette, tosses at Shoveltoss, and rounds of any overall. */
 const unit = (game: LeaderGame): [string, string] =>
@@ -71,59 +72,51 @@ export function LeaderboardPage() {
     return () => clearInterval(t);
   }, [game]);
 
-  const table = lastTable();
   const youBelow = board?.you && !board.top.some((r) => r.you);
 
   return (
-    <main class="lb-page">
-      <header class="lb-head">
-        <a class="wordmark small lb-home" href="/">
-          buddies.casino
-        </a>
-        <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
-          {table ? <ArrowLeft size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-          {table ? `Back to table ${table}` : 'Play'}
-        </a>
-      </header>
+    <>
+      <PageBar home="wordmark" narrow extra={<BackToTable />} />
+      <main class="lb-page">
+        {/* The title, and which standings: overall or one game's, picked from a list. */}
+        <div class="lb-top">
+          <h1 class="lb-title">Leaderboard</h1>
+          <label class="lb-game">
+            <select value={game} aria-label="Standings" onChange={(e) => choose((e.target as HTMLSelectElement).value as LeaderGame)}>
+              {VIEWS.map((v) => (
+                <option key={v.game} value={v.game}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={18} aria-hidden="true" />
+          </label>
+        </div>
 
-      {/* The title, and which standings: overall or one game's, picked from a list. */}
-      <div class="lb-top">
-        <h1 class="lb-title">Leaderboard</h1>
-        <label class="lb-game">
-          <select value={game} aria-label="Standings" onChange={(e) => choose((e.target as HTMLSelectElement).value as LeaderGame)}>
-            {VIEWS.map((v) => (
-              <option key={v.game} value={v.game}>
-                {v.label}
-              </option>
+        {error && <p class="lb-note">{error}</p>}
+        {!board && !error && <p class="lb-note">Loading…</p>}
+        {board && board.top.length === 0 && <p class="lb-note">Nobody's ranked yet. Play {board.minHands} {unit(game)[1]} to be first on the board.</p>}
+        {board && board.top.length > 0 && (
+          <ol class="lb-list">
+            {board.top.map((r) => (
+              <Row key={r.rank} row={r} game={game} />
             ))}
-          </select>
-          <ChevronDown size={18} aria-hidden="true" />
-        </label>
-      </div>
-
-      {error && <p class="lb-note">{error}</p>}
-      {!board && !error && <p class="lb-note">Loading…</p>}
-      {board && board.top.length === 0 && <p class="lb-note">Nobody's ranked yet. Play {board.minHands} {unit(game)[1]} to be first on the board.</p>}
-      {board && board.top.length > 0 && (
-        <ol class="lb-list">
-          {board.top.map((r) => (
-            <Row key={r.rank} row={r} game={game} />
-          ))}
-          {youBelow && (
-            <>
-              <li class="leader-gap" aria-hidden="true">
-                ⋯
-              </li>
-              <Row row={board.you!} game={game} />
-            </>
-          )}
-        </ol>
-      )}
-      {board && !board.you && board.yourHands > 0 && (
-        <p class="lb-note">
-          You've played {board.yourHands} {unit(game)[board.yourHands === 1 ? 0 : 1]}. {board.minHands - board.yourHands} more to be ranked.
-        </p>
-      )}
-    </main>
+            {youBelow && (
+              <>
+                <li class="leader-gap" aria-hidden="true">
+                  ⋯
+                </li>
+                <Row row={board.you!} game={game} />
+              </>
+            )}
+          </ol>
+        )}
+        {board && !board.you && board.yourHands > 0 && (
+          <p class="lb-note">
+            You've played {board.yourHands} {unit(game)[board.yourHands === 1 ? 0 : 1]}. {board.minHands - board.yourHands} more to be ranked.
+          </p>
+        )}
+      </main>
+    </>
   );
 }

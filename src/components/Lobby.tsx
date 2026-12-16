@@ -1,15 +1,14 @@
-import { House, Pencil, Sparkles, Trophy, UserRound } from 'lucide-preact';
+import { Pencil, Sparkles, Trophy, UserRound } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Card, GameKind, Profile, TableListing } from '../../shared/types.ts';
+import type { Card, GameKind, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
 import { LOOKS, LOOK_IDS, type LookId, isLookId, lookBack } from '../../shared/looks.ts';
-import { money } from '../format.ts';
 import { playerToken, saveNameAndIcon, savedName } from '../net.ts';
 import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 import { Welcome } from './Welcome.tsx';
-import { BANKROLL_CHANGED } from './Daily.tsx';
+import { PageBar } from './PageBar.tsx';
 import { Die } from './craps/Dice.tsx';
 
 /*
@@ -455,28 +454,6 @@ function LobbyError({ error }: { error: string | null }) {
   );
 }
 
-/** Your bankroll, for the entrance: null until it's known, or if you've never sat down. */
-function useBankroll(): number | null {
-  const [bankroll, setBankroll] = useState<number | null>(null);
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
-        const p = (await res.json()) as Profile | null;
-        // Everything you have: chips left on a table you've just left count too.
-        setBankroll(p ? p.total : null);
-      } catch {
-        /* no bankroll shown */
-      }
-    };
-    void load();
-    // Fetched again when the daily game's winnings land in it.
-    window.addEventListener(BANKROLL_CHANGED, load);
-    return () => window.removeEventListener(BANKROLL_CHANGED, load);
-  }, []);
-  return bankroll;
-}
-
 /** The way in: a door for each game, and a code for a table you've been told about. */
 function Entrance({
   tables,
@@ -492,86 +469,75 @@ function Entrance({
   onCode: (code: string) => void;
 }) {
   const [code, setCode] = useState('');
-  const bankroll = useBankroll();
   return (
-    <main class="floor">
-      <header class="floor-head">
-        <h1 class="wordmark">buddies.casino</h1>
-        <p class="lede">bet hard. win it back</p>
-      </header>
+    <>
+      <PageBar home={null} title="buddies.casino" go={go} />
+      <main class="floor">
+        <header class="floor-head">
+          <h1 class="wordmark">buddies.casino</h1>
+          <p class="lede">bet hard. win it back</p>
+        </header>
 
-      {/* The leaderboard first, as a door of its own across the top of the floor. (Its own page, so a plain link.) */}
-      <a class="door door-wide floor-leaderboard" href="/leaderboard">
-        <LeaderboardArt />
-        <span class="door-text">
-          <span class="door-name">Leaderboard</span>
-          <span class="door-tagline">Who's up the most, all time</span>
-          <span class="door-meta">Overall, and for each game</span>
-        </span>
-      </a>
-
-      {/* What you have to play with, over the first door (once you've sat down), and your profile at the far end of the line. */}
-      <div class="floor-bank">
-        {bankroll !== null && (
-          <>
-            <span class="floor-bank-label">Your bankroll</span>
-            <span class="floor-bank-amount">{money(bankroll)}</span>
-          </>
-        )}
-        <a class="btn ghost small floor-profile" href="/profile">
-          <UserRound size={15} aria-hidden="true" />
-          Profile
+        {/* The leaderboard first, as a door of its own across the top of the floor. (Its own page, so a plain link.) */}
+        <a class="door door-wide floor-leaderboard" href="/leaderboard">
+          <LeaderboardArt />
+          <span class="door-text">
+            <span class="door-name">Leaderboard</span>
+            <span class="door-tagline">Who's up the most, all time</span>
+            <span class="door-meta">Overall, and for each game</span>
+          </span>
         </a>
-      </div>
-      <nav class="doors" aria-label="Games">
-        {GAMES.map((g) => (
-          <a key={g.game} class="door" href={g.path} onClick={navClick(g.path, go)}>
-            <GameArt game={g.game} />
-            <span class="door-text">
-              <span class="door-name">
-                {g.name}
-                {g.exclusive && (
-                  <span class="door-exclusive">
-                    <Sparkles size={12} aria-hidden="true" />
-                    Buddies Exclusive
-                  </span>
-                )}
+
+        <nav class="doors" aria-label="Games">
+          {GAMES.map((g) => (
+            <a key={g.game} class="door" href={g.path} onClick={navClick(g.path, go)}>
+              <GameArt game={g.game} />
+              <span class="door-text">
+                <span class="door-name">
+                  {g.name}
+                  {g.exclusive && (
+                    <span class="door-exclusive">
+                      <Sparkles size={12} aria-hidden="true" />
+                      Buddies Exclusive
+                    </span>
+                  )}
+                </span>
+                <span class="door-tagline">{g.tagline}</span>
+                {/* What it costs, then who's playing on a line of its own (held open until the tables load, so the door doesn't grow). */}
+                <span class="door-meta">{g.stakes}</span>
+                <span class="door-meta door-playing">{tables ? whoIsPlaying(tables, g.game) : '\u00a0'}</span>
               </span>
-              <span class="door-tagline">{g.tagline}</span>
-              {/* What it costs, then who's playing on a line of its own (held open until the tables load, so the door doesn't grow). */}
-              <span class="door-meta">{g.stakes}</span>
-              <span class="door-meta door-playing">{tables ? whoIsPlaying(tables, g.game) : '\u00a0'}</span>
-            </span>
-          </a>
-        ))}
-      </nav>
+            </a>
+          ))}
+        </nav>
 
-      <form
-        class="lobby-join floor-code"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (code.length === 4) onCode(code);
-        }}
-      >
-        <label class="field inline">
-          <span>Have a table code?</span>
-          <input
-            value={code}
-            onInput={(e) => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-            maxLength={4}
-            placeholder="ABCD"
-            class="code-input"
-            aria-label="Table code"
-          />
-        </label>
-        <button class="btn ghost" disabled={code.length !== 4 || busy}>
-          {busy ? 'Finding it…' : 'Join table'}
-        </button>
-      </form>
-      <LobbyError error={error} />
+        <form
+          class="lobby-join floor-code"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (code.length === 4) onCode(code);
+          }}
+        >
+          <label class="field inline">
+            <span>Have a table code?</span>
+            <input
+              value={code}
+              onInput={(e) => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+              maxLength={4}
+              placeholder="ABCD"
+              class="code-input"
+              aria-label="Table code"
+            />
+          </label>
+          <button class="btn ghost" disabled={code.length !== 4 || busy}>
+            {busy ? 'Finding it…' : 'Join table'}
+          </button>
+        </form>
+        <LobbyError error={error} />
 
-      <LobbyLinks profile={false} leaderboard={false} />
-    </main>
+        <LobbyLinks profile={false} leaderboard={false} />
+      </main>
+    </>
   );
 }
 
@@ -610,7 +576,6 @@ function GameRoom({
   const holdem = info.game === 'holdem';
   const listed = tables && tables.filter((t) => gameOf(t) === info.game);
   const playing = whoIsPlaying(tables, info.game);
-  const bankroll = useBankroll();
 
   const pickStakes = (id: string) => {
     setStakes(id);
@@ -679,91 +644,76 @@ function GameRoom({
   };
 
   return (
-    <main class={`room-page room-${info.game}`}>
-      {/* The way back on the left, and your profile on the right. */}
-      <div class="room-top">
-        <a class="btn ghost small" href="/" onClick={navClick('/', go)}>
-          <House size={15} aria-hidden="true" />
-          Home
-        </a>
-        <a class="btn ghost small" href="/profile">
-          <UserRound size={15} aria-hidden="true" />
-          Profile
-        </a>
-      </div>
-
-      <header class="room-head">
-        <GameArt game={info.game} />
-        <div class="room-intro">
-          <h1 class="wordmark">{info.name}</h1>
-          <p class="lede">{info.blurb}</p>
-        </div>
-      </header>
-
-      {/* Over the tables: your bankroll on the left (once you've sat down somewhere), your name on the right. */}
-      <div class="room-you">
-        {bankroll !== null && (
-          <p class="floor-bank room-bank">
-            <span class="floor-bank-label">Your bankroll</span>
-            <span class="floor-bank-amount">{money(bankroll)}</span>
-          </p>
-        )}
-        <div class={`room-name${editingName ? ' editing' : ''}`}>
-          {editingName ? (
-            <NameField
-              name={name}
-              onName={onName}
-              emoji={emoji}
-              onEmoji={onEmoji}
-              inputRef={nameInput}
-              nudge={nudge}
-              autoFocus={!!before}
-              edit={before ? { onSave: () => void saveEdit(), onCancel: cancelEdit, busy: saving, error: saveError } : undefined}
-            />
-          ) : (
-            <p class="room-playing-as">
-              Playing as{' '}
-              <strong>
-                <NameIcon emoji={emoji} />
-                {trimmed}
-              </strong>
-              <button type="button" class="room-change" onClick={startEdit} aria-label="Change your name" title="Change your name">
-                <Pencil size={12} aria-hidden="true" />
-              </button>
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div class="room-body">
-        <section class="room-tables" aria-labelledby="room-tables-title">
-          <div class="room-section-head">
-            <h2 id="room-tables-title" class="open-title">
-              Pick a table
-            </h2>
-            {playing && <span class="room-count">{playing}</span>}
+    <>
+      <PageBar home="button" title={info.name} go={go} />
+      <main class={`room-page room-${info.game}`}>
+        <header class="room-head">
+          <GameArt game={info.game} />
+          <div class="room-intro">
+            <h1 class="wordmark">{info.name}</h1>
+            <p class="lede">{info.blurb}</p>
           </div>
-          <OpenTables tables={listed} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} onNeedName={needName} />
-        </section>
+        </header>
 
-        <form class="room-open" onSubmit={open}>
-          <h2 class="open-title">Open your own</h2>
-          <p class="room-open-copy">A fresh table with its own code. Anyone with the link can sit down.</p>
-          {holdem && <StakesPicker stakes={stakes} onPick={pickStakes} />}
-          <LookPicker looks={looks} look={look} onPick={setLook} />
-          <button class="btn primary large" disabled={busy}>
-            {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : `Open a ${info.game === 'shoveltoss' ? info.name : info.name.toLowerCase()} table`}
-          </button>
-          <LobbyError error={error} />
-        </form>
+        {/* Over the tables: who you'll sit down as. (Your bankroll is in the bar at the top.) */}
+        <div class="room-you">
+          <div class={`room-name${editingName ? ' editing' : ''}`}>
+            {editingName ? (
+              <NameField
+                name={name}
+                onName={onName}
+                emoji={emoji}
+                onEmoji={onEmoji}
+                inputRef={nameInput}
+                nudge={nudge}
+                autoFocus={!!before}
+                edit={before ? { onSave: () => void saveEdit(), onCancel: cancelEdit, busy: saving, error: saveError } : undefined}
+              />
+            ) : (
+              <p class="room-playing-as">
+                Playing as{' '}
+                <strong>
+                  <NameIcon emoji={emoji} />
+                  {trimmed}
+                </strong>
+                <button type="button" class="room-change" onClick={startEdit} aria-label="Change your name" title="Change your name">
+                  <Pencil size={12} aria-hidden="true" />
+                </button>
+              </p>
+            )}
+          </div>
+        </div>
 
-        {/* The game's rules, after the tables and Open your own: under the tables on a wide screen, last on a phone. */}
-        {info.game === 'craps' && <CrapsHow />}
-        {info.game === 'shoveltoss' && <ShovelHow />}
-      </div>
+        <div class="room-body">
+          <section class="room-tables" aria-labelledby="room-tables-title">
+            <div class="room-section-head">
+              <h2 id="room-tables-title" class="open-title">
+                Pick a table
+              </h2>
+              {playing && <span class="room-count">{playing}</span>}
+            </div>
+            <OpenTables tables={listed} canJoin={!!trimmed} busy={busy} onJoin={(c) => onJoin(trimmed, c)} onNeedName={needName} />
+          </section>
 
-      <LobbyLinks profile={false} />
-    </main>
+          <form class="room-open" onSubmit={open}>
+            <h2 class="open-title">Open your own</h2>
+            <p class="room-open-copy">A fresh table with its own code. Anyone with the link can sit down.</p>
+            {holdem && <StakesPicker stakes={stakes} onPick={pickStakes} />}
+            <LookPicker looks={looks} look={look} onPick={setLook} />
+            <button class="btn primary large" disabled={busy}>
+              {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : `Open a ${info.game === 'shoveltoss' ? info.name : info.name.toLowerCase()} table`}
+            </button>
+            <LobbyError error={error} />
+          </form>
+
+          {/* The game's rules, after the tables and Open your own: under the tables on a wide screen, last on a phone. */}
+          {info.game === 'craps' && <CrapsHow />}
+          {info.game === 'shoveltoss' && <ShovelHow />}
+        </div>
+
+        <LobbyLinks profile={false} />
+      </main>
+    </>
   );
 }
 
@@ -796,39 +746,42 @@ function Invite({
 }) {
   const trimmed = name.trim();
   return (
-    <main class="lobby">
-      <div class="lobby-hero" aria-hidden="true">
-        <div class="hero-cards">
-          {HERO.map((c, i) => (
-            <PlayingCard key={c.id} card={c} style={{ '--i': i }} />
-          ))}
+    <>
+      <PageBar home="button" go={go} />
+      <main class="lobby">
+        <div class="lobby-hero" aria-hidden="true">
+          <div class="hero-cards">
+            {HERO.map((c, i) => (
+              <PlayingCard key={c.id} card={c} style={{ '--i': i }} />
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div class="lobby-copy">
-        <h1 class="wordmark">buddies.casino</h1>
-        <p class="lede">You've been invited to table {code}. Pick a name and take a seat.</p>
+        <div class="lobby-copy">
+          <h1 class="wordmark">buddies.casino</h1>
+          <p class="lede">You've been invited to table {code}. Pick a name and take a seat.</p>
 
-        <form
-          class="lobby-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (trimmed) onJoin(trimmed, code);
-          }}
-        >
-          <NameField name={name} onName={onName} emoji={emoji} onEmoji={onEmoji} autoFocus />
-          <button class="btn primary large" disabled={!trimmed || busy}>
-            {busy ? 'Finding your seat…' : `Sit down at ${code}`}
-          </button>
-        </form>
-        <LobbyError error={error} />
+          <form
+            class="lobby-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (trimmed) onJoin(trimmed, code);
+            }}
+          >
+            <NameField name={name} onName={onName} emoji={emoji} onEmoji={onEmoji} autoFocus />
+            <button class="btn primary large" disabled={!trimmed || busy}>
+              {busy ? 'Finding your seat…' : `Sit down at ${code}`}
+            </button>
+          </form>
+          <LobbyError error={error} />
 
-        <a class="lobby-leaders" href="/" onClick={navClick('/', go)}>
-          ← See every game
-        </a>
-        <LobbyLinks />
-      </div>
-    </main>
+          <a class="lobby-leaders" href="/" onClick={navClick('/', go)}>
+            ← See every game
+          </a>
+          <LobbyLinks />
+        </div>
+      </main>
+    </>
   );
 }
 

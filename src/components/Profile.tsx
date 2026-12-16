@@ -1,11 +1,12 @@
-import { ArrowLeft, Pencil, Play } from 'lucide-preact';
+import { Pencil } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { LOOKS, LOOK_IDS, SECRET_HINTS, hintOf, isLookId, lookBack } from '../../shared/looks.ts';
 import type { PlayerRecord, Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
-import { lastTable, playerToken, saveNameAndIcon, savedEmoji, savedName } from '../net.ts';
+import { playerToken, saveNameAndIcon, savedEmoji, savedName } from '../net.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 import { RecordStats } from './Stats.tsx';
+import { BackToTable, PageBar } from './PageBar.tsx';
 
 /** A card back on its own, framed like the cards at the table. */
 export function BackTile({ src, locked, size }: { src: string; locked?: boolean; size: number }) {
@@ -301,26 +302,12 @@ export function ProfilePage() {
     document.title = 'Profile | buddies.casino';
   }, []);
   return (
-    <main class="lb-page profile-page">
-      <PageHead />
-      <ProfileDetails profile={profile} setProfile={setProfile} heading="h1" tile={84} />
-    </main>
-  );
-}
-
-/** The top of the profile pages: home, and back to your table (or into the casino). */
-function PageHead() {
-  const table = lastTable();
-  return (
-    <header class="lb-head">
-      <a class="wordmark small lb-home" href="/">
-        buddies.casino
-      </a>
-      <a class="btn ghost small" href={table ? `/t/${table}` : '/'}>
-        {table ? <ArrowLeft size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-        {table ? `Back to table ${table}` : 'Play'}
-      </a>
-    </header>
+    <>
+      <PageBar home="wordmark" narrow profile={false} extra={<BackToTable />} />
+      <main class="lb-page profile-page">
+        <ProfileDetails profile={profile} setProfile={setProfile} heading="h1" tile={84} />
+      </main>
+    </>
   );
 }
 
@@ -340,41 +327,43 @@ export function PlayerPage({ id }: { id: string }) {
     document.title = `${player?.name ?? 'Player'} | buddies.casino`;
   }, [player]);
   return (
-    <main class="lb-page profile-page">
-      <PageHead />
-      <div class="profile">
-        {player === undefined ? (
-          <p class="profile-note">Loading…</p>
-        ) : player === null ? (
-          <>
-            <h1 class="profile-name">Player not found</h1>
-            <p class="profile-note">
-              There's no player with the ID {id}. <a href="/leaderboard">See the leaderboard</a>
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 class="profile-name">
-              <NameIcon emoji={player.emoji} />
-              {player.name}
-            </h1>
-            <p class="profile-id">
-              Player ID <span class="profile-id-code">{player.id}</span>
-            </p>
-            <div class="profile-money">
-              <span class={`profile-bank profile-profit-big${player.profit > 0 ? ' up' : player.profit < 0 ? ' down' : ''}`}>
-                {money(Math.abs(player.profit))}
-              </span>
-              <span class="profile-profit">{player.profit > 0 ? 'up' : player.profit < 0 ? 'down' : 'even'} all time</span>
-            </div>
-            <p class="profile-note">
-              {player.found} of {LOOK_IDS.length} secret tables found
-            </p>
-            <RecordStats record={player} />
-          </>
-        )}
-      </div>
-    </main>
+    <>
+      <PageBar home="wordmark" narrow extra={<BackToTable />} />
+      <main class="lb-page profile-page">
+        <div class="profile">
+          {player === undefined ? (
+            <p class="profile-note">Loading…</p>
+          ) : player === null ? (
+            <>
+              <h1 class="profile-name">Player not found</h1>
+              <p class="profile-note">
+                There's no player with the ID {id}. <a href="/leaderboard">See the leaderboard</a>
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 class="profile-name">
+                <NameIcon emoji={player.emoji} />
+                {player.name}
+              </h1>
+              <p class="profile-id">
+                Player ID <span class="profile-id-code">{player.id}</span>
+              </p>
+              <div class="profile-money">
+                <span class={`profile-bank profile-profit-big${player.profit > 0 ? ' up' : player.profit < 0 ? ' down' : ''}`}>
+                  {money(Math.abs(player.profit))}
+                </span>
+                <span class="profile-profit">{player.profit > 0 ? 'up' : player.profit < 0 ? 'down' : 'even'} all time</span>
+              </div>
+              <p class="profile-note">
+                {player.found} of {LOOK_IDS.length} secret tables found
+              </p>
+              <RecordStats record={player} />
+            </>
+          )}
+        </div>
+      </main>
+    </>
   );
 }
 

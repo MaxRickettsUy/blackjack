@@ -188,7 +188,7 @@ input {
 /* The art and the copy are sized to their content and centred as a pair, so the space either
    side of them is always equal. */
 .lobby {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--page-bar-h));
   display: grid;
   grid-template-columns: minmax(0, 280px) minmax(0, 520px);
   justify-content: center;
@@ -413,14 +413,139 @@ input {
   }
 }
 
+/* ─── The bar at the top of the pages away from a table ───────────────────
+   It stays put while the page scrolls under it, and darkens once the page has moved. */
+
+:root {
+  --page-bar-h: 56px;
+}
+
+.page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.page-bar.moved {
+  background: rgb(28 18 16 / 0.9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom-color: var(--hair);
+}
+
+.page-bar-in {
+  max-width: 1080px;
+  min-height: var(--page-bar-h);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px clamp(16px, 5vw, 56px);
+  box-sizing: border-box;
+}
+
+.page-bar.narrow .page-bar-in {
+  max-width: 620px;
+  padding-inline: 16px;
+}
+
+.page-bar .btn,
+.page-bar-mark {
+  text-decoration: none;
+  flex: none;
+}
+
+.page-bar-mark {
+  color: var(--text);
+}
+
+/* The page's name, once its own header has scrolled away. */
+.page-bar-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 21px;
+  font-variation-settings: 'opsz' 24;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+  pointer-events: none;
+}
+
+.page-bar-title.on {
+  opacity: 1;
+  transform: none;
+}
+
+.page-bar-gap {
+  flex: 1;
+}
+
+.page-bar-bank {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.page-bar-bank-label {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.page-bar-bank-amount {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 20px;
+  font-variation-settings: 'opsz' 24;
+  color: var(--brass-hi);
+}
+
+/* On a phone the buttons are their icons alone, so the bankroll and the page's name fit. */
+@media (max-width: 560px) {
+  .page-bar-in,
+  .page-bar.narrow .page-bar-in {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .page-bar-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .page-bar-label,
+  .page-bar-bank-label {
+    display: none;
+  }
+  .page-bar-mark {
+    font-size: 22px;
+  }
+}
+
 /* ─── The casino floor: the entrance, its doors, and each game's room ───── */
 
 .floor,
 .room-page {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--page-bar-h));
   max-width: 1080px;
   margin: 0 auto;
-  padding: clamp(28px, 6vw, 72px) clamp(16px, 5vw, 56px) 36px;
+  padding: clamp(8px, 3vw, 40px) clamp(16px, 5vw, 56px) 36px;
+}
+
+.room-page {
+  padding-top: 0;
 }
 
 .floor-head {
@@ -434,33 +559,6 @@ input {
 
 .floor .lede {
   margin: 14px auto 0;
-}
-
-/* Your bankroll, just over the first door (Blackjack), lined up with its left edge. */
-.floor-bank {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px 2px;
-}
-
-.floor-bank-label {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.floor-bank-amount {
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 22px;
-  font-variation-settings: 'opsz' 24;
-  color: var(--brass-hi);
-}
-
-/* Profile, at the far end of the bankroll's line (on its own there, when there isn't one yet). */
-.floor-profile {
-  margin-left: auto;
 }
 
 /* A door for each game: its table in miniature over its name. Five doors: three across, then
@@ -900,18 +998,6 @@ a.door:hover .art-holdem .card {
 
 /* A game's room. */
 /* A room's top line: the way back to the entrance, and your bankroll at the far end. */
-.room-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.floor-bank.room-bank {
-  margin: 0;
-}
-
 .room-head {
   display: flex;
   flex-direction: column;
@@ -4283,24 +4369,7 @@ a.door:hover .art-holdem .card {
 .lb-page {
   max-width: 620px;
   margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px 48px;
-}
-
-.lb-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.lb-home {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.lb-head .btn {
-  text-decoration: none;
+  padding: 12px 16px 48px;
 }
 
 .lb-title {

@@ -35,6 +35,7 @@ import { ShoveltossBank, ShoveltossPlay } from './games/shoveltoss.tsx';
 import { BaccaratBank, BaccaratPlay } from './games/baccarat.tsx';
 import { BaccaratPreview } from './components/baccarat/BaccaratPreview.tsx';
 import { RouletteBank, RoulettePlay } from './games/roulette.tsx';
+import { UpdateBar, isStale, watchBuild } from './build.tsx';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
@@ -45,6 +46,8 @@ function App() {
   const [path, setPath] = useState(() => location.pathname);
   const code = codeFromPath(path);
   const go = (to: string) => {
+    // Out of date: load the next page fresh, onto the new build, rather than moving within this one.
+    if (isStale()) return location.assign(to);
     if (to !== location.pathname) history.pushState(null, '', to);
     setPath(to);
     window.scrollTo(0, 0);
@@ -260,7 +263,13 @@ function App() {
 }
 
 const path = location.pathname.replace(/\/$/, '');
+// Pages left open across a deploy reload onto the new build (src/build.tsx).
+watchBuild();
 render(
+  <>
+    {/* The new-version bar, over any page. */}
+    <UpdateBar />
+    {
   // The card gallery and the Hold'em, roulette, craps, Shoveltoss and baccarat previews are development tools: production builds leave them out.
   path === '/leaderboard' ? (
     <LeaderboardPage />
@@ -284,6 +293,7 @@ render(
     <ShoveltossArt />
   ) : (
     <App />
-  ),
+  )}
+  </>,
   document.getElementById('app')!,
 );

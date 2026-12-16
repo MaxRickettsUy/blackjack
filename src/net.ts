@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { BuybackView } from '../shared/buyback.ts';
 import type { ClientMessage, GameKind, Profile, ServerMessage, TableView } from '../shared/types.ts';
+import { noteBuild } from './build.tsx';
 
 // Storage keys keep the app's old name: changing them would make every returning player a
 // stranger to the server, losing their seat and bankroll.
@@ -170,6 +171,8 @@ export function useConnection(): Connection {
       const msg = JSON.parse(ev.data) as ServerMessage;
       switch (msg.t) {
         case 'welcome':
+          // A reconnect after a deploy lands here first: is this page still the build being served?
+          noteBuild(msg.build);
           seated.current = true;
           retry.current = 0;
           setStatus('open');

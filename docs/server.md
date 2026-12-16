@@ -14,6 +14,8 @@ To keep a standing table with a code of your choosing, set `PERMANENT_TABLES` to
 
 Railway deploys the `production` branch, and only a release moves it: publishing a GitHub release runs `.github/workflows/deploy-on-release.yml`, which points `production` at the release's commit. Pushes to `main` don't deploy, and pre-releases don't either. To roll back, run that workflow by hand (Actions → Deploy on release → Run workflow) with an older release's tag.
 
+Pages left open across a deploy move onto the new build by themselves (`src/build.tsx`). The server says which build it's serving (its main script's name, at `/api/build` and with each sit-down), and the page compares it with the script it's running. A page you come back to after a minute away, or one the browser restores when you press Back, reloads straight away. One you're using at the time shows a bar with a Reload button, and reloads on your next move to another page.
+
 To serve the game from your own domain, see [docs/custom-domain.md](custom-domain.md): with `CANONICAL_HOST` set (for example `CANONICAL_HOST=buddies.casino`), every other address hands players off to it with their bankroll and settings.
 
 ## Limits and security

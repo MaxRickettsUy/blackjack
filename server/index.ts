@@ -277,6 +277,21 @@ setInterval(() => {
 // ─── HTTP ────────────────────────────────────────────────────────────────
 
 let handler: http.RequestListener;
+
+/**
+ * Which build this server is serving: the name of its main script, which changes with every
+ * build (index-DeCaTfbe). Pages compare it with the script they're running, so one that started
+ * before a deploy finds out and reloads (src/build.tsx). Null in development, where Vite updates
+ * pages itself.
+ */
+const BUILD: string | null = (() => {
+  if (DEV) return null;
+  try {
+    return readFileSync(path.join(root, 'dist', 'index.html'), 'utf8').match(/\/assets\/(index-[\w-]+)\.js/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+})();
 const server = http.createServer((req, res) => {
   secure(res);
   // A mistake handling one request answers that request with an error; it never takes the server,
@@ -426,13 +441,14 @@ function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
 }
 
 /**
- * Three read-only HTTP endpoints:
+ * The read-only HTTP endpoints:
  * - GET /api/leaderboard: the top 50 for the leaderboard page. The page sends your player token in
  *   a header (never the URL) so the server can mark where you stand.
  * - GET /api/tables: public tables with a seat free, empty ones too, for the lobby: busiest
  *   first, at most 20 of each game.
  * - GET /api/profile: your own profile and card back collection, by the token header.
  * - GET /api/players/K7Q2-M9XD: anyone's record by their public ID, for their profile page.
+ * - GET /api/build: { build }, the build being served, for pages left open across a deploy (src/build.tsx).
  * And the daily game (server/daily.ts), by the token header, the time zone in x-time-zone:
  * - GET /api/daily: { available, view? }, view being a game you've started and not collected.
  * - POST /api/daily/start: starts today's game (or returns the one you're playing), using up the day.
@@ -528,6 +544,8 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     const player = id === null ? null : wallets.player(id.toUpperCase());
     return player ? reply(200, player) : reply(404, { error: "There's no player with that ID." });
   }
+  // The build being served, so a page left open across a deploy knows it's out of date.
+  if (req.method === 'GET' && path === '/api/build') return reply(200, { build: BUILD });
   if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile'].includes(path)) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
   if (path === '/api/tables') {
@@ -817,7 +835,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         if (!sockets.has(room)) sockets.set(room, new Set());
         sockets.get(room)!.add(ws);
         socketToken.set(ws, token);
-        send({ t: 'welcome', code: room.code, playerId: player.id });
+        send({ t: 'welcome', code: room.code, playerId: player.id, build: BUILD });
         room.connect(token);
         // The first visit to a secret themed table adds its card back to your collection and
         // FIND_REWARD to your bankroll; so does a gift from the house that's due (server/gifts.ts).

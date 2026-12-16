@@ -388,7 +388,8 @@ export type ClientMessage =
   | { t: 'leave' };
 
 export type ServerMessage =
-  | { t: 'welcome'; code: string; playerId: string }
+  /** You're seated. `build` is the build the server is serving (null in development), see src/build.tsx. */
+  | { t: 'welcome'; code: string; playerId: string; build?: string | null }
   | { t: 'state'; state: TableView }
   | { t: 'error'; message: string; fatal?: boolean }
   | { t: 'left' }

@@ -9094,11 +9094,13 @@ button.c-ring {
   gap: 8px;
   padding: 16px 12px 14px;
   border-radius: 18px 18px 50% 50% / 18px 18px 26% 26%;
+  /* The texture under a veil of the felt's own colour, so it reads as cloth without the grain. */
   background:
     radial-gradient(ellipse 70% 60% at 50% 40%, rgb(255 255 255 / 0.07), transparent 70%),
+    linear-gradient(color-mix(in srgb, var(--felt) 70%, transparent) 0 0),
     var(--felt-texture) 0 0 / 110px,
     var(--felt);
-  background-blend-mode: normal, soft-light, normal;
+  background-blend-mode: normal, normal, soft-light, normal;
   box-shadow:
     0 0 0 5px var(--rail),
     0 0 0 6px var(--brass-lo),
@@ -9262,7 +9264,7 @@ button.c-ring {
   color: var(--ivory);
   text-align: left;
   background:
-    linear-gradient(color-mix(in srgb, var(--felt) 45%, transparent) 0 0),
+    linear-gradient(color-mix(in srgb, var(--felt) 75%, transparent) 0 0),
     var(--felt-texture) 0 0 / 110px,
     var(--felt);
   background-blend-mode: normal, soft-light, normal;

@@ -16,7 +16,7 @@ You get three buybacks a calendar day, in your own time zone (`BUYBACKS_PER_DAY`
 
 ## The weekly game
 
-Once a week, whatever your bankroll, one of the same mini games is on the house, for up to $1,000. It's offered when you come to the casino, on the lobby or straight back at your table. It comes back on the seventh calendar day after your last one, in your own time zone: played on a Tuesday evening, it's ready again from the next Tuesday. A new player's first comes a week after their welcome, which counts as that week's. Starting it uses up the week. Its winnings count as money given, not profit. (It was once a day, so the code, its API and saves still call it the daily game.)
+Once a week, whatever your bankroll, one of the same mini games is on the house, for up to $1,000. It's offered when you come to the casino, on the lobby or straight back at your table. It comes back on the seventh calendar day after your last one, in your own time zone: played on a Tuesday evening, it's ready again from the next Tuesday. A new player's first comes a week after their welcome, which counts as that week's. Starting it uses up the week. Its winnings count as money given, not profit.
 
 ## Table stacks
 
@@ -28,5 +28,5 @@ To practise with less than your whole bankroll, pick a table stack in the menu's
 
 - `server/wallets.ts`: wallets, bankrolls and stats
 - `server/buyback.ts` and `shared/buyback.ts`: the buyback mini games, decided on the server; `src/components/Buyback.tsx` draws them
-- `server/daily.ts` and `src/components/Daily.tsx`: the weekly game, the same mini games once a week
-- Tests: `test/daily.test.ts` (the weekly game, buybacks a day and the starting bankroll), `test/saves.test.ts`
+- `server/weekly.ts` and `src/components/Weekly.tsx`: the weekly game, the same mini games once a week
+- Tests: `test/weekly.test.ts` (the weekly game, buybacks a day and the starting bankroll), `test/saves.test.ts`

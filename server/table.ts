@@ -141,7 +141,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
 
   /**
    * Each seated person's profit or loss since they sat down here, by player id. It goes by their
-   * profit (so the house's gifts, buybacks and daily winnings, counted as money given, don't show
+   * profit (so the house's gifts, buybacks and weekly winnings, counted as money given, don't show
    * as winnings), with money riding on a hand in play counted as still theirs, so it moves only
    * when a round settles. Taken from the first view after they sit (or after a restart).
    */

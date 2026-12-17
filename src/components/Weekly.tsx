@@ -6,9 +6,9 @@ import { BuybackModal } from './Buyback.tsx';
 import { claim, release, whenFree } from '../dialogs.ts';
 
 /**
- * The weekly game (server/daily.ts, still "daily" in the code): once a week, whatever your
+ * The weekly game (server/weekly.ts): once a week, whatever your
  * bankroll, one of the buyback games on the house. Offered when you come to the casino, on the lobby or straight back at your table,
- * in the welcome's card; it plays in the buyback card. `?daily` in the address offers it again
+ * in the welcome's card; it plays in the buyback card. `?weekly` in the address offers it again
  * in development.
  */
 
@@ -18,14 +18,14 @@ export const BANKROLL_CHANGED = 'buddies:bankroll';
 /** Turned down this visit: not offered again until the page is opened anew. */
 let notNow = false;
 
-async function daily<T>(path: string, body?: unknown): Promise<T> {
+async function weekly<T>(path: string, body?: unknown): Promise<T> {
   let tz: string | undefined;
   try {
     tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   } catch {
     /* the server uses UTC */
   }
-  const res = await fetch(`/api/daily${path}`, {
+  const res = await fetch(`/api/weekly${path}`, {
     method: body === undefined && path === '' ? 'GET' : 'POST',
     headers: { 'x-player-token': playerToken(), 'content-type': 'application/json', ...(tz ? { 'x-time-zone': tz } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -35,28 +35,28 @@ async function daily<T>(path: string, body?: unknown): Promise<T> {
   return out;
 }
 
-export function Daily() {
+export function Weekly() {
   const [stage, setStage] = useState<'none' | 'offer' | 'playing'>('none');
   const [view, setView] = useState<BuybackView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const again = import.meta.env.DEV && new URLSearchParams(location.search).has('daily');
+  const again = import.meta.env.DEV && new URLSearchParams(location.search).has('weekly');
 
   useEffect(() => {
     if (notNow) return;
     let mounted = true;
     let stopWaiting = () => {};
-    void daily<{ available: boolean; view?: BuybackView }>('')
+    void weekly<{ available: boolean; view?: BuybackView }>('')
       .then((d) => {
         if (!mounted) return;
         // A game started and not collected (the page reloaded mid-game) picks up where it was.
         if (d.view) {
-          claim('daily');
+          claim('weekly');
           setView(d.view);
           setStage('playing');
         } else if (d.available || again) {
           // Never on top of another pop-up: the offer waits its turn (src/dialogs.ts).
-          stopWaiting = whenFree('daily', () => setStage('offer'));
+          stopWaiting = whenFree('weekly', () => setStage('offer'));
         }
       })
       .catch(() => {
@@ -65,19 +65,19 @@ export function Daily() {
     return () => {
       mounted = false;
       stopWaiting();
-      release('daily');
+      release('weekly');
     };
   }, []);
   // Done with (turned down, or collected): the next pop-up's turn.
   useEffect(() => {
-    if (stage === 'none') release('daily');
+    if (stage === 'none') release('weekly');
   }, [stage]);
 
   const play = async () => {
     setBusy(true);
     setError(null);
     try {
-      setView(await daily<BuybackView>(again ? '/start?again' : '/start', {}));
+      setView(await weekly<BuybackView>(again ? '/start?again' : '/start', {}));
       setStage('playing');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -90,14 +90,14 @@ export function Daily() {
     setStage('none');
   };
   const move = (m: BuybackMove) => {
-    void daily<BuybackView>('/move', { move: m })
+    void weekly<BuybackView>('/move', { move: m })
       .then(setView)
       .catch(() => {
         /* the card stays as it was; the move can be made again */
       });
   };
   const collect = () => {
-    void daily<{ amount: number }>('/collect', {})
+    void weekly<{ amount: number }>('/collect', {})
       .catch(() => null)
       .then(() => {
         window.dispatchEvent(new Event(BANKROLL_CHANGED));
@@ -108,14 +108,14 @@ export function Daily() {
   if (stage === 'playing' && view) return <BuybackModal view={view} onMove={move} onCollect={collect} kicker="Weekly bonus" />;
   if (stage !== 'offer') return null;
   return (
-    <div class="overlay welcome" role="dialog" aria-modal="true" aria-labelledby="daily-title">
-      <div class="unlock-card welcome-card daily-card">
+    <div class="overlay welcome" role="dialog" aria-modal="true" aria-labelledby="weekly-title">
+      <div class="unlock-card welcome-card weekly-card">
         <p class="unlock-kicker">Weekly bonus</p>
-        <h2 id="daily-title" class="unlock-title">
+        <h2 id="weekly-title" class="unlock-title">
           This week's game is on the house
         </h2>
         <p class="unlock-text">Once a week, whatever your bankroll: play for up to {money(BUYBACK_MAX)}.</p>
-        {error && <p class="field-hint daily-error">{error}</p>}
+        {error && <p class="field-hint weekly-error">{error}</p>}
         <div class="unlock-actions">
           <button type="button" class="btn ghost" onClick={later} disabled={busy}>
             Not now

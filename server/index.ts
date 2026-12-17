@@ -10,7 +10,7 @@ import { FIND_REWARD, isLookId } from '../shared/looks.ts';
 import { THEME_CODES, codeOfLook, lookOf } from './secrets.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES, BUYBACKS_PER_DAY } from '../shared/buyback.ts';
 import { Buybacks, buybacksLeft, noteBuyback } from './buyback.ts';
-import { creditDaily, dailyAvailable } from './daily.ts';
+import { creditWeekly, weeklyAvailable } from './weekly.ts';
 import { validTimeZone } from './npc.ts';
 import { giveGifts } from './gifts.ts';
 import { accountApi, cleanName, usernameProblem } from './accounts.ts';
@@ -87,8 +87,8 @@ function shoveltoss(room: AnyTable): ShoveltossRoom {
 const POKER_MOVES = ['fold', 'check', 'call', 'bet', 'raise', 'allin'];
 // A wallet is in use while its owner is remembered at any table; those are never evicted.
 const buybacks = new Buybacks();
-/** Daily games (server/daily.ts): the same games as buybacks, kept apart so one can't stand in for the other. */
-const dailies = new Buybacks();
+/** Weekly games (server/weekly.ts): the same games as buybacks, kept apart so one can't stand in for the other. */
+const weeklies = new Buybacks();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
 
 /**
@@ -263,9 +263,9 @@ setInterval(() => {
     if (!at?.grantBuyback(token, amount)) creditBuyback(wallets.get(token), amount);
     scheduleSave();
   }
-  for (const [token, amount] of dailies.abandoned()) {
+  for (const [token, amount] of weeklies.abandoned()) {
     if (!wallets.has(token)) continue;
-    creditDaily(wallets.get(token), amount);
+    creditWeekly(wallets.get(token), amount);
     for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
     scheduleSave();
   }
@@ -457,10 +457,10 @@ function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
  * - GET /api/profile: your own profile and card back collection, by the token header.
  * - GET /api/players/K7Q2-M9XD: anyone's record by their public ID, for their profile page.
  * - GET /api/build: { build }, the build being served, for pages left open across a deploy (src/build.tsx).
- * And the weekly game (server/daily.ts, still "daily" in its paths), by the token header, the time zone in x-time-zone:
- * - GET /api/daily: { available, view? }, view being a game you've started and not collected.
- * - POST /api/daily/start: starts this week's game (or returns the one you're playing), using up the week.
- * - POST /api/daily/move, { move }: a move in it. POST /api/daily/collect: { amount }, into your bankroll.
+ * And the weekly game (server/weekly.ts), by the token header, the time zone in x-time-zone:
+ * - GET /api/weekly: { available, view? }, view being a game you've started and not collected.
+ * - POST /api/weekly/start: starts this week's game (or returns the one you're playing), using up the week.
+ * - POST /api/weekly/move, { move }: a move in it. POST /api/weekly/collect: { amount }, into your bankroll.
  * And POST /api/profile, { name, emoji }: your username and icon, from the profile page. They're
  * saved to your wallet and shown straight away at any table you're sitting at; the name must be
  * free (server/accounts.ts), and the old one is released.
@@ -504,40 +504,40 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     })
   )
     return;
-  if (path === '/api/daily' || path.startsWith('/api/daily/')) {
+  if (path === '/api/weekly' || path.startsWith('/api/weekly/')) {
     if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
     // Only someone with a bankroll plays: a newcomer gets theirs when they first sit down.
     if (!token || !wallets.has(token)) return reply(200, { available: false });
     const w = wallets.get(token);
     const tz = req.headers['x-time-zone'];
-    if (req.method === 'GET' && path === '/api/daily') {
-      const view = dailies.current(token);
-      return reply(200, view ? { available: true, view } : { available: dailyAvailable(w, tz) });
+    if (req.method === 'GET' && path === '/api/weekly') {
+      const view = weeklies.current(token);
+      return reply(200, view ? { available: true, view } : { available: weeklyAvailable(w, tz) });
     }
     if (req.method !== 'POST') return reply(404, { error: 'Not found' });
-    if (path === '/api/daily/start') {
-      const open = dailies.current(token);
+    if (path === '/api/weekly/start') {
+      const open = weeklies.current(token);
       if (open) return reply(200, open);
       // Development can play it again whenever asked to, for working on it.
-      if (!dailyAvailable(w, tz) && !(DEV && url.searchParams.has('again'))) return reply(409, { error: "You've had this week's game. Come back next week." });
-      w.dailyAt = Date.now();
+      if (!weeklyAvailable(w, tz) && !(DEV && url.searchParams.has('again'))) return reply(409, { error: "You've had this week's game. Come back next week." });
+      w.weeklyAt = Date.now();
       scheduleSave();
-      return reply(200, dailies.begin(token, BUYBACK_BELOW));
+      return reply(200, weeklies.begin(token, BUYBACK_BELOW));
     }
-    if (path === '/api/daily/move') {
+    if (path === '/api/weekly/move') {
       void readJson(req)
         .then((body) => {
           const move = (body as { move?: unknown } | null)?.move;
-          const view = move && typeof move === 'object' ? dailies.move(token, move as never) : null;
+          const view = move && typeof move === 'object' ? weeklies.move(token, move as never) : null;
           reply(view ? 200 : 400, view ?? { error: "That move isn't one you can make." });
         })
         .catch((e) => failed(res, e));
       return;
     }
-    if (path === '/api/daily/collect') {
-      const amount = dailies.collect(token);
+    if (path === '/api/weekly/collect') {
+      const amount = weeklies.collect(token);
       if (amount === null) return reply(400, { error: 'Nothing to collect yet.' });
-      creditDaily(w, amount);
+      creditWeekly(w, amount);
       // Anyone at a table with this player sees the new bankroll straight away.
       for (const r of rooms.values()) if (r.players.has(token)) broadcast(r);
       scheduleSave();

@@ -12,7 +12,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
-import { Daily } from './components/Daily.tsx';
+import { Weekly } from './components/Weekly.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
 import { CrapsPreview } from './components/craps/CrapsPreview.tsx';
@@ -135,7 +135,7 @@ function App() {
         />
         {/* The secret tables, once; then the week's free game, offered as you come in, whether to the lobby or straight to your table. */}
         <Secrets />
-        <Daily />
+        <Weekly />
       </>
     );
   }
@@ -249,7 +249,7 @@ function App() {
         </div>
       )}
       <Secrets />
-      <Daily />
+      <Weekly />
       {conn.buyback && (
         <BuybackModal view={conn.buyback} onMove={(move) => conn.send({ t: 'buyback-move', move })} onCollect={() => conn.send({ t: 'buyback-collect' })} />
       )}

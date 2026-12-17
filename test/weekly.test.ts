@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { creditDaily, dailyAvailable } from '../server/daily.ts';
+import { creditWeekly, weeklyAvailable } from '../server/weekly.ts';
 import { buybacksLeft, noteBuyback } from '../server/buyback.ts';
 import { Wallets, profitOf } from '../server/wallets.ts';
 import { STARTING_BANKROLL, moneyIn } from '../shared/types.ts';
@@ -9,43 +9,53 @@ const at = (iso: string) => new Date(iso).getTime();
 const DAY = 24 * 60 * 60 * 1000;
 
 describe('the weekly game', () => {
-  test("a new player's first comes a week on; a player from before the daily game can play now", () => {
-    const w = new Wallets(() => false, 1000).get('tok-daily-player-01');
-    assert.equal(dailyAvailable(w, 'America/New_York'), false, "the welcome is the first week's");
-    assert.equal(dailyAvailable(w, 'America/New_York', Date.now() + 6 * DAY), false, 'six days on');
-    assert.equal(dailyAvailable(w, 'America/New_York', Date.now() + 7 * DAY), true, 'a week on');
-    delete w.dailyAt;
-    assert.equal(dailyAvailable(w, 'America/New_York'), true);
+  test('a wallet saved when it was the daily game keeps its date', () => {
+    const wallets = new Wallets(() => false, 1000);
+    const w = { ...wallets.get('tok-weekly-player-1'), token: 'tok-weekly-player-2', dailyAt: at('2026-12-08T14:00:00Z') };
+    delete (w as { weeklyAt?: number }).weeklyAt;
+    wallets.put(w);
+    const back = wallets.get('tok-weekly-player-2');
+    assert.equal(back.weeklyAt, at('2026-12-08T14:00:00Z'));
+    assert.equal('dailyAt' in back, false);
+  });
+
+  test("a new player's first comes a week on; a player from before the weekly game can play now", () => {
+    const w = new Wallets(() => false, 1000).get('tok-weekly-player-1');
+    assert.equal(weeklyAvailable(w, 'America/New_York'), false, "the welcome is the first week's");
+    assert.equal(weeklyAvailable(w, 'America/New_York', Date.now() + 6 * DAY), false, 'six days on');
+    assert.equal(weeklyAvailable(w, 'America/New_York', Date.now() + 7 * DAY), true, 'a week on');
+    delete w.weeklyAt;
+    assert.equal(weeklyAvailable(w, 'America/New_York'), true);
   });
 
   test('back on the seventh calendar day in your own time zone', () => {
-    const w = new Wallets(() => false, 1000).get('tok-daily-player-01');
-    w.dailyAt = at('2026-12-08T14:00:00Z'); // a Tuesday, 9am in New York
-    assert.equal(dailyAvailable(w, 'America/New_York', at('2026-12-09T14:00:00Z')), false, 'the next day');
-    assert.equal(dailyAvailable(w, 'America/New_York', at('2026-12-15T04:00:00Z')), false, '11pm on the Monday');
-    assert.equal(dailyAvailable(w, 'America/New_York', at('2026-12-15T06:00:00Z')), true, '1am the next Tuesday, six days and 16 hours on');
+    const w = new Wallets(() => false, 1000).get('tok-weekly-player-1');
+    w.weeklyAt = at('2026-12-08T14:00:00Z'); // a Tuesday, 9am in New York
+    assert.equal(weeklyAvailable(w, 'America/New_York', at('2026-12-09T14:00:00Z')), false, 'the next day');
+    assert.equal(weeklyAvailable(w, 'America/New_York', at('2026-12-15T04:00:00Z')), false, '11pm on the Monday');
+    assert.equal(weeklyAvailable(w, 'America/New_York', at('2026-12-15T06:00:00Z')), true, '1am the next Tuesday, six days and 16 hours on');
   });
 
   test('whatever time zone you claim, never under six days apart', () => {
-    const w = new Wallets(() => false, 1000).get('tok-daily-player-01');
-    w.dailyAt = at('2026-12-10T23:30:00Z');
+    const w = new Wallets(() => false, 1000).get('tok-weekly-player-1');
+    w.weeklyAt = at('2026-12-10T23:30:00Z');
     for (const zone of ['Pacific/Pago_Pago', 'America/Los_Angeles', 'Europe/London', 'Asia/Tokyo', 'Pacific/Kiritimati'])
-      assert.equal(dailyAvailable(w, zone, w.dailyAt + 6 * DAY - 60_000), false, zone);
+      assert.equal(weeklyAvailable(w, zone, w.weeklyAt + 6 * DAY - 60_000), false, zone);
     // 11:30pm in London, then 12:30am in London six days and an hour on: a new week there.
-    assert.equal(dailyAvailable(w, 'Europe/London', at('2026-12-17T00:30:00Z')), true);
+    assert.equal(weeklyAvailable(w, 'Europe/London', at('2026-12-17T00:30:00Z')), true);
   });
 
   test('an unknown time zone counts as UTC', () => {
-    const w = new Wallets(() => false, 1000).get('tok-daily-player-01');
-    w.dailyAt = at('2026-12-10T01:00:00Z');
-    assert.equal(dailyAvailable(w, 'Not/AZone', at('2026-12-16T23:00:00Z')), false);
-    assert.equal(dailyAvailable(w, 'Not/AZone', at('2026-12-17T00:30:00Z')), true);
+    const w = new Wallets(() => false, 1000).get('tok-weekly-player-1');
+    w.weeklyAt = at('2026-12-10T01:00:00Z');
+    assert.equal(weeklyAvailable(w, 'Not/AZone', at('2026-12-16T23:00:00Z')), false);
+    assert.equal(weeklyAvailable(w, 'Not/AZone', at('2026-12-17T00:30:00Z')), true);
   });
 
   test('winnings go to the bankroll as money given, not profit, and not as a buyback', () => {
-    const w = new Wallets(() => false, 1000).get('tok-daily-player-01');
+    const w = new Wallets(() => false, 1000).get('tok-weekly-player-1');
     const profit = profitOf(w);
-    creditDaily(w, 250);
+    creditWeekly(w, 250);
     assert.equal(w.bankroll, 1250);
     assert.equal(profitOf(w), profit, 'profit unchanged');
     assert.equal(w.stats.rebuys, 0, 'not counted as a buyback');

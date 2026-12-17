@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import type { BuybackView } from '../../shared/buyback.ts';
-import { Daily } from './Daily.tsx';
+import { Weekly } from './Weekly.tsx';
 import { LeaderboardPage } from './LeaderboardPage.tsx';
 import { BackTile, PlayerPage, ProfilePage, ProfileTab, UnlockPopup } from './Profile.tsx';
 import { sampleLeaderboard, sampleProfile } from './samples.ts';
@@ -36,17 +36,17 @@ export const Welcoming: StoryObj = {
  * The weekly game's offer: once a week, one of the buyback games on the house. As on the site,
  * **Not now** hides it until the page is opened anew: reload the preview to see it again.
  */
-export const DailyOffer: StoryObj = {
+export const WeeklyOffer: StoryObj = {
   parameters: {
     api: {
       // Offered; starting it spins the wheel (decided by the server), and collecting pays it.
-      '/api/daily': { available: true },
-      '/api/daily/start': { game: 'wheel', segments: [1000, 25, 50, 100, 25, 50, 250, 25, 50, 100, 25, 50], result: 3, payout: 100, done: true } satisfies BuybackView,
-      '/api/daily/collect': { amount: 100 },
+      '/api/weekly': { available: true },
+      '/api/weekly/start': { game: 'wheel', segments: [1000, 25, 50, 100, 25, 50, 250, 25, 50, 100, 25, 50], result: 3, payout: 100, done: true } satisfies BuybackView,
+      '/api/weekly/collect': { amount: 100 },
     },
     storage: { 'holecard.welcomed.1': '1' },
   },
-  render: () => <Daily />,
+  render: () => <Weekly />,
 };
 
 /** /profile: who you are, your record at each game, and the card backs you've found. */

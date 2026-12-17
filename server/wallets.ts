@@ -55,11 +55,11 @@ export interface Wallet {
   /** Each game's record beside blackjack's `stats`. Missing until a player plays that game. */
   games?: { holdem?: HoldemStats; roulette?: RouletteStats; craps?: CrapsStats; shoveltoss?: ShoveltossStats; baccarat?: BaccaratStats };
   /**
-   * When their weekly game's clock last started (server/daily.ts): when they last played it, or
+   * When their weekly game's clock last started (server/weekly.ts): when they last played it, or
    * when the wallet opened, so a new player's first weekly game comes a week on (the welcome's
-   * money is that week's). Missing in wallets from before the daily game: theirs is ready.
+   * money is that week's). Missing in wallets from before the weekly game: theirs is ready.
    */
-  dailyAt?: number;
+  weeklyAt?: number;
   /** When they started their most recent buybacks (the last BUYBACKS_PER_DAY), oldest first. */
   buybacks?: number[];
   /** Their time zone, from the last time they sat down, for counting buybacks by their own day. */
@@ -111,7 +111,7 @@ export class Wallets {
         history: [this.start],
         stats: freshStats(this.start),
         lastSeen: Date.now(),
-        dailyAt: Date.now(),
+        weeklyAt: Date.now(),
       };
       this.map.set(token, w);
     }
@@ -164,6 +164,12 @@ export class Wallets {
    * loses it and is asked for a new one, as someone without a username is.
    */
   put(w: Wallet) {
+    // Saved before the weekly game had its own name.
+    const old = w as Wallet & { dailyAt?: number };
+    if (old.dailyAt !== undefined) {
+      w.weeklyAt ??= old.dailyAt;
+      delete old.dailyAt;
+    }
     this.map.set(w.token, w);
     if (!w.username) return;
     const holder = this.names.get(nameKey(w.username));
@@ -326,7 +332,7 @@ function record(w: Wallet): PlayerRecord {
 }
 
 /**
- * Money the house gives (the daily game's winnings, a secret table's reward): into the bankroll,
+ * Money the house gives (the weekly game's winnings, a secret table's reward): into the bankroll,
  * counted as money put in, like a buyback's, so the leaderboard still ranks what people win at
  * the tables.
  */

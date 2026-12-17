@@ -1,6 +1,6 @@
 import type { ThemeCode } from './secrets.ts';
 import { validTimeZone } from './npc.ts';
-import { dayOf } from './daily.ts';
+import { dayOf } from './days.ts';
 import { type Wallet, findSecretTable } from './wallets.ts';
 
 /**

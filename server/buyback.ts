@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { BUYBACK_MAX, BUYBACKS_PER_DAY, type BuybackGame, type BuybackMove, type BuybackView, HIGHLOW_RANKS } from '../shared/buyback.ts';
 import type { Card, Suit } from '../shared/types.ts';
-import { dayOf } from './daily.ts';
+import { dayOf } from './days.ts';
 import { validTimeZone } from './npc.ts';
 import type { Wallet } from './wallets.ts';
 

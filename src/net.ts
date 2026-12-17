@@ -131,10 +131,17 @@ export function setAccount(a: { username: string; hasPassword: boolean } | null)
 function askAccount() {
   if (accountAsked) return;
   accountAsked = true;
-  void fetch('/api/profile', { headers: { 'x-player-token': token() } })
-    .then((r) => (r.ok ? (r.json() as Promise<Profile | null>) : null))
-    .then((p) => setAccount(p?.username ? { username: p.username, hasPassword: p.hasPassword } : null))
-    .catch(() => setAccount(null));
+  const ask = (wait: number) =>
+    void fetch('/api/profile', { headers: { 'x-player-token': token() } })
+      .then((r) => {
+        if (!r.ok) throw new Error(`profile: ${r.status}`);
+        return r.json() as Promise<Profile | null>;
+      })
+      .then((p) => setAccount(p?.username ? { username: p.username, hasPassword: p.hasPassword } : null))
+      // Not knowing isn't "no account": someone who has one would be asked to sign up again
+      // (and refused). Ask again, less often each time, until the server answers.
+      .catch(() => setTimeout(() => ask(Math.min(wait * 2, 30_000)), wait));
+  ask(2000);
 }
 
 /** This browser's account, kept up to date (see Account). */

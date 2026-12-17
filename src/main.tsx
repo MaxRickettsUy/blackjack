@@ -22,12 +22,13 @@ import { RoulettePreview } from './components/roulette/RoulettePreview.tsx';
 import { LeaderboardPage } from './components/LeaderboardPage.tsx';
 import { Lobby, gamePath } from './components/Lobby.tsx';
 import { Secrets } from './components/Secrets.tsx';
+import { FirstVisit } from './components/SignUp.tsx';
 import { Snow } from './components/Snow.tsx';
 import { PlayerPage, ProfilePage, UnlockPopup } from './components/Profile.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { money } from './format.ts';
 import { isLookId, lookBack } from '../shared/looks.ts';
-import { lastTable, savedEmoji, savedName, useConnection } from './net.ts';
+import { lastTable, savedEmoji, useAccount, useConnection } from './net.ts';
 import { BlackjackBank, BlackjackPlay, BlackjackStackSetting } from './games/blackjack.tsx';
 import { HoldemBank, HoldemPlay, HoldemSeatSettings } from './games/holdem.tsx';
 import { CrapsBank, CrapsPlay, CrapsSeatSettings } from './games/craps.tsx';
@@ -68,12 +69,17 @@ function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [sheet]);
 
-  // Returning to an invite link, or to the app at all, with a saved name sits you straight back
-  // down at your table, with the bankroll you had there.
+  // Returning to an invite link, or to the app at all, sits you straight back down at your table
+  // as your username, once it's known; so does an invite link the moment you've picked one.
+  const account = useAccount();
+  const rejoined = useRef(false);
   useEffect(() => {
-    const name = savedName();
+    if (!account || rejoined.current) return;
+    rejoined.current = true;
     const back = code ?? lastTable();
-    if (back && name) conn.join(name, back);
+    if (back) conn.join(account.username, back);
+  }, [account]);
+  useEffect(() => {
     const onPop = () => setPath(location.pathname);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -115,9 +121,11 @@ function App() {
     return (
       <>
         <Lobby
+          // Afresh once the account is known, so the rooms start from your username.
+          key={account ? 'account' : 'none'}
           path={path}
           code={code}
-          initialName={savedName()}
+          initialName={account?.username ?? ''}
           busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
           error={conn.error && !conn.error.atTable ? conn.error.message : null}
           go={go}
@@ -125,7 +133,7 @@ function App() {
           emoji={emoji}
           onEmoji={setEmoji}
         />
-        {/* The secret tables, once; then the day's free game, offered as you come in, whether to the lobby or straight to your table. */}
+        {/* The secret tables, once; then the week's free game, offered as you come in, whether to the lobby or straight to your table. */}
         <Secrets />
         <Daily />
       </>
@@ -294,6 +302,8 @@ render(
   ) : (
     <App />
   )}
+    {/* A first visit picks a username (or logs in) on any page but the development tools. */}
+    {!/^\/(cards|holdem|roulette-preview|craps-preview|shoveltoss-preview|baccarat-preview|shoveltoss-art)$/.test(path) && <FirstVisit />}
   </>,
   document.getElementById('app')!,
 );

@@ -3,10 +3,11 @@ import { useEffect, useState } from 'preact/hooks';
 import { LOOKS, LOOK_IDS, SECRET_HINTS, hintOf, isLookId, lookBack } from '../../shared/looks.ts';
 import type { PlayerRecord, Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
-import { playerToken, saveNameAndIcon, savedEmoji, savedName } from '../net.ts';
+import { accountCall, logOut, playerToken, saveNameAndIcon, savedEmoji, savedName, setAccount } from '../net.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
 import { RecordStats } from './Stats.tsx';
 import { BackToTable, PageBar } from './PageBar.tsx';
+import { LoginForm, NO_RESET } from './SignUp.tsx';
 
 /** A card back on its own, framed like the cards at the table. */
 export function BackTile({ src, locked, size }: { src: string; locked?: boolean; size: number }) {
@@ -145,7 +146,7 @@ function NameHeading({
   }
   return (
     <form class="field profile-name-edit" onSubmit={save}>
-      <label for="profile-name">Your name</label>
+      <label for="profile-name">Username</label>
       <div class="name-row">
         <IconPicker value={icon} onChange={setIcon} />
         <input
@@ -230,6 +231,7 @@ function ProfileDetails({
             </span>
           </div>
           <RecordStats record={profile} />
+          <AccountSection profile={profile} setProfile={setProfile} />
         </>
       )}
 
@@ -292,6 +294,118 @@ function ProfileDetails({
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * Your account (docs/accounts-plan.md): setting or changing its password, logging out (only with
+ * a password, so it can be logged back in to), and logging in to another account, with a warning
+ * first when this one has no password and would be lost.
+ */
+function AccountSection({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
+  const [open, setOpen] = useState<'password' | 'login' | null>(null);
+  const name = profile.username;
+  if (!name) return null;
+  const toggle = (what: 'password' | 'login') => setOpen((o) => (o === what ? null : what));
+  const leave = () => {
+    if (!window.confirm(`Log out of ${name} on this browser? You can log back in with your username and password.`)) return;
+    logOut();
+    location.assign('/');
+  };
+  return (
+    <section class="account">
+      <h3 class="collection-title">Your account</h3>
+      <p class="profile-note">
+        {profile.hasPassword ? (
+          <>
+            Log in as <strong>{name}</strong> with your password on any device.
+          </>
+        ) : (
+          'No password yet, so this account lives in this browser only. Set one to play on your other devices too.'
+        )}
+      </p>
+      <div class="profile-dev-actions">
+        <button type="button" class="btn ghost small" aria-expanded={open === 'password'} onClick={() => toggle('password')}>
+          {profile.hasPassword ? 'Change password' : 'Set a password'}
+        </button>
+        <button type="button" class="btn ghost small" aria-expanded={open === 'login'} onClick={() => toggle('login')}>
+          Log in to another account
+        </button>
+        {profile.hasPassword && (
+          <button type="button" class="btn ghost small" onClick={leave}>
+            Log out
+          </button>
+        )}
+      </div>
+      {open === 'password' && (
+        <PasswordForm
+          current={profile.hasPassword}
+          onDone={(p) => {
+            setProfile(p);
+            setOpen(null);
+          }}
+        />
+      )}
+      {open === 'login' && (
+        <LoginForm
+          warning={
+            profile.hasPassword
+              ? undefined
+              : `Logging in replaces ${name} on this browser. It has no password, so it'll be gone for good, with its money, record and card backs.`
+          }
+        />
+      )}
+    </section>
+  );
+}
+
+/** Setting a password, or changing one with the current password. */
+function PasswordForm({ current, onDone }: { current: boolean; onDone: (p: Profile) => void }) {
+  const [old, setOld] = useState('');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (e: Event) => {
+    e.preventDefault();
+    if (password.length < 8) return setError('Use at least 8 characters for your password.');
+    if (password !== again) return setError("The two passwords don't match.");
+    setBusy(true);
+    setError(null);
+    try {
+      const p = await accountCall<Profile>('password', { current: current ? old : undefined, password });
+      if (p.username) setAccount({ username: p.username, hasPassword: p.hasPassword });
+      onDone(p);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't reach the casino. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form class="signup-form account-form" onSubmit={submit}>
+      {current && (
+        <div class="field">
+          <label for="password-current">Current password</label>
+          <input id="password-current" type="password" value={old} onInput={(e) => setOld(e.currentTarget.value)} autoComplete="current-password" required />
+        </div>
+      )}
+      <div class="field">
+        <label for="password-new">{current ? 'New password' : 'Password'}</label>
+        <input id="password-new" type="password" value={password} onInput={(e) => setPassword(e.currentTarget.value)} autoComplete="new-password" required />
+      </div>
+      <div class="field">
+        <label for="password-again">Type it again</label>
+        <input id="password-again" type="password" value={again} onInput={(e) => setAgain(e.currentTarget.value)} autoComplete="new-password" required />
+        <span class="signup-note">{NO_RESET}</span>
+      </div>
+      {error && <p class="field-hint signup-error">{error}</p>}
+      <div class="unlock-actions">
+        <button class="btn primary" disabled={busy}>
+          {busy ? 'Saving…' : 'Save password'}
+        </button>
+      </div>
+    </form>
   );
 }
 

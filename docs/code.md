@@ -29,7 +29,7 @@ Blackjack came first, so its files sit at the top of `server/` and `src/componen
 
 - `src/main.tsx`: the shell around every table (the top bar, the menu, the pop-ups) and the page routes, including the previews.
 - `src/games/<game>.tsx`: each game's dock and menu sections, handed to the shell.
-- `src/components/`: the lobby (`Lobby.tsx`, with every game's door in `GAMES`), the profile and leaderboard, and each game's table in its own folder.
+- `src/components/`: the lobby (`Lobby.tsx`, with every game's door in `GAMES`), the first visit's sign-up and welcome (`SignUp.tsx`, `Welcome.tsx`), the profile and leaderboard, and each game's table in its own folder.
 - `src/net.ts`: the socket, reconnecting on its own. `src/sound.ts`: every game's sounds. `src/settings.ts`: the menu's Settings, per device. `src/dialogs.ts`: pop-ups take turns. `src/styles.css`: all the styles, with a section for each game.
 - `shared/types.ts`: everything the server and browser send each other. `shared/looks.ts`: the table looks.
 

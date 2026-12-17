@@ -9423,3 +9423,83 @@ button.c-ring {
   font-size: 13.5px;
   animation: toast-in 0.3s var(--ease-out) both;
 }
+
+/* ─── Accounts: the first visit's username, logging in, and the profile's account ─────── */
+
+.signup-card {
+  width: min(440px, 100%);
+}
+
+.signup-form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.signup-form .field input {
+  width: 100%;
+}
+
+.signup-again-label {
+  margin-top: 8px;
+}
+
+.signup-note {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+
+.field-hint.ok {
+  color: var(--up);
+}
+
+.signup-error {
+  margin: 0;
+}
+
+.signup-switch {
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* A button that reads as a link, inside a sentence. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--brass-hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.invite-playing-as {
+  justify-content: flex-start;
+  margin-bottom: 4px;
+}
+
+.account {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+
+.account .profile-note {
+  margin: 4px 0 12px;
+}
+
+.account .signup-form {
+  max-width: 420px;
+  margin-top: 16px;
+}
+
+.account .signup-form .unlock-actions {
+  justify-content: flex-start;
+}
+
+.account .signup-form .unlock-actions .btn {
+  flex: none;
+}

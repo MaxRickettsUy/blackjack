@@ -2,13 +2,19 @@
 
 ## Open tables
 
-The entrance (`/`) has a door for each game, three across: Shoveltoss, Blackjack, Texas Hold'em, Baccarat, Roulette and Craps. Each door shows its stakes and, on a line of its own, how many people are playing it now; a wide door over them goes to the leaderboard, and below them you can join any table by its code. Each game has its own room, `/shoveltoss`, `/blackjack`, `/poker`, `/baccarat`, `/roulette` or `/craps`, with its house rules (at craps, Shoveltoss and baccarat, how a round goes, in a few lines), its public tables, and a panel to open your own (with stakes at poker, and a table look). The tables list shows who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. A public table stays listed from the moment it's opened, empty or not, until it's forgotten after half an hour unused, so people find the tables already open rather than opening more; a full one drops off the list until a seat frees. Enter your name and tap Join. Leaving a table takes you back to that game's room. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
+The entrance (`/`) has a door for each game, three across: Shoveltoss, Blackjack, Texas Hold'em, Baccarat, Roulette and Craps. Each door shows its stakes and, on a line of its own, how many people are playing it now; a wide door over them goes to the leaderboard, and below them you can join any table by its code. Each game has its own room, `/shoveltoss`, `/blackjack`, `/poker`, `/baccarat`, `/roulette` or `/craps`, with its house rules (at craps, Shoveltoss and baccarat, how a round goes, in a few lines), its public tables, and a panel to open your own (with stakes at poker, and a table look). The tables list shows who's there, how many seats a person could take (NPCs make way), and whether a hand is under way. A public table stays listed from the moment it's opened, empty or not, until it's forgotten after half an hour unused, so people find the tables already open rather than opening more; a full one drops off the list until a seat frees. Tap Join to sit down under your username. Leaving a table takes you back to that game's room. New tables are public; anyone seated can switch "Listed in the lobby" off in the table menu, and then only people with the code can join. Tables saved before this existed start private.
 
 ## Leaderboard and profiles
 
-The all-time leaderboard is at `/leaderboard`, linked from the lobby and from the table menu's Games tab. It shows the top 50 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows the name you last sat down with. It ranks everyone overall or for one game: blackjack's profit, or the net winnings at Hold'em, baccarat, roulette, craps or Shoveltoss, each needing 20 hands (or rounds, spins or tosses) of that game. Tap anyone on the leaderboard to see their profile at `/p/` and their player ID: their name, what they're up or down all time, how many secret tables they've found (not which), and their stats. Their bankroll stays private.
+The all-time leaderboard is at `/leaderboard`, linked from the lobby and from the table menu's Games tab. It shows the top 50 by profit, with buyback winnings counted as money put in, plus your own position if you're further down. You need 20 hands to be ranked, so one lucky blackjack can't top it. NPCs aren't on it. It shows each player's username. It ranks everyone overall or for one game: blackjack's profit, or the net winnings at Hold'em, baccarat, roulette, craps or Shoveltoss, each needing 20 hands (or rounds, spins or tosses) of that game. Tap anyone on the leaderboard to see their profile at `/p/` and their player ID: their name, what they're up or down all time, how many secret tables they've found (not which), and their stats. Their bankroll stays private.
 
 Your profile (and anyone's) shows a few numbers across everything (rounds played, best bankroll, buybacks), then a card for each game you've played, with what you're up or down at it: blackjack's hands, win rate and blackjacks; Hold'em's hands, pots won and biggest pot; baccarat's rounds, win rate and best round; roulette's spins, win rate and best spin; craps' hands, win rate, points made and longest roll; Shoveltoss's tosses, win rate and sticks hit.
+
+## Accounts
+
+On your first visit, before the $500 welcome, the site asks for a username, an optional emoji and an optional password. The username is yours alone (house players' names are taken), it's checked as you type, and it's how the tables, the leaderboard and profiles know you; you can change it on your profile or in a room's "Playing as" line. Without a password the account lives in that browser only. With one, "Log in" on the first-visit card (or "Log in to another account" on your profile) brings the same bankroll, record and card backs to any device. There's no email, so a forgotten password can't be reset.
+
+Your profile's "Your account" section sets or changes the password, logs in to another account, and logs out (only with a password, so an account can't be lost that way). Logging in from an account with no password warns first, because that account will be gone for good. An invite link opens the sign-up first and then sits you at the table.
 
 ## Icons and reactions
 
@@ -18,7 +24,8 @@ Pick an emoji to show beside your name, in the lobby or later from the table men
 
 - `src/components/Lobby.tsx`: the entrance, each game's door (`GAMES`) and room
 - `src/components/LeaderboardPage.tsx`, `Profile.tsx` and `Stats.tsx`
+- `src/components/SignUp.tsx`: the first visit's username, logging in; `server/accounts.ts`: the account endpoints
 - `server/wallets.ts`: the standings and everyone's stats
 - `shared/emoji.ts`: the icons, reactions and quick chat lines
 - `server/names.ts`: names that aren't allowed
-- Tests: `test/leaderboard.test.ts`, `test/names.test.ts`
+- Tests: `test/leaderboard.test.ts`, `test/names.test.ts`, `test/accounts.test.ts`

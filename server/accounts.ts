@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { isIcon } from '../shared/emoji.ts';
 import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
 import { isNpcName } from './npc.ts';
 import type { Wallet, Wallets } from './wallets.ts';
@@ -84,7 +85,7 @@ const TOO_MANY = 'Too many tries. Wait a minute and try again.';
 /**
  * The account endpoints, all under /api/account; false for any other path.
  * - GET /api/account/check?name=Max: { ok, error? }, whether you could have that username.
- * - POST /api/account/signup, { name, password? }: a username for this browser's token, opening
+ * - POST /api/account/signup, { name, password?, emoji? }: a username (and icon) for this browser's token, opening
  *   its wallet if it's new (the welcome's money). Refused if it already has one. Answers the profile.
  * - POST /api/account/login, { name, password }: { token, name }, the account's token, for the
  *   browser to keep in place of its own.
@@ -116,10 +117,12 @@ export function accountApi(method: string, path: string, query: URLSearchParams,
     void ctx
       .body()
       .then(async (body) => {
-        const b = (body ?? {}) as { name?: unknown; password?: unknown };
+        const b = (body ?? {}) as { name?: unknown; password?: unknown; emoji?: unknown };
         const name = cleanName(b.name);
         const problem = usernameProblem(wallets, name, token);
         if (problem) return reply(400, { error: problem });
+        const emoji = b.emoji === undefined || b.emoji === null || b.emoji === '' ? null : b.emoji;
+        if (emoji !== null && !isIcon(emoji)) return reply(400, { error: "That icon isn't one of the choices." });
         const password = b.password === undefined || b.password === null || b.password === '' ? null : b.password;
         if (password !== null) {
           const bad = passwordProblem(password);
@@ -134,6 +137,7 @@ export function accountApi(method: string, path: string, query: URLSearchParams,
         if (late) return reply(400, { error: late });
         const w = wallets.setUsername(token, name);
         if (hashed) w.password = hashed;
+        if (emoji !== null) w.emoji = emoji as string;
         w.lastSeen = Date.now();
         ctx.renamed(token, name);
         ctx.changed();

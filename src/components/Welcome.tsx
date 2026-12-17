@@ -1,57 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
-import { type Profile, STARTING_BANKROLL } from '../../shared/types.ts';
+import { useEffect } from 'preact/hooks';
+import { STARTING_BANKROLL } from '../../shared/types.ts';
 import { money } from '../format.ts';
-import { claim, release } from '../dialogs.ts';
-import { markWelcomed, playerToken, welcomed } from '../net.ts';
 import { playChip, playChipRiffle } from '../sound.ts';
 import { chipLabel, toCasinoChips } from './Chip.tsx';
-
-/**
- * Whether to greet someone: once, the first time they come to the casino, before they have a
- * bankroll. Someone who already has one is marked as greeted without seeing it. `?welcome` in the
- * address shows it again, to see it while working on it.
- *
- * It goes before the other pop-ups (src/dialogs.ts): it holds their turn while it finds out
- * whether you're new, and gives it back once it's closed or not needed.
- */
-function useWelcome(): [boolean, () => void] {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    let mounted = true;
-    // Gone while still open (without being closed): nothing should go on waiting behind it.
-    const gone = () => {
-      mounted = false;
-      release('welcome');
-    };
-    if (new URLSearchParams(location.search).has('welcome')) {
-      claim('welcome');
-      setShow(true);
-      return gone;
-    }
-    if (welcomed()) return gone;
-    claim('welcome');
-    void (async () => {
-      try {
-        const res = await fetch('/api/profile', { headers: { 'x-player-token': playerToken() } });
-        const p = (await res.json()) as Profile | null;
-        if (p) {
-          markWelcomed();
-          release('welcome');
-        } else if (mounted) setShow(true);
-      } catch {
-        /* no greeting rather than a wrong one */
-        release('welcome');
-      }
-    })();
-    return gone;
-  }, []);
-  const close = () => {
-    markWelcomed();
-    setShow(false);
-    release('welcome');
-  };
-  return [show, close];
-}
 
 // The scene, in px: chips this size, stacks this far apart, each chip this much above the last.
 const CHIP = 46;
@@ -69,17 +20,11 @@ const CHIP_GAP = 70;
 const CHIP_FLIGHT = 520;
 
 /**
- * The welcome for someone new: "$500" appears, bursts, and comes down as chips in three stacks
+ * The welcome for a new account: "$500" appears, bursts, and comes down as chips in three stacks
  * ($400, $75, $25: a few of each, as a dealer would hand it over), then a word on what it's for
- * and the way in.
+ * and the way in. Shown once, after picking a username (src/components/SignUp.tsx).
  */
-export function Welcome() {
-  const [show, close] = useWelcome();
-  if (!show) return null;
-  return <WelcomeScene onClose={close} />;
-}
-
-function WelcomeScene({ onClose }: { onClose: () => void }) {
+export function WelcomeScene({ onClose }: { onClose: () => void }) {
   const stacks = [...toCasinoChips(STARTING_BANKROLL)];
   const k = stacks.length;
   let order = 0;

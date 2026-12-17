@@ -818,16 +818,10 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           return send({ t: 'error', message: 'Reload the page and try again.', fatal: true });
         if (!joinsHere.take('join') || !joinsPerMinute.take(ip))
           return send({ t: 'error', message: 'Too many tries. Wait a minute and try again.', fatal: true });
-        // You sit down as your username, whatever name the browser sent. Until the sign-up screen
-        // comes (docs/accounts-plan.md, phase B), a browser without one claims the name it sent,
-        // if that's free, as it sits down.
-        const own = wallets.has(msg.token) ? wallets.get(msg.token).username : undefined;
-        const name = own ?? cleanName(msg.name);
-        if (!own) {
-          const problem = usernameProblem(wallets, name, msg.token);
-          if (problem) return send({ t: 'error', message: name ? problem : 'Enter a name to sit down.' });
-          if (!signupsPerHour.take(ip)) return send({ t: 'error', message: 'Too many new names from here. Wait a while and try again.' });
-        }
+        // You sit down as your username (server/accounts.ts), whatever name the browser sent. A
+        // browser without one is asked for it first (src/components/SignUp.tsx).
+        const name = wallets.has(msg.token) ? wallets.get(msg.token).username : undefined;
+        if (!name) return send({ t: 'error', message: 'Pick a username first: reload the page.', fatal: true });
         detach();
         let target: AnyTable;
         if (msg.code) {
@@ -858,7 +852,6 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         let player;
         try {
           player = target.join(msg.token, name, msg.tz, msg.emoji);
-          if (!own) wallets.setUsername(msg.token, name);
         } catch (e) {
           // Don't leave behind a table nobody managed to sit at.
           if (target.players.size === 0) {

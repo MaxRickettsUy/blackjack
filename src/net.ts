@@ -103,7 +103,83 @@ export async function saveNameAndIcon(name: string, emoji: string | null): Promi
   if (!res?.ok) throw new Error(body?.error ?? "Couldn't save that. Try again.");
   rememberName(name);
   rememberEmoji(emoji);
+  if (body?.username) setAccount({ username: body.username, hasPassword: body.hasPassword });
   return body;
+}
+
+// ─── Your account (docs/accounts-plan.md) ─────────────────────────────
+
+/**
+ * This browser's account: undefined while it's being found out, null if it has no username yet
+ * (a first visit: src/components/SignUp.tsx asks for one), or its username and whether it has a
+ * password. Fetched once per page, from your profile.
+ */
+export type Account = { username: string; hasPassword: boolean } | null | undefined;
+let account: Account = undefined;
+let accountAsked = false;
+let accountVersion = 0;
+const accountWatchers = new Set<() => void>();
+
+/** Records what the server says the account now is (after signing up, renaming, setting a password). */
+export function setAccount(a: { username: string; hasPassword: boolean } | null) {
+  account = a;
+  accountVersion++;
+  for (const f of accountWatchers) f();
+}
+
+/** Asks the server who this browser is, once. A failure counts as no account, so the sign-up shows. */
+function askAccount() {
+  if (accountAsked) return;
+  accountAsked = true;
+  void fetch('/api/profile', { headers: { 'x-player-token': token() } })
+    .then((r) => (r.ok ? (r.json() as Promise<Profile | null>) : null))
+    .then((p) => setAccount(p?.username ? { username: p.username, hasPassword: p.hasPassword } : null))
+    .catch(() => setAccount(null));
+}
+
+/** This browser's account, kept up to date (see Account). */
+export function useAccount(): Account {
+  const [drawn, redraw] = useState(accountVersion);
+  useEffect(() => {
+    const f = () => redraw(accountVersion);
+    accountWatchers.add(f);
+    // Changed between drawing and watching.
+    if (accountVersion !== drawn) f();
+    askAccount();
+    return () => void accountWatchers.delete(f);
+  }, []);
+  return account;
+}
+
+/** Calls an account endpoint (server/accounts.ts) with this browser's token; throws with a message to show. */
+export async function accountCall<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api/account/${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'x-player-token': token(), 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => null);
+  const out = res ? ((await res.json().catch(() => null)) as (T & { error?: string }) | null) : null;
+  if (!res?.ok || !out) throw new Error(out?.error ?? "Couldn't reach the casino. Try again.");
+  return out;
+}
+
+/**
+ * Logging in: this browser takes the account's token in place of its own, and forgets the table
+ * it was last at. The caller reloads the page, which then plays as that account.
+ */
+export function adoptAccount(accountToken: string, name: string) {
+  store(TOKEN_KEY, accountToken);
+  store(NAME_KEY, name);
+  forget(TABLE_KEY);
+  markWelcomed();
+}
+
+/**
+ * Logging out: the browser forgets its token, name and table, so the next page asks for a
+ * username again. Only for an account with a password, which can be logged back in to.
+ */
+export function logOut() {
+  for (const key of [TOKEN_KEY, NAME_KEY, TABLE_KEY, WELCOMED_KEY]) forget(key);
 }
 /** This browser's player token, for the leaderboard page to find your row. */
 export const playerToken = () => token();

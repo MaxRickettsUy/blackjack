@@ -48,7 +48,7 @@ Today your money, record, card backs and leaderboard spot belong to a random tok
 
 ## Phases
 
-Phase A is built: the server, its tests (`test/accounts.test.ts`) and a run on a real server. Until phase B's sign-up screen comes, sitting down without a username claims the name the browser sends, if it's free; phase B makes the server refuse instead.
+Phases A and B are built: the server, its tests (`test/accounts.test.ts`), and the screens, run end to end on a real server on a phone and a computer. Sitting down without a username is refused. The account section of `docs/lobby.md` is written; phase C is what's left of the docs.
 
 | Phase | What | Done when |
 |---|---|---|

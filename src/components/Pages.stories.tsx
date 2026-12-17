@@ -5,17 +5,31 @@ import { LeaderboardPage } from './LeaderboardPage.tsx';
 import { BackTile, PlayerPage, ProfilePage, ProfileTab, UnlockPopup } from './Profile.tsx';
 import { sampleLeaderboard, sampleProfile } from './samples.ts';
 import { SecretsSteps } from './Secrets.tsx';
-import { Welcome } from './Welcome.tsx';
+import { SignUpCard } from './SignUp.tsx';
+import { WelcomeScene } from './Welcome.tsx';
 import { FIND_REWARD, LOOK_IDS, lookBack } from '../../shared/looks.ts';
 
 /** The pages and popups beyond the tables, each against a pretend server. */
 const meta: Meta = { title: 'Pages/Other', parameters: { layout: 'fullscreen' } };
 export default meta;
 
-/** The welcome: the first time someone comes to the casino, before they have a bankroll. */
+/**
+ * A first visit: pick a username (checked as you type), with an icon and an optional password, or
+ * switch to logging in. Every name is free here except Ana's.
+ */
+export const SigningUp: StoryObj = {
+  parameters: {
+    api: {
+      '/api/account/check': (url: URL) =>
+        url.searchParams.get('name')?.toLowerCase() === 'ana' ? { ok: false, error: 'That username is taken. Pick another.' } : { ok: true },
+    },
+  },
+  render: () => <SignUpCard onDone={() => {}} />,
+};
+
+/** The welcome, once you've picked a username: your $500 turns into chips. */
 export const Welcoming: StoryObj = {
-  parameters: { api: { '/api/profile': null }, storage: { 'holecard.welcomed': null } },
-  render: () => <Welcome />,
+  render: () => <WelcomeScene onClose={() => {}} />,
 };
 
 /**

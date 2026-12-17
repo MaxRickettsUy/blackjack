@@ -3,11 +3,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
 import { LOOKS, LOOK_IDS, type LookId, isLookId, lookBack } from '../../shared/looks.ts';
-import { playerToken, saveNameAndIcon, savedName } from '../net.ts';
+import { playerToken, saveNameAndIcon } from '../net.ts';
 import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
 import { IconPicker, NameIcon } from './Emoji.tsx';
-import { Welcome } from './Welcome.tsx';
 import { PageBar } from './PageBar.tsx';
 import { Die } from './craps/Dice.tsx';
 
@@ -413,7 +412,7 @@ function NameField({
 }) {
   return (
     <div class={`field${nudge ? ' nudge' : ''}`}>
-      <label for="lobby-name">Your name</label>
+      <label for="lobby-name">Username</label>
       <div class="name-row">
         <IconPicker value={emoji} onChange={onEmoji} />
         <input
@@ -619,9 +618,9 @@ function GameRoom({
   };
   const stakesName = stakesLabel(STAKES.find((s) => s.id === stakes) ?? STAKES[0]);
 
-  // A name you've sat down with before shows as one line ("Playing as …"); the field opens only
-  // the first time, when you ask to change it, or when you try to play without one.
-  const [editingName, setEditingName] = useState(() => !savedName());
+  // Your username shows as one line ("Playing as …"); the field opens when you ask to change it
+  // (or, should there somehow be no name, when you try to play without one).
+  const [editingName, setEditingName] = useState(() => !name.trim());
   // While changing a saved name: what it was, for Cancel; and saving's progress.
   const [before, setBefore] = useState<{ name: string; emoji: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -755,13 +754,11 @@ const HERO: Card[] = [
   { id: 'hero-k', rank: 'K', suit: 'H' },
 ];
 
-/** An invite link: just a name between you and the table. */
+/** An invite link: you sit down as your username, straight away once you've picked one. */
 function Invite({
   code,
   name,
-  onName,
   emoji,
-  onEmoji,
   busy,
   error,
   go,
@@ -769,9 +766,7 @@ function Invite({
 }: {
   code: string;
   name: string;
-  onName: (n: string) => void;
   emoji: string | null;
-  onEmoji: (e: string | null) => void;
   busy: boolean;
   error: string | null;
   go: (path: string) => void;
@@ -792,7 +787,7 @@ function Invite({
 
         <div class="lobby-copy">
           <h1 class="wordmark">buddies.casino</h1>
-          <p class="lede">You've been invited to table {code}. Pick a name and take a seat.</p>
+          <p class="lede">You've been invited to table {code}.</p>
 
           <form
             class="lobby-form"
@@ -801,7 +796,15 @@ function Invite({
               if (trimmed) onJoin(trimmed, code);
             }}
           >
-            <NameField name={name} onName={onName} emoji={emoji} onEmoji={onEmoji} autoFocus />
+            {trimmed && (
+              <p class="room-playing-as invite-playing-as">
+                Playing as{' '}
+                <strong>
+                  <NameIcon emoji={emoji} />
+                  {trimmed}
+                </strong>
+              </p>
+            )}
             <button class="btn primary large" disabled={!trimmed || busy}>
               {busy ? 'Finding your seat…' : `Sit down at ${code}`}
             </button>
@@ -852,7 +855,7 @@ export function Lobby({
   }, [info]);
 
   const page = code ? (
-    <Invite code={code} name={name} onName={setName} emoji={emoji} onEmoji={onEmoji} busy={busy} error={error} go={go} onJoin={onJoin} />
+    <Invite code={code} name={name} emoji={emoji} busy={busy} error={error} go={go} onJoin={onJoin} />
   ) : info ? (
     <GameRoom
       key={info.game}
@@ -877,11 +880,5 @@ export function Lobby({
       onCode={(c) => (name.trim() ? onJoin(name.trim(), c) : go(`/t/${c}`))}
     />
   );
-  return (
-    <>
-      {page}
-      {/* Someone's first time here: their $1,000 turns into chips. Once, on whichever page they arrive. */}
-      <Welcome />
-    </>
-  );
+  return page;
 }

@@ -102,7 +102,7 @@ function setup({ npcs = false } = {}) {
   // With Math.random at 0.99, no NPC ever sits down; at 0.01, they fill the table.
   if (!npcs) mock.method(Math, 'random', () => 0.99);
   const rooms = new Map<string, RouletteRoom>();
-  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null));
+  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null), 1000);
   const views: RouletteView[] = [];
   const room = new RouletteRoom('ROUL', (r) => views.push(r.view()), wallets, { npcs });
   rooms.set('ROUL', room);

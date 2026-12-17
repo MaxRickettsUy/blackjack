@@ -4,6 +4,7 @@ import { type Bets, LANDING_NAMES, LIMITS, type ShovelMove, type ShovelPlayerVie
 import { money } from '../../format.ts';
 import { Chip, type Denomination } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
+import { BuybackButton } from '../Buyback.tsx';
 
 /**
  * The Shoveltoss dock (docs/shoveltoss-plan.md, 6.3), as at roulette. While betting: the chip to
@@ -103,9 +104,7 @@ export function ShoveltossDock({
         {broke ? (
           <div class="dock-row">
             <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
-            <button type="button" class="btn primary" onClick={onBuyback}>
-              Play for a buyback and win up to $1,000
-            </button>
+            <BuybackButton onClick={onBuyback} />
           </div>
         ) : (
           <div class="rl-rack" role="radiogroup" aria-label="Chip to place">

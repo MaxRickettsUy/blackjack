@@ -11,6 +11,7 @@ import { advise } from '../../shared/strategy.ts';
 import { Chip, DENOMINATIONS } from './Chip.tsx';
 import { Countdown } from './Countdown.tsx';
 import { useDismiss } from './Emoji.tsx';
+import { BuybackButton } from './Buyback.tsx';
 
 const ACTIONS: { action: Action; label: string; key: string }[] = [
   { action: 'hit', label: 'Hit', key: 'h' },
@@ -337,9 +338,7 @@ export function Dock({
     body = (
       <div class="dock-row">
         <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
-        <button class="btn primary" onClick={() => send({ t: 'buyback' })}>
-          Play for a buyback and win up to $1,000
-        </button>
+        <BuybackButton onClick={() => send({ t: 'buyback' })} />
       </div>
     );
   } else if (betting && !me.ready) {

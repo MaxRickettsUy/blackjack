@@ -103,7 +103,7 @@ function setup({ npcs = false, landing = 'in' as Landing } = {}) {
   // With Math.random at 0.99, no NPC ever sits down; at 0.01, they fill the table.
   if (!npcs) mock.method(Math, 'random', () => 0.99);
   const rooms = new Map<string, ShoveltossRoom>();
-  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null));
+  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null), 1000);
   const views: ShoveltossView[] = [];
   const next = { landing };
   const room = new ShoveltossRoom('DIGS', (r) => views.push(r.view()), wallets, { npcs }, () => resultFor(next.landing));

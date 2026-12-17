@@ -126,7 +126,7 @@ describe('at the table', () => {
 
   test('a busy table fills with NPCs who play around one person, and never make a move the table refuses', async () => {
     const errors = mock.method(console, 'error', () => {});
-    const wallets = new Wallets(() => true);
+    const wallets = new Wallets(() => true, 1000);
     const room = new HoldemRoom('POKR', () => {}, wallets);
     room.join('t-max', 'Max', 'UTC');
     room.connect('t-max');
@@ -156,7 +156,7 @@ describe('at the table', () => {
   });
 
   test('when the person leaves, the NPCs go too', async () => {
-    const wallets = new Wallets(() => true);
+    const wallets = new Wallets(() => true, 1000);
     const room = new HoldemRoom('POKR', () => {}, wallets);
     room.join('t-max', 'Max', 'UTC');
     room.connect('t-max');

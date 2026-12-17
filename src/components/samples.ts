@@ -81,7 +81,7 @@ export function sampleTable(over: Partial<BlackjackView> = {}): BlackjackView {
     dealer: { cards: [], total: null, soft: false, blackjack: false },
     turn: null,
     shoe: { remaining: 250, total: 312, shuffledRound: 1 },
-    rules: { decks: 6, minBet: 10, maxBet: 5000, startingBankroll: 1000, seats: 5 },
+    rules: { decks: 6, minBet: 10, maxBet: 5000, startingBankroll: 500, seats: 5 },
     ...over,
   };
 }

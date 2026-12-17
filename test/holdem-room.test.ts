@@ -18,7 +18,7 @@ async function pass(ms: number) {
 const untilFirstTurn = (players: number) => pass(3100 + dealTime(players) + 300);
 
 function setup() {
-  const wallets = new Wallets(() => true);
+  const wallets = new Wallets(() => true, 1000);
   const room = new HoldemRoom('POKR', () => {}, wallets, undefined, { npcs: false });
   const sit = (token: string, name = token) => {
     room.join(token, name, 'UTC');
@@ -96,7 +96,7 @@ describe('sitting down', () => {
 
 describe('stakes, sitting out and topping up', () => {
   test('a $5/$10 table buys in for up to $1,000, and the lobby lists its blinds', () => {
-    const wallets = new Wallets(() => true);
+    const wallets = new Wallets(() => true, 1000);
     const room = openTable('holdem', 'BIGS', () => {}, wallets, '5-10') as HoldemRoom;
     room.join('t-ana', 'Ana', 'UTC');
     room.connect('t-ana');
@@ -338,7 +338,7 @@ describe('NPC seats', () => {
   /** A Hold'em table with NPCs, at a time when (Math.random at 0.99) none would choose to sit. */
   function quiet() {
     mock.method(Math, 'random', () => 0.99);
-    const wallets = new Wallets(() => true);
+    const wallets = new Wallets(() => true, 1000);
     const room = new HoldemRoom('POKR', () => {}, wallets, undefined, { npcs: true });
     const sit = (token: string) => {
       room.join(token, token, 'UTC');

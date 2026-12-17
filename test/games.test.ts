@@ -40,7 +40,7 @@ describe('permanent tables (PERMANENT_TABLES)', () => {
 
 describe('opening tables', () => {
   test("each game's table plays its game; a game that isn't open refuses", () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     const t = openTable('blackjack', 'ABCD', () => {}, wallets);
     assert.equal(t.game, 'blackjack');
     assert.equal(t.code, 'ABCD');

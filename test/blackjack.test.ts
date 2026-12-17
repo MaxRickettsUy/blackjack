@@ -25,7 +25,7 @@ function setup({ code = 'TEST', npcs = false } = {}) {
   // With Math.random at 0.99, no NPC ever sits down; at 0.01, they fill the table.
   mock.method(Math, 'random', () => (npcs ? 0.01 : 0.99));
   const rooms = new Map<string, Room>();
-  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null));
+  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null), 1000);
   const views: TableView[] = [];
   const room = new Room(code, (r) => views.push(r.view()), wallets);
   rooms.set(code, room);
@@ -64,7 +64,7 @@ describe('seating', () => {
     const p = sit('t-ana', 'Ana');
     assert.equal(p.seat, 2);
     assert.equal(room.view().game, 'blackjack');
-    assert.equal(p.wallet.bankroll, RULES.startingBankroll);
+    assert.equal(p.wallet.bankroll, 1000);
     assert.equal(room.view().players.length, 1);
   });
 
@@ -138,7 +138,7 @@ describe('rounds and money', () => {
     await playRound(room);
     const me = room.view().players[0];
     const net = me.hands.reduce((s, h) => s + (h.net ?? 0), 0) - (p.insurance ?? 0);
-    assert.equal(p.wallet.bankroll, RULES.startingBankroll + net);
+    assert.equal(p.wallet.bankroll, 1000 + net);
     assert.equal(me.lastNet, net);
     assert.equal(p.wallet.stats.hands, me.hands.length);
     // Next round: the same bet again automatically, unless you choose otherwise while it settles.

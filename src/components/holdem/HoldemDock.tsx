@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { BUYBACK_BELOW, BUYBACK_MAX } from '../../../shared/buyback.ts';
+import { BUYBACK_BELOW } from '../../../shared/buyback.ts';
 import { type HoldemView, type PokerAction, potTotal } from '../../../shared/holdem.ts';
 import { type Advice, type Seen, advise } from '../../../shared/pokerOdds.ts';
 import type { Card } from '../../../shared/types.ts';
 import { money } from '../../format.ts';
 import { Countdown } from '../Countdown.tsx';
 import { useHints } from '../Dock.tsx';
+import { BuybackButton } from '../Buyback.tsx';
 
 /**
  * What you see on your turn, as the hints read it: your own cards and the table, nothing hidden.
@@ -178,9 +179,7 @@ export function HoldemDock({
       // straight to the table as chips.
       note = `You're out of chips, and your bankroll is below ${money(BUYBACK_BELOW)}.`;
       button = (
-        <button type="button" class="btn primary" onClick={onBuyback}>
-          Play for a buyback and win up to {money(BUYBACK_MAX)}
-        </button>
+        <BuybackButton onClick={onBuyback} />
       );
     } else if (onLeave && bank < view.blinds.big) {
       // Not broke enough for a buyback, but short of this table's big blind: somewhere cheaper.

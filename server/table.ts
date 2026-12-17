@@ -90,7 +90,7 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     readonly code: string,
     protected readonly wallets: Wallets,
     /** How many seats, what a house NPC sits down with, and whether NPCs come at all (default yes). */
-    protected readonly table: { seats: number; startingBankroll: number; npcs?: boolean },
+    protected readonly table: { seats: number; npcBankroll: number; npcs?: boolean },
     look: string | null = null,
   ) {
     this.theme = isThemeCode(code) ? code : null;
@@ -533,9 +533,9 @@ export abstract class Table<P extends Seat, N extends HouseNpc = HouseNpc> {
     return 0;
   }
 
-  /** What an NPC sits down with: the starting bankroll, unless the game varies it. */
+  /** What an NPC sits down with: NPC_BANKROLL (server/rules.ts), unless the game varies it. */
   protected npcBankroll(_npc: N): number {
-    return this.table.startingBankroll;
+    return this.table.npcBankroll;
   }
 
   protected npcLeaves(p: P) {

@@ -8,7 +8,7 @@ import { BackTile } from './Profile.tsx';
 /**
  * Telling people about the secret tables, in three steps: that they exist, that the profile has a
  * hint for each one, and the reward for finding one. Shown once on each device, when it's its
- * turn among the pop-ups (src/dialogs.ts): after the welcome, before the daily game's offer.
+ * turn among the pop-ups (src/dialogs.ts): after the welcome, before the weekly game's offer.
  * `?secrets` in the address shows it again.
  */
 export function Secrets() {

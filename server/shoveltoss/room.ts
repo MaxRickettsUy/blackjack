@@ -15,7 +15,7 @@ import {
 } from '../../shared/shoveltoss.ts';
 import type { ShoveltossStats } from '../../shared/types.ts';
 import { npcName } from '../npc.ts';
-import { RULES } from '../rules.ts';
+import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type ShovelNpc, newShovelNpc, shovelNpcBankroll, shovelNpcBets } from './npc.ts';
@@ -90,7 +90,7 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
     /** Picks the toss: 0 to RESULTS - 1. Tests pass their own. */
     private readonly draw: () => number = () => randomInt(RESULTS),
   ) {
-    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: opts.npcs }, opts.look ?? null);
+    super(code, wallets, { seats: SEATS, npcBankroll: NPC_BANKROLL, npcs: opts.npcs }, opts.look ?? null);
   }
 
   // ─── The shared table's hooks (server/table.ts) ────────────────────────

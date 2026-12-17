@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe('a table wearing a look', () => {
   test("is dressed in the theme but keeps normal stakes, can be listed, and isn't secret", () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     const room = new Room('ABCD', () => {}, wallets, 'green');
     room.join('t-ana', 'Ana', 'UTC');
     room.connect('t-ana');
@@ -38,7 +38,7 @@ describe('a table wearing a look', () => {
   });
 
   test('the lobby says only "Themed table", never which', () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     const room = new Room('ABCD', () => {}, wallets, 'cat');
     room.join('t-ana', 'Ana', 'UTC');
     room.connect('t-ana');
@@ -48,7 +48,7 @@ describe('a table wearing a look', () => {
   });
 
   test('a secret table ignores a look and stays itself', () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     const room = new Room('MEOW', () => {}, wallets, 'green');
     assert.equal(room.view().theme, 'cat', 'its own look, by name');
     assert.equal(room.view().secret, true);
@@ -56,12 +56,12 @@ describe('a table wearing a look', () => {
   });
 
   test('an unknown look is the classic table', () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     assert.equal(new Room('ABCD', () => {}, wallets, 'NOPE').view().theme, null);
   });
 
   test('the look survives a restart, at blackjack and at Hold’em', () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     const bj = openTable('blackjack', 'ABCD', () => {}, wallets, undefined, 'holiday');
     bj.join('t-ana', 'Ana', 'UTC');
     const bjBack = restoreTable(JSON.parse(JSON.stringify(bj.snapshot())), () => {}, wallets)!;
@@ -78,12 +78,12 @@ describe('a table wearing a look', () => {
 
 describe('keeping the codes secret', () => {
   test("a table saved with a code for its look (as before looks had names) wears that look", () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     assert.equal(new Room('ABCD', () => {}, wallets, 'WOOF').view().theme, 'dog');
   });
 
   test('a table opened in a look never sends the code of the secret table it comes from', () => {
-    const wallets = new Wallets(() => false);
+    const wallets = new Wallets(() => false, 1000);
     for (const look of LOOK_IDS) {
       const room = new Room('ABCD', () => {}, wallets, look);
       room.join('t-ana', 'Ana', 'UTC');
@@ -93,7 +93,7 @@ describe('keeping the codes secret', () => {
   });
 
   test('your profile has the codes of the tables you found, and no others', () => {
-    const ws = new Wallets(() => false);
+    const ws = new Wallets(() => false, 1000);
     const w = ws.get('t-finder-000000001');
     findSecretTable(w, 'MEOW');
     const p = ws.profile('t-finder-000000001')!;
@@ -134,7 +134,7 @@ describe('keeping the codes secret', () => {
 
 describe('finding a secret table', () => {
   test('the first visit adds its card back and $1,000, as money given; a second visit adds nothing', () => {
-    const w = new Wallets(() => false).get('tok-finder-0000001');
+    const w = new Wallets(() => false, 1000).get('tok-finder-0000001');
     const profit = profitOf(w);
     assert.equal(FIND_REWARD, 1_000);
     assert.equal(findSecretTable(w, 'YINZ'), true);
@@ -156,7 +156,7 @@ describe('the Christmas gift', () => {
   const at = (iso: string) => new Date(iso).getTime();
 
   test('from Christmas Day where you are, XMAS and $1,000, once', () => {
-    const w = new Wallets(() => false).get('tok-christmas-00001');
+    const w = new Wallets(() => false, 1000).get('tok-christmas-00001');
     assert.deepEqual(giveGifts(w, 'America/New_York', at('2026-12-24T23:00:00-05:00')), [], 'not on Christmas Eve');
     assert.equal(w.bankroll, 1_000);
     assert.deepEqual(giveGifts(w, 'America/New_York', at('2026-12-25T00:30:00-05:00')), [{ theme: 'XMAS', kicker: 'Merry Christmas' }]);
@@ -167,8 +167,8 @@ describe('the Christmas gift', () => {
   });
 
   test('it goes by your own time zone, and later visits still get it', () => {
-    const tokyo = new Wallets(() => false).get('tok-christmas-00002');
-    const la = new Wallets(() => false).get('tok-christmas-00003');
+    const tokyo = new Wallets(() => false, 1000).get('tok-christmas-00002');
+    const la = new Wallets(() => false, 1000).get('tok-christmas-00003');
     const moment = at('2026-12-25T02:00:00Z'); // Christmas morning in Tokyo, Christmas Eve in Los Angeles
     assert.equal(giveGifts(tokyo, 'Asia/Tokyo', moment).length, 1);
     assert.equal(giveGifts(la, 'America/Los_Angeles', moment).length, 0);
@@ -176,7 +176,7 @@ describe('the Christmas gift', () => {
   });
 
   test('someone who found the Holiday table already gets nothing more', () => {
-    const w = new Wallets(() => false).get('tok-christmas-00004');
+    const w = new Wallets(() => false, 1000).get('tok-christmas-00004');
     findSecretTable(w, 'XMAS');
     const bank = w.bankroll;
     assert.deepEqual(giveGifts(w, 'UTC', at('2026-12-25T12:00:00Z')), []);

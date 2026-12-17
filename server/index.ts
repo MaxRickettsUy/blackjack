@@ -8,9 +8,10 @@ import { type ClientMessage, type ServerMessage, isGameKind, isLeaderGame } from
 import { isIcon, isReaction } from '../shared/emoji.ts';
 import { FIND_REWARD, isLookId } from '../shared/looks.ts';
 import { THEME_CODES, codeOfLook, lookOf } from './secrets.ts';
-import { BUYBACK_BELOW, BUYBACK_NAMES } from '../shared/buyback.ts';
-import { Buybacks } from './buyback.ts';
+import { BUYBACK_BELOW, BUYBACK_NAMES, BUYBACKS_PER_DAY } from '../shared/buyback.ts';
+import { Buybacks, buybacksLeft, noteBuyback } from './buyback.ts';
 import { creditDaily, dailyAvailable } from './daily.ts';
+import { validTimeZone } from './npc.ts';
 import { giveGifts } from './gifts.ts';
 import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable, saveTable } from './games.ts';
@@ -459,9 +460,9 @@ function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
  * - GET /api/profile: your own profile and card back collection, by the token header.
  * - GET /api/players/K7Q2-M9XD: anyone's record by their public ID, for their profile page.
  * - GET /api/build: { build }, the build being served, for pages left open across a deploy (src/build.tsx).
- * And the daily game (server/daily.ts), by the token header, the time zone in x-time-zone:
+ * And the weekly game (server/daily.ts, still "daily" in its paths), by the token header, the time zone in x-time-zone:
  * - GET /api/daily: { available, view? }, view being a game you've started and not collected.
- * - POST /api/daily/start: starts today's game (or returns the one you're playing), using up the day.
+ * - POST /api/daily/start: starts this week's game (or returns the one you're playing), using up the week.
  * - POST /api/daily/move, { move }: a move in it. POST /api/daily/collect: { amount }, into your bankroll.
  * And POST /api/profile, { name, emoji }: your name and icon, from the profile page. They're saved
  * to your wallet (for the leaderboard) and shown straight away at any table you're sitting at.
@@ -501,7 +502,7 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
       const open = dailies.current(token);
       if (open) return reply(200, open);
       // Development can play it again whenever asked to, for working on it.
-      if (!dailyAvailable(w, tz) && !(DEV && url.searchParams.has('again'))) return reply(409, { error: "You've had today's game. Come back tomorrow." });
+      if (!dailyAvailable(w, tz) && !(DEV && url.searchParams.has('again'))) return reply(409, { error: "You've had this week's game. Come back next week." });
       w.dailyAt = Date.now();
       scheduleSave();
       return reply(200, dailies.begin(token, BUYBACK_BELOW));
@@ -851,6 +852,9 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         // FIND_REWARD to your bankroll; so does a gift from the house that's due (server/gifts.ts).
         // Everyone at the table sees the new bankroll straight away.
         const w = wallets.get(token);
+        // Your own day, for counting your buybacks (server/buyback.ts).
+        if (validTimeZone(msg.tz)) w.tz = msg.tz;
+        send({ t: 'buybacks', ...buybacksLeft(w) });
         // The browser is told each one's look, never a code it wasn't given.
         const found = room.theme && findSecretTable(w, room.theme) ? [{ theme: room.theme }] : [];
         const gifts = giveGifts(w, msg.tz);
@@ -950,8 +954,19 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         case 'buyback': {
           // Development can pick a game and play it whatever your bankroll; production can't.
           const game = DEV && msg.game && msg.game in BUYBACK_NAMES ? msg.game : undefined;
-          const floor = game ? BUYBACK_BELOW : room.buybackFloor(token);
-          send({ t: 'buyback', view: buybacks.begin(token, floor, game) });
+          // One started and not collected carries on, whatever the count.
+          if (game || buybacks.current(token)) {
+            send({ t: 'buyback', view: buybacks.begin(token, BUYBACK_BELOW, game) });
+            break;
+          }
+          const floor = room.buybackFloor(token);
+          const w = wallets.get(token);
+          if (buybacksLeft(w).left === 0)
+            throw new GameError(`That's your ${BUYBACKS_PER_DAY} buybacks for today. You get ${BUYBACKS_PER_DAY} more tomorrow.`);
+          noteBuyback(w);
+          send({ t: 'buyback', view: buybacks.begin(token, floor) });
+          send({ t: 'buybacks', ...buybacksLeft(w) });
+          scheduleSave();
           break;
         }
         case 'buyback-move': {

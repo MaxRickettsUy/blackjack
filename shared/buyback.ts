@@ -10,6 +10,9 @@ export type BuybackGame = 'wheel' | 'plinko' | 'scratch' | 'highlow';
 
 export const BUYBACK_MAX = 1000;
 
+/** Buybacks you can start in a calendar day, in your own time zone. */
+export const BUYBACKS_PER_DAY = 3;
+
 /**
  * A buyback opens only when your whole bankroll is under this, the lowest minimum of any table,
  * and pays at least this much. Being short of a pricier table's minimum (the Green table's $420) isn't

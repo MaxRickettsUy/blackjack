@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BUYBACK_NAMES, type BuybackMove, type BuybackView } from '../../shared/buyback.ts';
+import { BUYBACK_MAX, BUYBACK_NAMES, BUYBACKS_PER_DAY, type BuybackMove, type BuybackView } from '../../shared/buyback.ts';
 import { money } from '../format.ts';
+import { useBuybacksLeft } from '../net.ts';
 import { playChipRiffle } from '../sound.ts';
 import { PlayingCard } from './Card.tsx';
 
@@ -11,6 +12,26 @@ import { PlayingCard } from './Card.tsx';
  */
 
 const short = (n: number) => (n >= 1000 ? `$${n / 1000}k` : `$${n}`);
+
+/**
+ * Every game's way to a buyback once you're broke: the button, saying how many are left today
+ * once you've had one, or that they're used up until tomorrow.
+ */
+export function BuybackButton({ onClick }: { onClick?: () => void }) {
+  const left = useBuybacksLeft();
+  if (left === 0)
+    return (
+      <button type="button" class="btn primary" disabled>
+        No buybacks left today: {BUYBACKS_PER_DAY} more tomorrow
+      </button>
+    );
+  return (
+    <button type="button" class="btn primary" onClick={onClick}>
+      Play for a buyback and win up to {money(BUYBACK_MAX)}
+      {left < BUYBACKS_PER_DAY && ` (${left} left today)`}
+    </button>
+  );
+}
 
 /** Prize wheel: spins several turns and eases to a stop on the server's segment. */
 function Wheel({ view, onDone }: { view: Extract<BuybackView, { game: 'wheel' }>; onDone: () => void }) {
@@ -175,7 +196,7 @@ export function BuybackModal({
   view: BuybackView;
   onMove: (m: BuybackMove) => void;
   onCollect: () => void;
-  /** The line above the game's name: "Buyback" at a table, "Daily bonus" for the daily game. */
+  /** The line above the game's name: "Buyback" at a table, "Weekly bonus" for the weekly game. */
   kicker?: string;
 }) {
   // The wheel and chip drop arrive decided: the result shows once the animation lands.

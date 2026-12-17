@@ -19,7 +19,7 @@ async function pass(ms: number) {
 /** Ana alone at a table, the shoe stacked in table order (Ana, dealer up, Ana, dealer hole, then draws). */
 function table(cards: string[]) {
   mock.method(Math, 'random', () => 0.99); // no NPCs
-  const room = new Room('RCNT', () => {}, new Wallets(() => true));
+  const room = new Room('RCNT', () => {}, new Wallets(() => true, 1000));
   const queue = cards.map(c);
   (room as unknown as { shoe: unknown }).shoe = { draw: () => queue.shift() ?? c('2C'), pastCut: false, remaining: 100, total: 312 };
   room.join('ana', 'Ana', 'UTC');

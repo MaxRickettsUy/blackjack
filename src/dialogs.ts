@@ -1,6 +1,6 @@
 /**
  * The pop-ups that greet you take turns, so they never stack: the welcome first (it holds its turn
- * while it finds out whether you're new), then the secret tables' introduction, then the daily
+ * while it finds out whether you're new), then the secret tables' introduction, then the weekly
  * game's offer. A pop-up takes the turn with `claim` and gives it back with `release`; `whenFree`
  * runs once nothing holds it, one waiter at a time, in the order they asked.
  */

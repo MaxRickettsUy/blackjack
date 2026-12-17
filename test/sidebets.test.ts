@@ -70,7 +70,7 @@ async function pass(ms: number) {
  */
 function table(cards: string[]) {
   mock.method(Math, 'random', () => 0.99); // no NPCs
-  const wallets = new Wallets(() => true);
+  const wallets = new Wallets(() => true, 1000);
   const room = new Room('SIDE', () => {}, wallets);
   const queue = cards.map(c);
   (room as unknown as { shoe: unknown }).shoe = {

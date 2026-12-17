@@ -54,6 +54,8 @@ export interface PlayerStats {
    * saves, where every rebuy was $1,000 (see moneyIn).
    */
   granted?: number;
+  /** The bankroll they were given to start with. Missing in saves from before 1.0: $1,000. */
+  start?: number;
 }
 
 /** A player's Hold'em record, kept beside their blackjack stats (which stay in PlayerStats). */
@@ -120,9 +122,15 @@ export interface BaccaratStats {
   net: number;
 }
 
+/** What every new player is given to start with. */
+export const STARTING_BANKROLL = 500;
+
+/** What a player started with, and each rebuy gave, in saves from before 1.0 (see PlayerStats). */
+export const OLD_GRANT = 1000;
+
 /** Everything a player has been given to play with: the starting bankroll plus rebuys and buybacks. */
-export function moneyIn(stats: PlayerStats, startingBankroll: number) {
-  return startingBankroll + (stats.granted ?? stats.rebuys * startingBankroll);
+export function moneyIn(stats: PlayerStats) {
+  return (stats.start ?? OLD_GRANT) + (stats.granted ?? stats.rebuys * OLD_GRANT);
 }
 
 export interface PlayerView {
@@ -395,6 +403,11 @@ export type ServerMessage =
   | { t: 'left' }
   /** Your buyback mini game, as it stands; null once it's collected. */
   | { t: 'buyback'; view: BuybackView | null }
+  /**
+   * How many buybacks you can still start on `day` (like 2026-12-10, in your time zone): sent as
+   * you sit down and as each one starts. Another day of your own is a fresh BUYBACKS_PER_DAY.
+   */
+  | { t: 'buybacks'; left: number; day: string }
   /**
    * You found a secret themed table, or the house gave you one (`kicker` says why, "Merry
    * Christmas"): its card back (`look`) is now in your collection, and `reward` in your bankroll.

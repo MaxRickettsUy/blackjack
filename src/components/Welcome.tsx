@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Profile } from '../../shared/types.ts';
+import { type Profile, STARTING_BANKROLL } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { claim, release } from '../dialogs.ts';
 import { markWelcomed, playerToken, welcomed } from '../net.ts';
 import { playChip, playChipRiffle } from '../sound.ts';
 import { chipLabel, toCasinoChips } from './Chip.tsx';
-
-/** What everyone starts with (server/rules.ts). */
-const STARTING_BANKROLL = 1000;
 
 /**
  * Whether to greet someone: once, the first time they come to the casino, before they have a
@@ -72,9 +69,9 @@ const CHIP_GAP = 70;
 const CHIP_FLIGHT = 520;
 
 /**
- * The welcome for someone new: "$1,000" appears, bursts, and comes down as chips in four stacks
- * ($500, $400, $75, $25: a few of each, as a dealer would hand it over), then a word on what it's
- * for and the way in.
+ * The welcome for someone new: "$500" appears, bursts, and comes down as chips in three stacks
+ * ($400, $75, $25: a few of each, as a dealer would hand it over), then a word on what it's for
+ * and the way in.
  */
 export function Welcome() {
   const [show, close] = useWelcome();

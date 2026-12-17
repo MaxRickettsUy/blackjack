@@ -4,7 +4,7 @@ import { card } from './samples.ts';
 import { BuybackModal } from './Buyback.tsx';
 
 /**
- * The buyback mini games, played when your whole bankroll is under $10 (and as the daily game):
+ * The buyback mini games, played when your whole bankroll is under $10 (and as the weekly game):
  * each as the server sends it. The wheel and the chip drop arrive decided and animate to their result.
  */
 const VIEWS: Record<string, BuybackView> = {
@@ -20,7 +20,7 @@ const meta: Meta<{ kicker: string }> = {
   title: 'Shared/Buyback games',
   parameters: { layout: 'fullscreen' },
   args: { kicker: 'Buyback' },
-  argTypes: { kicker: { control: 'inline-radio', options: ['Buyback', 'Daily bonus'] } },
+  argTypes: { kicker: { control: 'inline-radio', options: ['Buyback', 'Weekly bonus'] } },
 };
 export default meta;
 type Story = StoryObj<{ kicker: string }>;

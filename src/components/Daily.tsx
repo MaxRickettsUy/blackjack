@@ -6,13 +6,13 @@ import { BuybackModal } from './Buyback.tsx';
 import { claim, release, whenFree } from '../dialogs.ts';
 
 /**
- * The daily game (server/daily.ts): once a day, whatever your bankroll, one of the buyback games
- * on the house. Offered when you come to the casino, on the lobby or straight back at your table,
+ * The weekly game (server/daily.ts, still "daily" in the code): once a week, whatever your
+ * bankroll, one of the buyback games on the house. Offered when you come to the casino, on the lobby or straight back at your table,
  * in the welcome's card; it plays in the buyback card. `?daily` in the address offers it again
  * in development.
  */
 
-/** Tells the lobby to fetch your bankroll again, once the day's winnings are in it. */
+/** Tells the lobby to fetch your bankroll again, once the week's winnings are in it. */
 export const BANKROLL_CHANGED = 'buddies:bankroll';
 
 /** Turned down this visit: not offered again until the page is opened anew. */
@@ -105,16 +105,16 @@ export function Daily() {
       });
   };
 
-  if (stage === 'playing' && view) return <BuybackModal view={view} onMove={move} onCollect={collect} kicker="Daily bonus" />;
+  if (stage === 'playing' && view) return <BuybackModal view={view} onMove={move} onCollect={collect} kicker="Weekly bonus" />;
   if (stage !== 'offer') return null;
   return (
     <div class="overlay welcome" role="dialog" aria-modal="true" aria-labelledby="daily-title">
       <div class="unlock-card welcome-card daily-card">
-        <p class="unlock-kicker">Daily bonus</p>
+        <p class="unlock-kicker">Weekly bonus</p>
         <h2 id="daily-title" class="unlock-title">
-          Today's game is on the house
+          This week's game is on the house
         </h2>
-        <p class="unlock-text">Once a day, whatever your bankroll: play for up to {money(BUYBACK_MAX)}.</p>
+        <p class="unlock-text">Once a week, whatever your bankroll: play for up to {money(BUYBACK_MAX)}.</p>
         {error && <p class="field-hint daily-error">{error}</p>}
         <div class="unlock-actions">
           <button type="button" class="btn ghost" onClick={later} disabled={busy}>

@@ -25,7 +25,7 @@ import type { Wallets } from './wallets.ts';
 
 export { GameError, NO_TIMERS, isGameError } from './table.ts';
 
-import { RULES } from './rules.ts';
+import { NPC_BANKROLL, RULES } from './rules.ts';
 
 export { RULES };
 
@@ -143,7 +143,7 @@ export class Room extends Table<Player, Npc> {
     /** A look from the opener's collection; the stakes still come from the code alone. */
     look: string | null = null,
   ) {
-    super(code, wallets, { seats: RULES.seats, startingBankroll: RULES.startingBankroll }, look);
+    super(code, wallets, { seats: RULES.seats, npcBankroll: NPC_BANKROLL }, look);
     this.rules = { ...RULES, minBet: themeMinBet(code) ?? RULES.minBet };
   }
 

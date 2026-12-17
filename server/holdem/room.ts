@@ -2,7 +2,7 @@ import { type HoldemPlayerView, type HoldemView, type PokerAction, dealTime, sta
 import { describeHand } from '../../shared/poker.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
 import { npcName, randInt } from '../npc.ts';
-import { RULES } from '../rules.ts';
+import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, RECENT, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type HandPlayer, HoldemHand } from './hand.ts';
@@ -94,7 +94,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
     /** House NPCs come and go (tests turn them off), and a look from the opener's collection. */
     options: { npcs?: boolean; look?: string | null } = {},
   ) {
-    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: options.npcs ?? true }, options.look ?? null);
+    super(code, wallets, { seats: SEATS, npcBankroll: NPC_BANKROLL, npcs: options.npcs ?? true }, options.look ?? null);
     this.stakes = stakes;
   }
 
@@ -132,7 +132,7 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
   private npcBuys(p: HoldemPlayer) {
     const amount = this.stakes.big * randInt(this.buyIn.min / this.stakes.big, this.buyIn.max / this.stakes.big) - p.chips;
     if (amount <= 0) return;
-    if (p.wallet.bankroll < amount) p.wallet.bankroll += RULES.startingBankroll;
+    if (p.wallet.bankroll < amount) p.wallet.bankroll += NPC_BANKROLL;
     p.wallet.bankroll -= amount;
     p.chips += amount;
   }

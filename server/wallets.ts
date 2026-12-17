@@ -1,9 +1,8 @@
-import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, type ShoveltossStats, type BaccaratStats, moneyIn } from '../shared/types.ts';
+import { type CrapsStats, type HoldemStats, type LeaderGame, type RouletteStats, type Leaderboard, type LeaderRow, type PlayerRecord, type PlayerStats, type Profile, type ShoveltossStats, type BaccaratStats, OLD_GRANT, STARTING_BANKROLL, moneyIn } from '../shared/types.ts';
 import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
 import { FIND_REWARD } from '../shared/looks.ts';
 import { isThemeCode, lookOf } from './secrets.ts';
-import { RULES } from './rules.ts';
 import { GameError } from './table.ts';
 
 /**
@@ -49,18 +48,25 @@ export interface Wallet {
   /** Each game's record beside blackjack's `stats`. Missing until a player plays that game. */
   games?: { holdem?: HoldemStats; roulette?: RouletteStats; craps?: CrapsStats; shoveltoss?: ShoveltossStats; baccarat?: BaccaratStats };
   /**
-   * When their daily game's clock last started (server/daily.ts): when they last played it, or
-   * when the wallet opened, so a new player's first daily game comes the next day (the welcome's
-   * $1,000 is that day's). Missing in wallets from before the daily game: theirs is ready.
+   * When their weekly game's clock last started (server/daily.ts): when they last played it, or
+   * when the wallet opened, so a new player's first weekly game comes a week on (the welcome's
+   * money is that week's). Missing in wallets from before the daily game: theirs is ready.
    */
   dailyAt?: number;
+  /** When they started their most recent buybacks (the last BUYBACKS_PER_DAY), oldest first. */
+  buybacks?: number[];
+  /** Their time zone, from the last time they sat down, for counting buybacks by their own day. */
+  tz?: string;
 }
 
 /** Everything a wallet holds: its bankroll and its chips on tables. */
 export const holdings = (w: Wallet) => w.bankroll + (w.onTables ?? 0);
 
 /** Profit: everything held, less everything put in (the starting bankroll, rebuys and buybacks). */
-export const profitOf = (w: Wallet) => holdings(w) - moneyIn(w.stats, RULES.startingBankroll);
+export const profitOf = (w: Wallet) => holdings(w) - moneyIn(w.stats);
+
+/** A new wallet's stats: nothing played yet, and its starting bankroll put in. */
+const freshStats = (start: number): PlayerStats => ({ hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: start, rebuys: 0, start });
 
 /** Wallets nobody has touched in this long are forgotten. */
 const WALLET_TTL_MS = 90 * 24 * 60 * 60 * 1000;
@@ -73,8 +79,14 @@ const LEADERBOARD_SIZE = 10;
 export class Wallets {
   private readonly map = new Map<string, Wallet>();
 
-  /** `inUse` says whether a token is seated at any table; those wallets are never evicted. */
-  constructor(private readonly inUse: (token: string) => boolean) {}
+  /**
+   * `inUse` says whether a token is seated at any table; those wallets are never evicted. `start`
+   * is what a new wallet holds: STARTING_BANKROLL, but the tests' sums were worked out on $1,000.
+   */
+  constructor(
+    private readonly inUse: (token: string) => boolean,
+    private readonly start = STARTING_BANKROLL,
+  ) {}
 
   /** The wallet for this token, opened with the starting bankroll the first time it's seen. */
   get(token: string): Wallet {
@@ -83,9 +95,9 @@ export class Wallets {
       if (this.map.size >= MAX_WALLETS) this.evictOldest();
       w = {
         token,
-        bankroll: RULES.startingBankroll,
-        history: [RULES.startingBankroll],
-        stats: { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 },
+        bankroll: this.start,
+        history: [this.start],
+        stats: freshStats(this.start),
         lastSeen: Date.now(),
         dailyAt: Date.now(),
       };
@@ -153,9 +165,10 @@ export class Wallets {
     }
     w.backs = [];
     if (everything) {
-      w.bankroll = RULES.startingBankroll;
-      w.history = [RULES.startingBankroll];
-      w.stats = { hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: RULES.startingBankroll, rebuys: 0 };
+      w.bankroll = this.start;
+      w.history = [this.start];
+      w.stats = freshStats(this.start);
+      delete w.buybacks;
       delete w.games;
     }
     return true;
@@ -273,7 +286,7 @@ function record(w: Wallet): PlayerRecord {
  * the tables.
  */
 export function creditGift(wallet: Wallet, amount: number) {
-  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * RULES.startingBankroll) + amount;
+  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * OLD_GRANT) + amount;
   wallet.bankroll += amount;
   wallet.history.push(wallet.bankroll);
 }
@@ -291,7 +304,7 @@ export function findSecretTable(wallet: Wallet, theme: string): boolean {
 
 /** Adds a buyback's winnings to a wallet, counted as money put in for profit. */
 export function creditBuyback(wallet: Wallet, amount: number) {
-  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * RULES.startingBankroll) + amount;
+  wallet.stats.granted = (wallet.stats.granted ?? wallet.stats.rebuys * OLD_GRANT) + amount;
   wallet.stats.rebuys++;
   wallet.bankroll += amount;
   wallet.history.push(wallet.bankroll);

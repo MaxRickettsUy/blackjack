@@ -24,7 +24,7 @@ export function useBankroll(): number | null {
       }
     };
     void load();
-    // Fetched again when the daily game's winnings land in it.
+    // Fetched again when the weekly game's winnings land in it.
     window.addEventListener(BANKROLL_CHANGED, load);
     return () => window.removeEventListener(BANKROLL_CHANGED, load);
   }, []);

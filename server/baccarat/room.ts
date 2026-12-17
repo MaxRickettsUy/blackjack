@@ -14,7 +14,7 @@ import {
 import type { BaccaratStats, Card, PublicCard } from '../../shared/types.ts';
 import { Shoe } from '../cards.ts';
 import { npcName } from '../npc.ts';
-import { RULES } from '../rules.ts';
+import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type BaccaratNpc, baccaratNpcBankroll, baccaratNpcBets, newBaccaratNpc } from './npc.ts';
@@ -107,7 +107,7 @@ export class BaccaratRoom extends Table<BaccaratPlayer, BaccaratNpc> {
     /** Makes the shoe. Tests pass one that deals the cards they want. */
     private readonly newShoe: () => BaccaratShoe = () => new Shoe(DECKS, 0.85),
   ) {
-    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: opts.npcs }, opts.look ?? null);
+    super(code, wallets, { seats: SEATS, npcBankroll: NPC_BANKROLL, npcs: opts.npcs }, opts.look ?? null);
     this.shoe = this.newShoe();
   }
 

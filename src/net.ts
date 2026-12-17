@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { BuybackView } from '../shared/buyback.ts';
+import { BUYBACKS_PER_DAY, type BuybackView } from '../shared/buyback.ts';
 import type { ClientMessage, GameKind, Profile, ServerMessage, TableView } from '../shared/types.ts';
 import { noteBuild } from './build.tsx';
 
@@ -15,6 +15,37 @@ const EMOJI_KEY = 'holecard.emoji';
 const WELCOMED_KEY = 'holecard.welcomed';
 /** Set once you've been told about the secret tables (src/components/Secrets.tsx). */
 const SECRETS_KEY = 'holecard.secretsShown';
+
+/**
+ * Your buybacks left today, as the server last said (server/buyback.ts), for every game's buyback
+ * button. Kept here rather than in a connection, so the button needn't be handed it.
+ */
+let buybackCount: { left: number; day: string } | null = null;
+/** Goes up with each new count, so a button can tell it missed one. */
+let buybackVersion = 0;
+const buybackWatchers = new Set<() => void>();
+
+function setBuybackCount(count: { left: number; day: string }) {
+  buybackCount = count;
+  buybackVersion++;
+  for (const f of buybackWatchers) f();
+}
+
+/** Your own calendar day, as the server counts it for you (like 2026-12-10). */
+const today = () => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now());
+
+/** How many buybacks you can still start today: a fresh BUYBACKS_PER_DAY once your day turns. */
+export function useBuybacksLeft(): number {
+  const [drawn, redraw] = useState(buybackVersion);
+  useEffect(() => {
+    const f = () => redraw(buybackVersion);
+    buybackWatchers.add(f);
+    // A count that came between drawing and watching (it often lands just as you sit down).
+    if (buybackVersion !== drawn) f();
+    return () => void buybackWatchers.delete(f);
+  }, []);
+  return buybackCount && buybackCount.day === today() ? buybackCount.left : BUYBACKS_PER_DAY;
+}
 
 function store(key: string, value?: string): string | null {
   try {
@@ -205,6 +236,9 @@ export function useConnection(): Connection {
         }
         case 'buyback':
           setBuyback(msg.view);
+          break;
+        case 'buybacks':
+          setBuybackCount({ left: msg.left, day: msg.day });
           break;
         case 'unlocked':
           setUnlocks((u) => [...u, { look: msg.look, reward: msg.reward, kicker: msg.kicker }]);

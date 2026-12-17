@@ -5,7 +5,7 @@ import { Wallets } from '../server/wallets.ts';
 /** The leaderboard overall and by game (docs/casino-plan.md, 2d). */
 
 function wallets() {
-  const ws = new Wallets(() => false);
+  const ws = new Wallets(() => false, 1000);
   // Ana: blackjack only, up $300. Bo: Hold'em only, up $500. Cy: both, blackjack -$100, Hold'em +$150.
   const ana = ws.get('t-ana');
   Object.assign(ana, { name: 'Ana', bankroll: 1300 });

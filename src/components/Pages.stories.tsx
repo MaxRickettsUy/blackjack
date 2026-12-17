@@ -19,7 +19,7 @@ export const Welcoming: StoryObj = {
 };
 
 /**
- * The daily game's offer: once a day, one of the buyback games on the house. As on the site,
+ * The weekly game's offer: once a week, one of the buyback games on the house. As on the site,
  * **Not now** hides it until the page is opened anew: reload the preview to see it again.
  */
 export const DailyOffer: StoryObj = {

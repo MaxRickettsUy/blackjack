@@ -21,7 +21,7 @@ import {
 } from '../../shared/craps.ts';
 import type { CrapsStats } from '../../shared/types.ts';
 import { npcName, randInt } from '../npc.ts';
-import { RULES } from '../rules.ts';
+import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type CrapsNpc, crapsNpcBankroll, crapsNpcBets, crapsNpcLow, newCrapsNpc } from './npc.ts';
@@ -132,7 +132,7 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
     wallets: Wallets,
     opts: { look?: string | null; npcs?: boolean } = {},
   ) {
-    super(code, wallets, { seats: SEATS, startingBankroll: RULES.startingBankroll, npcs: opts.npcs }, opts.look ?? null);
+    super(code, wallets, { seats: SEATS, npcBankroll: NPC_BANKROLL, npcs: opts.npcs }, opts.look ?? null);
   }
 
   // ─── The shared table's hooks (server/table.ts) ────────────────────────

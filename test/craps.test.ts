@@ -376,7 +376,7 @@ async function pass(ms: number, step = 50) {
 
 function setup({ npcs = false } = {}) {
   const rooms = new Map<string, CrapsRoom>();
-  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null));
+  const wallets = new Wallets((t) => [...rooms.values()].some((r) => r.players.get(t)?.seat != null), 1000);
   const views: CrapsView[] = [];
   const room = new CrapsRoom('DICE', (r) => views.push(r.view()), wallets, { npcs });
   rooms.set('DICE', room);

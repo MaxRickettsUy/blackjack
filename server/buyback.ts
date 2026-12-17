@@ -1,6 +1,9 @@
 import { randomInt } from 'node:crypto';
-import { BUYBACK_MAX, type BuybackGame, type BuybackMove, type BuybackView, HIGHLOW_RANKS } from '../shared/buyback.ts';
+import { BUYBACK_MAX, BUYBACKS_PER_DAY, type BuybackGame, type BuybackMove, type BuybackView, HIGHLOW_RANKS } from '../shared/buyback.ts';
 import type { Card, Suit } from '../shared/types.ts';
+import { dayOf } from './daily.ts';
+import { validTimeZone } from './npc.ts';
+import type { Wallet } from './wallets.ts';
 
 /**
  * The server side of the buyback mini games. Every outcome is decided here, from a secure random
@@ -131,6 +134,24 @@ function settle(s: Session): number {
   if (v.game === 'scratch') return v.picks.length ? Math.max(...v.picks.map((i) => s.hidden.cells![i])) : s.floor;
   if (v.game === 'highlow') return v.ladder[v.step];
   return v.payout ?? s.floor;
+}
+
+/**
+ * How many buybacks a wallet can still start today, BUYBACKS_PER_DAY a calendar day in the time
+ * zone it last sat down in (UTC if unknown), and that day (like 2026-12-10) for the browser, which
+ * counts a new day of its own as a fresh three. A buyback counts when it starts, not when it's
+ * collected, so leaving one can't free its place.
+ */
+export function buybacksLeft(wallet: Wallet, now = Date.now()): { left: number; day: string } {
+  const zone = validTimeZone(wallet.tz) ? wallet.tz : 'UTC';
+  const day = dayOf(now, zone);
+  const used = (wallet.buybacks ?? []).filter((t) => dayOf(t, zone) === day).length;
+  return { left: Math.max(0, BUYBACKS_PER_DAY - used), day };
+}
+
+/** Counts a buyback just started. Only the last BUYBACKS_PER_DAY are kept: no more are needed. */
+export function noteBuyback(wallet: Wallet, now = Date.now()) {
+  wallet.buybacks = [...(wallet.buybacks ?? []), now].slice(-BUYBACKS_PER_DAY);
 }
 
 export class Buybacks {

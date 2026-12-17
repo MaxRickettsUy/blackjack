@@ -9,7 +9,7 @@ Up to five players against the dealer.
 - Blackjack pays 3 to 2, insurance pays 2 to 1
 - Double on any two cards, including after a split. Split two cards of the same rank (a king splits only with a king, not a jack or a 10), up to four hands. Split aces get one card each
 - Late surrender on your first two cards
-- Bets run from $10 to $5,000. Everyone starts with $1,000; once your bankroll drops below $10 you play a buyback mini game for more
+- Bets run from $10 to $5,000. Everyone starts with $500; once your bankroll drops below $10 you play a buyback mini game for more, three a day
 
 A round deals once every connected player has pressed **Deal me in**, or 20 seconds after the first one does. Anyone who hasn't bet by then sits that round out. You get 30 seconds per decision before you automatically stand.
 

@@ -4,6 +4,7 @@ import { type BaccaratMove, type BaccaratPlayerView, type BaccaratView, type Bet
 import { money } from '../../format.ts';
 import { Chip, type Denomination } from '../Chip.tsx';
 import { Countdown } from '../Countdown.tsx';
+import { BuybackButton } from '../Buyback.tsx';
 
 /**
  * The baccarat dock (docs/baccarat-plan.md, 6.7), as at Shoveltoss. While betting: the chip to
@@ -103,9 +104,7 @@ export function BaccaratDock({
         {broke ? (
           <div class="dock-row">
             <p class="dock-note">Your bankroll is below {money(BUYBACK_BELOW)}.</p>
-            <button type="button" class="btn primary" onClick={onBuyback}>
-              Play for a buyback and win up to $1,000
-            </button>
+            <BuybackButton onClick={onBuyback} />
           </div>
         ) : (
           <div class="rl-rack" role="radiogroup" aria-label="Chip to place">

@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- The picture shown when a buddies.casino link is shared (Open Graph / Twitter card).
+     Drawn at 1200×630 with headless Chrome, then saved as a JPEG to keep it small for chats:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+       --allow-file-access-from-files --window-size=1200,630 --screenshot=social.png docs/social-card.html
+     sips -s format jpeg -s formatOptions 88 social.png --out public/social.jpg
+     Everything that matters sits in the middle, since chats crop the sides to a square. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Bodoni';
+        src: url('../node_modules/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-italic.woff2') format('woff2');
+        font-style: italic;
+        font-weight: 400 900;
+      }
+      @font-face {
+        font-family: 'BodoniUp';
+        src: url('../node_modules/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2') format('woff2');
+        font-weight: 400 900;
+      }
+      @font-face {
+        font-family: 'Hanken';
+        src: url('../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+      }
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        position: relative;
+        background: radial-gradient(ellipse 70% 75% at 50% -5%, #4a2a1c, #1c1210 70%), #1c1210;
+        color: #fff;
+        font-family: 'Hanken', system-ui, sans-serif;
+      }
+      /* The table: a felt oval in a walnut rail, rising from the bottom edge. */
+      .rail {
+        position: absolute; left: 50%; top: 372px; width: 1560px; height: 760px;
+        transform: translateX(-50%); border-radius: 50%;
+        background: linear-gradient(#4a2c20, #2c1912 40%, #1e110c);
+        box-shadow: 0 -20px 60px rgb(0 0 0 / 0.55), inset 0 2px 0 rgb(255 255 255 / 0.08);
+      }
+      .felt {
+        position: absolute; inset: 26px; border-radius: 50%;
+        background: radial-gradient(ellipse 55% 40% at 50% 12%, #2a7a4c, #1d5e3a 55%, #0f3a22);
+        box-shadow: inset 0 10px 40px rgb(0 0 0 / 0.5);
+      }
+      .felt::before {
+        content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0.35; mix-blend-mode: soft-light;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95 .6' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.9 0 0 0 -.45 1.9 0 0 0 -.45 1.9 0 0 0 -.45 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+      }
+      .brassline {
+        position: absolute; inset: 22px; border-radius: 50%;
+        border: 2px solid rgb(201 164 92 / 0.55);
+      }
+
+      .title {
+        position: absolute; top: 96px; left: 0; right: 0; text-align: center;
+      }
+      .wordmark {
+        font-family: 'Bodoni'; font-style: italic; font-weight: 600;
+        font-variation-settings: 'opsz' 96; letter-spacing: -0.015em;
+        font-size: 124px; line-height: 0.95; margin: 0;
+        text-shadow: 0 4px 30px rgb(0 0 0 / 0.5);
+      }
+      .lede {
+        margin: 22px 0 0; font-size: 31px; font-weight: 500; color: rgb(255 255 255 / 0.78);
+        letter-spacing: 0.005em;
+      }
+      .games {
+        margin: 14px 0 0; font-size: 19px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
+        color: #e6cc90;
+      }
+
+      /* A hand fanned out on the felt. */
+      .hand { position: absolute; left: 50%; top: 418px; width: 0; height: 0; }
+      .card {
+        position: absolute; width: 132px; height: 185px; left: -66px; top: 0;
+        border-radius: 11px; transform-origin: 50% 160%;
+        box-shadow: 0 10px 24px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.4) inset;
+      }
+      .face {
+        background: linear-gradient(#f5eddc, #e6dcc6); color: #1e1b19;
+        font-family: 'BodoniUp'; font-weight: 700; font-variation-settings: 'opsz' 28;
+      }
+      .face.red { color: #a8262b; }
+      .corner { position: absolute; top: 10px; left: 12px; text-align: center; line-height: 0.9; font-size: 34px; }
+      .corner small { display: block; font-size: 26px; font-family: system-ui; }
+      .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 74px; font-family: system-ui; padding-top: 10px; }
+      .back { background: #1f2b45 url('../public/backs/default.jpg') center / cover; border: 5px solid #f5eddc; }
+    </style>
+  </head>
+  <body>
+    <div class="rail"><div class="felt"></div><div class="brassline"></div></div>
+
+    <div class="hand">
+      <div class="card back" style="transform: rotate(-24deg) translateY(16px)"></div>
+      <div class="card back" style="transform: rotate(24deg) translateY(16px)"></div>
+      <div class="card face red" style="transform: rotate(-8deg)"><div class="corner">K<small>♥</small></div><div class="pip">♥</div></div>
+      <div class="card face" style="transform: rotate(8deg)"><div class="corner">A<small>♠</small></div><div class="pip">♠</div></div>
+    </div>
+
+    <div class="title">
+      <h1 class="wordmark">buddies.casino</h1>
+      <p class="lede">Open a table, send the link, play together.</p>
+      <p class="games">Blackjack · Hold'em · Baccarat · Roulette · Craps · Shoveltoss</p>
+    </div>
+  </body>
+</html>

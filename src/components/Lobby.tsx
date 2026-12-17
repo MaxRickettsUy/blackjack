@@ -522,23 +522,24 @@ function Entrance({
           <p class="lede">bet hard. win it back</p>
         </header>
 
-        {/* The leaderboard first, as a door of its own across the top of the floor. (Its own page, so a plain link.) */}
-        <a class="door door-wide floor-leaderboard" href="/leaderboard">
-          <LeaderboardArt />
-          <span class="door-text">
-            <span class="door-name">Leaderboard</span>
-          </span>
-        </a>
-
-        {/* The vault (a shop of rare things to spend winnings on), shown before it opens. Not a link yet. */}
-        <div class="door door-wide floor-vault door-soon">
-          <VaultArt />
-          <span class="door-text">
-            <span class="door-name">
-              The Vault
-              <span class="door-soon-badge">Coming soon</span>
+        {/* The leaderboard and the Vault, two square doors side by side over the games. The leaderboard
+            is its own page, so a plain link; the Vault isn't open yet, so not a link at all. */}
+        <div class="floor-extras">
+          <a class="door" href="/leaderboard">
+            <LeaderboardArt />
+            <span class="door-text">
+              <span class="door-name">Leaderboard</span>
             </span>
-          </span>
+          </a>
+          <div class="door door-soon">
+            <div class="door-art">
+              <VaultArt />
+              <span class="door-soon-badge">Coming soon</span>
+            </div>
+            <span class="door-text">
+              <span class="door-name">The Vault</span>
+            </span>
+          </div>
         </div>
 
         <nav class="doors" aria-label="Games">

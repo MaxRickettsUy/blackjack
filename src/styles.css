@@ -663,32 +663,65 @@ a.door:active {
   margin-top: -2px;
 }
 
-/* A door across the whole row, its scene on the left (as every door is on a phone): the leaderboard. */
-.door-wide {
-  flex-direction: row;
-  align-items: stretch;
+/* The leaderboard and the Vault: two square doors side by side over the games, each the width of a
+   game's door (centred) on a computer, half the row each on a phone. Scene over name, as the games'
+   doors are on a computer. */
+.floor-extras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 20px);
+  width: calc((100% - 2 * clamp(12px, 2vw, 20px)) * 2 / 3 + clamp(12px, 2vw, 20px));
+  margin: 0 auto clamp(20px, 3vw, 28px);
 }
 
-.floor-leaderboard {
-  margin-bottom: clamp(20px, 3vw, 28px);
+.floor-extras .door {
+  flex-direction: column;
+  aspect-ratio: 1;
 }
 
-/* (On a phone every door is laid out this way already, at its own sizes.) */
-@media (min-width: 761px) {
-  .door-wide .art {
-    flex: 0 0 clamp(180px, 22vw, 240px);
+.floor-extras .door > .art,
+.floor-extras .door-art {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.floor-extras .art {
+  aspect-ratio: auto;
+}
+
+.floor-extras .door-art {
+  position: relative;
+  display: grid;
+  border-bottom: 1px solid var(--hair);
+}
+
+.floor-extras .door-art .art {
+  border-bottom: 0;
+}
+
+.floor-extras .door-text {
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  .floor-extras {
+    width: 100%;
+  }
+  .floor-extras .door > .art,
+  .floor-extras .door-art .art {
+    flex: 1 1 auto;
+    padding: 14px;
+    border-right: 0;
+  }
+  .floor-extras .door > .art {
+    border-bottom: 1px solid var(--hair);
+  }
+  .floor-extras .art-felt {
+    height: 100%;
     aspect-ratio: auto;
-    padding: 18px 20px;
-    border-bottom: 0;
-    border-right: 1px solid var(--hair);
   }
-  .door-wide .art-felt {
-    height: auto;
-    aspect-ratio: 2 / 1;
-  }
-  .door-wide .door-text {
-    justify-content: center;
-    padding: 14px 20px;
+  .floor-extras .door-text {
+    padding: 10px 14px 12px;
   }
 }
 
@@ -738,31 +771,37 @@ a.door:hover .art-podium .first {
   transform: translateY(-3px);
 }
 
-/* The vault, before it opens: a door you can see but not go through yet. */
-.floor-vault {
-  /* As close to the leaderboard as the doors are to each other. */
-  margin-top: calc(clamp(12px, 2vw, 20px) - clamp(20px, 3vw, 28px));
-  margin-bottom: clamp(20px, 3vw, 28px);
-}
-
+/* The vault, before it opens: a door you can see but not go through yet, "Coming soon" across its scene. */
 .door-soon .art-felt {
-  filter: saturate(0.6) brightness(0.85);
+  filter: saturate(0.6) brightness(0.8);
 }
 
 .door-soon-badge {
-  align-self: center;
-  padding: 3px 9px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid rgb(201 164 92 / 0.55);
+  border: 1px solid rgb(201 164 92 / 0.7);
+  background: rgb(22 15 11 / 0.88);
+  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.9);
   color: var(--brass-hi);
-  font-family: var(--sans);
-  font-style: normal;
   font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+/* A size down on a phone's half-width door, so the vault shows round it. */
+@media (max-width: 760px) {
+  .door-soon-badge {
+    padding: 4px 10px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
 }
 
 .art-vault .art-felt {

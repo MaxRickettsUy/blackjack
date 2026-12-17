@@ -12,7 +12,7 @@ Your profile (and anyone's) shows a few numbers across everything (rounds played
 
 ## Accounts
 
-On your first visit, before the $500 welcome, the site asks for a username, an optional emoji and an optional password. The username is yours alone (house players' names are taken), it's checked as you type, and it's how the tables, the leaderboard and profiles know you; you can change it on your profile or in a room's "Playing as" line. Without a password the account lives in that browser only. With one, "Log in" on the first-visit card (or "Log in to another account" on your profile) brings the same bankroll, record and card backs to any device. There's no email, so a forgotten password can't be reset.
+On your first visit the site asks you to log in, or, under "New here?", to pick a username, an optional emoji and an optional password before the $500 welcome. The username is yours alone (house players' names are taken), it's checked as you type, and it's how the tables, the leaderboard and profiles know you; you can change it on your profile or in a room's "Playing as" line. Without a password the account lives in that browser only. With one, logging in on the first-visit card (or "Log in to another account" on your profile) brings the same bankroll, record and card backs to any device. There's no email, so a forgotten password can't be reset.
 
 Your profile's "Your account" section sets or changes the password, logs in to another account, and logs out (only with a password, so an account can't be lost that way). Logging in from an account with no password warns first, because that account will be gone for good. An invite link opens the sign-up first and then sits you at the table.
 

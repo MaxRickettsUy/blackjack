@@ -63,9 +63,9 @@ function useNameCheck(name: string): { ok: boolean; error?: string } | null {
   return result && result.name === clean ? result : null;
 }
 
-/** The card that asks for a username, or switches to logging in. Can't be closed: nothing plays without one. */
+/** The card that logs you in, or switches to picking a username. Can't be closed: nothing plays without one. */
 export function SignUpCard({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<'signup' | 'login'>('signup');
+  const [mode, setMode] = useState<'signup' | 'login'>('login');
   return (
     <div class="overlay welcome" role="dialog" aria-modal="true" aria-labelledby="signup-title">
       <div class="unlock-card welcome-card signup-card">
@@ -89,7 +89,7 @@ export function SignUpCard({ onDone }: { onDone: () => void }) {
             <h2 id="signup-title" class="unlock-title">
               Log in
             </h2>
-            <p class="unlock-text">With the username and password you set on your other device.</p>
+            <p class="unlock-text">With your username and password.</p>
             <LoginForm />
             <p class="signup-switch">
               New here?{' '}

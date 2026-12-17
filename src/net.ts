@@ -171,7 +171,9 @@ export function adoptAccount(accountToken: string, name: string) {
   store(TOKEN_KEY, accountToken);
   store(NAME_KEY, name);
   forget(TABLE_KEY);
+  // An account you log in to has had its introductions, like the welcome.
   markWelcomed();
+  markSecretsShown();
 }
 
 /**
@@ -179,7 +181,8 @@ export function adoptAccount(accountToken: string, name: string) {
  * username again. Only for an account with a password, which can be logged back in to.
  */
 export function logOut() {
-  for (const key of [TOKEN_KEY, NAME_KEY, TABLE_KEY, WELCOMED_KEY]) forget(key);
+  // The introductions too, so a new account here gets the welcome and the secret tables.
+  for (const key of [TOKEN_KEY, NAME_KEY, TABLE_KEY, WELCOMED_KEY, SECRETS_KEY]) forget(key);
 }
 /** This browser's player token, for the leaderboard page to find your row. */
 export const playerToken = () => token();

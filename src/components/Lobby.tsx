@@ -528,7 +528,6 @@ function Entrance({
           <span class="door-text">
             <span class="door-name">Leaderboard</span>
             <span class="door-tagline">Who's up the most, all time</span>
-            <span class="door-meta">Overall, and for each game</span>
           </span>
         </a>
 
@@ -541,7 +540,6 @@ function Entrance({
               <span class="door-soon-badge">Coming soon</span>
             </span>
             <span class="door-tagline">Rare things to spend your winnings on</span>
-            <span class="door-meta">A few of each, for the biggest winners</span>
           </span>
         </div>
 

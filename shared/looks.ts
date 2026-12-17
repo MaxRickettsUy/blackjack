@@ -42,7 +42,7 @@ export const SECRET_HINTS: readonly string[] = ['B**R', 'M**W', 'R**S', 'W**D', 
 export const hintOf = (code: string) => `${code[0]}${'*'.repeat(code.length - 2)}${code[code.length - 1]}`;
 
 /** What finding a secret table for the first time adds to your bankroll. */
-export const FIND_REWARD = 1_000;
+export const FIND_REWARD = 500;
 
 /** The felt printing on an ordinary table. */
 export const DEFAULT_PRINT = ['Blackjack pays 3 to 2', 'Dealer stands on all 17s. Insurance pays 2 to 1'] as const;

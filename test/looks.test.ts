@@ -133,10 +133,10 @@ describe('keeping the codes secret', () => {
 });
 
 describe('finding a secret table', () => {
-  test('the first visit adds its card back and $1,000, as money given; a second visit adds nothing', () => {
+  test('the first visit adds its card back and $500, as money given; a second visit adds nothing', () => {
     const w = new Wallets(() => false, 1000).get('tok-finder-0000001');
     const profit = profitOf(w);
-    assert.equal(FIND_REWARD, 1_000);
+    assert.equal(FIND_REWARD, 500);
     assert.equal(findSecretTable(w, 'YINZ'), true);
     assert.deepEqual(w.backs, ['YINZ']);
     assert.equal(w.bankroll, 1_000 + FIND_REWARD);
@@ -155,7 +155,7 @@ describe('finding a secret table', () => {
 describe('the Christmas gift', () => {
   const at = (iso: string) => new Date(iso).getTime();
 
-  test('from Christmas Day where you are, XMAS and $1,000, once', () => {
+  test('from Christmas Day where you are, XMAS and $500, once', () => {
     const w = new Wallets(() => false, 1000).get('tok-christmas-00001');
     assert.deepEqual(giveGifts(w, 'America/New_York', at('2026-12-24T23:00:00-05:00')), [], 'not on Christmas Eve');
     assert.equal(w.bankroll, 1_000);

@@ -738,6 +738,79 @@ a.door:hover .art-podium .first {
   transform: translateY(-3px);
 }
 
+/* The vault, before it opens: a door you can see but not go through yet. */
+.floor-vault {
+  /* As close to the leaderboard as the doors are to each other. */
+  margin-top: calc(clamp(12px, 2vw, 20px) - clamp(20px, 3vw, 28px));
+  margin-bottom: clamp(20px, 3vw, 28px);
+}
+
+.door-soon .art-felt {
+  filter: saturate(0.6) brightness(0.85);
+}
+
+.door-soon-badge {
+  align-self: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgb(201 164 92 / 0.55);
+  color: var(--brass-hi);
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.art-vault .art-felt {
+  border-radius: 10px;
+}
+
+/* A round steel door in a brass ring, with its wheel of four spokes. */
+.art-vault-door {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 58%, rgb(0 0 0 / 0.35) 59%, transparent 62%),
+    radial-gradient(circle at 35% 30%, #8d9196, #5b5f64 55%, #3a3d41);
+  box-shadow:
+    0 0 0 3px var(--brass),
+    0 0 0 5px var(--brass-lo),
+    0 10px 18px -8px rgb(0 0 0 / 0.9),
+    inset 0 2px 3px rgb(255 255 255 / 0.25);
+}
+
+.art-vault-wheel {
+  position: relative;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--brass-hi);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.6);
+}
+
+.art-vault-wheel::before,
+.art-vault-wheel::after {
+  content: '';
+  position: absolute;
+  inset: 50% -3px auto;
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--brass-hi);
+  border-radius: 2px;
+}
+
+.art-vault-wheel::after {
+  transform: rotate(90deg);
+}
+
 .floor-code {
   max-width: 460px;
   margin: clamp(28px, 5vw, 44px) auto 0;

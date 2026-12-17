@@ -329,6 +329,19 @@ export function LeaderboardArt() {
   );
 }
 
+/** The vault's scene: a round steel door on the felt. */
+export function VaultArt() {
+  return (
+    <div class="art art-vault" aria-hidden="true">
+      <div class="art-felt">
+        <div class="art-vault-door">
+          <span class="art-vault-wheel" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** An in-app link: a plain link for new tabs and copied addresses, a page change otherwise. */
 export function navClick(path: string, go: (path: string) => void) {
   return (e: MouseEvent) => {
@@ -518,6 +531,19 @@ function Entrance({
             <span class="door-meta">Overall, and for each game</span>
           </span>
         </a>
+
+        {/* The vault (a shop of rare things to spend winnings on), shown before it opens. Not a link yet. */}
+        <div class="door door-wide floor-vault door-soon">
+          <VaultArt />
+          <span class="door-text">
+            <span class="door-name">
+              The Vault
+              <span class="door-soon-badge">Coming soon</span>
+            </span>
+            <span class="door-tagline">Rare things to spend your winnings on</span>
+            <span class="door-meta">A few of each, for the biggest winners</span>
+          </span>
+        </div>
 
         <nav class="doors" aria-label="Games">
           {GAMES.map((g) => (

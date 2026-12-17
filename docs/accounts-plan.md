@@ -48,6 +48,8 @@ Today your money, record, card backs and leaderboard spot belong to a random tok
 
 ## Phases
 
+Phase A is built: the server, its tests (`test/accounts.test.ts`) and a run on a real server. Until phase B's sign-up screen comes, sitting down without a username claims the name the browser sends, if it's free; phase B makes the server refuse instead.
+
 | Phase | What | Done when |
 |---|---|---|
 | **A. The server** | Signing up, passwords (set, change, log in, log out), the username index and its checks at sign-up, sit-down and rename, scrypt, the login and sign-up limits, never evicting accounts with a password | Tests: sign up with and without a password, a taken or NPC name refused, sitting down without a username refused, log in, a wrong password, adding a password later, the 90-day delete freeing a name, the limits |

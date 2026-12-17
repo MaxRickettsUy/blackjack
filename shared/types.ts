@@ -303,6 +303,10 @@ export interface PlayerRecord {
 
 /** Your own profile panel: who you are, how you're doing, and the card backs you've collected. */
 export interface Profile extends PlayerRecord {
+  /** Your username, theirs alone (docs/accounts-plan.md); null until you've picked one. */
+  username: string | null;
+  /** Whether your account has a password, so you can log in to it on other devices. */
+  hasPassword: boolean;
   /** Money off the tables. */
   bankroll: number;
   /**

@@ -43,6 +43,15 @@ const KINDS: { kind: NpcKind; weight: number; unit: [number, number] }[] = [
   { kind: 'streaky', weight: 2, unit: [25, 25] }, // decent play, presses bets on a winning run
 ];
 
+/**
+ * Whether a name is, or could be, an NPC's: one of theirs, any case, or one with a number after it
+ * ("Gus 3"), as npcName gives when every name is taken. People can't pick these as usernames.
+ */
+export function isNpcName(name: string): boolean {
+  const base = name.trim().replace(/\s+\d$/, '').toLowerCase();
+  return NAMES.some((n) => n.toLowerCase() === base);
+}
+
 /** A house regular's name nobody at the table has (shared by every game's NPCs). */
 export function npcName(taken: Set<string>): string {
   const free = NAMES.filter((n) => !taken.has(n));

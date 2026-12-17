@@ -168,6 +168,8 @@ export function sampleProfile(over: Partial<Profile> = {}): Profile {
     id: 'K7Q2-M9XD',
     name: 'Max',
     emoji: '🦊',
+    username: 'Max',
+    hasPassword: false,
     bankroll: 1240,
     total: 1440,
     profit: 440,

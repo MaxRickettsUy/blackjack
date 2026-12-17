@@ -20,7 +20,8 @@ Blackjack came first, so its files sit at the top of `server/` and `src/componen
 - `server/index.ts`: the web server (Vite in development, the built `dist/` in production), the game socket, which hands each message to the table it's for, and saving to `rooms.json`.
 - `server/table.ts`: what every game shares: seats, people coming and going, NPCs arriving and making way, the lobby listing, buybacks, clocks and sending the table out. Each game's table extends `Table` and fills in a few hooks: whether it's between hands, a new player or NPC, freeing a seat, someone leaving mid-hand.
 - `server/games.ts`: which games exist and are open, opening and restoring a table of each, and the permanent tables.
-- `server/wallets.ts`: everyone's bankroll, stats and collection, and the leaderboard.
+- `server/wallets.ts`: everyone's bankroll, stats and collection, the usernames taken, and the leaderboard.
+- `server/accounts.ts`: accounts (see [accounts-plan.md](accounts-plan.md)): username rules, password hashing, and the sign-up, login and password endpoints.
 - `server/npc.ts`: how busy the casino is by the players' clocks, NPC names, and blackjack's personalities. Every game's NPCs are described in [npcs.md](npcs.md).
 - `server/buyback.ts` and `server/daily.ts`: the buyback mini games (and three a day) and the weekly game. `server/secrets.ts` and `server/gifts.ts`: the secret tables' codes and the Christmas gift. `server/names.ts`: names that aren't allowed.
 

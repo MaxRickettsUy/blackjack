@@ -13,7 +13,7 @@ import { Buybacks, buybacksLeft, noteBuyback } from './buyback.ts';
 import { creditDaily, dailyAvailable } from './daily.ts';
 import { validTimeZone } from './npc.ts';
 import { giveGifts } from './gifts.ts';
-import { OFFENSIVE_NAME, isOffensiveName } from './names.ts';
+import { accountApi, cleanName, usernameProblem } from './accounts.ts';
 import { type AnyTable, GAME_NAMES, OPEN_GAMES, type TableSnapshot, openTable, parsePermanent, reconcileChips, restoreTable, saveTable } from './games.ts';
 import type { HoldemRoom } from './holdem/room.ts';
 import type { CrapsRoom } from './craps/room.ts';
@@ -425,9 +425,6 @@ function handOff(req: http.IncomingMessage, res: http.ServerResponse) {
   return true;
 }
 
-/** A name as the tables show it: spaces tidied, at most 18 characters. Empty if there's nothing left. */
-const cleanName = (raw: unknown) => String(raw ?? '').trim().replace(/\s+/g, ' ').slice(0, 18);
-
 /** Reads a small JSON request body; null if it's too big or isn't JSON. */
 function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
   return new Promise((resolve) => {
@@ -464,8 +461,11 @@ function readJson(req: http.IncomingMessage, limit = 1024): Promise<unknown> {
  * - GET /api/daily: { available, view? }, view being a game you've started and not collected.
  * - POST /api/daily/start: starts this week's game (or returns the one you're playing), using up the week.
  * - POST /api/daily/move, { move }: a move in it. POST /api/daily/collect: { amount }, into your bankroll.
- * And POST /api/profile, { name, emoji }: your name and icon, from the profile page. They're saved
- * to your wallet (for the leaderboard) and shown straight away at any table you're sitting at.
+ * And POST /api/profile, { name, emoji }: your username and icon, from the profile page. They're
+ * saved to your wallet and shown straight away at any table you're sitting at; the name must be
+ * free (server/accounts.ts), and the old one is released.
+ * And the account endpoints under /api/account (server/accounts.ts): checking a username, signing
+ * up, logging in and setting a password.
  * And in development only, POST /api/dev/reset?what=collection|everything|broke, to start your
  * collection (or bankroll and stats too) over, or go broke to try the buyback games, while
  * testing; production answers 404.
@@ -487,6 +487,22 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     scheduleSave();
     return reply(200, wallets.profile(token, staked(token)));
   }
+  if (
+    accountApi(req.method ?? 'GET', path, url.searchParams, {
+      wallets,
+      token,
+      ip: clientIp(req),
+      allow: (kind, key) => (kind === 'signup' ? signupsPerHour : loginTries).take(key),
+      body: () => readJson(req),
+      reply,
+      profile: (t) => wallets.profile(t, staked(t)),
+      renamed: (t, name) => {
+        for (const r of rooms.values()) if (r.rename(t, name)) broadcast(r);
+      },
+      changed: scheduleSave,
+    })
+  )
+    return;
   if (path === '/api/daily' || path.startsWith('/api/daily/')) {
     if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
     // Only someone with a bankroll plays: a newcomer gets theirs when they first sit down.
@@ -534,14 +550,13 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     void readJson(req).then((body) => {
       const b = (body ?? {}) as { name?: unknown; emoji?: unknown };
       const name = cleanName(b.name);
-      if (!name) return reply(400, { error: 'Enter a name.' });
-      if (isOffensiveName(name)) return reply(400, { error: OFFENSIVE_NAME });
+      const problem = usernameProblem(wallets, name, token);
+      if (problem) return reply(400, { error: problem });
       const emoji = b.emoji === null || b.emoji === undefined || b.emoji === '' ? null : b.emoji;
       if (emoji !== null && !isIcon(emoji)) return reply(400, { error: "That icon isn't one of the choices." });
       // Never sat down: nothing to save on the server yet; the name is kept on the device until you do.
       if (!wallets.has(token)) return reply(200, null);
-      const w = wallets.get(token);
-      w.name = name;
+      const w = wallets.setUsername(token, name);
       w.emoji = emoji;
       for (const r of rooms.values()) if (r.rename(token, name)) broadcast(r);
       scheduleSave();
@@ -668,7 +683,10 @@ const newTablesPerHour = new RateLimit(20, 60 * 60_000);
 const joinsPerMinute = new RateLimit(30, 60_000); // by address: also makes guessing codes impractical
 // The leaderboard page refreshes twice a minute and the lobby's table list six times; both share this.
 const apiReads = new RateLimit(60, 60_000);
-const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, apiReads];
+// Accounts (server/accounts.ts): usernames taken by an address, and logins by address and by name.
+const signupsPerHour = new RateLimit(10, 60 * 60_000);
+const loginTries = new RateLimit(10, 60_000);
+const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, apiReads, signupsPerHour, loginTries];
 const connectionsByIp = new Map<string, number>();
 
 /**
@@ -796,13 +814,20 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
     }
     try {
       if (msg.t === 'join') {
-        const name = cleanName(msg.name);
-        if (!name) return send({ t: 'error', message: 'Enter a name to sit down.' });
-        if (isOffensiveName(name)) return send({ t: 'error', message: OFFENSIVE_NAME });
         if (typeof msg.token !== 'string' || msg.token.length < 16 || msg.token.length > 64)
           return send({ t: 'error', message: 'Reload the page and try again.', fatal: true });
         if (!joinsHere.take('join') || !joinsPerMinute.take(ip))
           return send({ t: 'error', message: 'Too many tries. Wait a minute and try again.', fatal: true });
+        // You sit down as your username, whatever name the browser sent. Until the sign-up screen
+        // comes (docs/accounts-plan.md, phase B), a browser without one claims the name it sent,
+        // if that's free, as it sits down.
+        const own = wallets.has(msg.token) ? wallets.get(msg.token).username : undefined;
+        const name = own ?? cleanName(msg.name);
+        if (!own) {
+          const problem = usernameProblem(wallets, name, msg.token);
+          if (problem) return send({ t: 'error', message: name ? problem : 'Enter a name to sit down.' });
+          if (!signupsPerHour.take(ip)) return send({ t: 'error', message: 'Too many new names from here. Wait a while and try again.' });
+        }
         detach();
         let target: AnyTable;
         if (msg.code) {
@@ -833,6 +858,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         let player;
         try {
           player = target.join(msg.token, name, msg.tz, msg.emoji);
+          if (!own) wallets.setUsername(msg.token, name);
         } catch (e) {
           // Don't leave behind a table nobody managed to sit at.
           if (target.players.size === 0) {

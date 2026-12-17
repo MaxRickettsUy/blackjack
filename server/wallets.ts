@@ -38,6 +38,13 @@ export interface Wallet {
   emoji?: string | null;
   /** The name they last sat down with, for the leaderboard. Missing in older saves. */
   name?: string;
+  /**
+   * Their username (server/accounts.ts): theirs alone, matched ignoring case and spaces, and the
+   * name the tables show (`name` follows it). Missing until they pick one.
+   */
+  username?: string;
+  /** Their password's salted scrypt hash, if they set one, so they can log in on other devices. */
+  password?: { salt: string; hash: string };
   /** Themed card backs collected by finding their secret tables (theme codes). */
   backs?: string[];
   /**
@@ -68,6 +75,9 @@ export const profitOf = (w: Wallet) => holdings(w) - moneyIn(w.stats);
 /** A new wallet's stats: nothing played yet, and its starting bankroll put in. */
 const freshStats = (start: number): PlayerStats => ({ hands: 0, won: 0, lost: 0, pushed: 0, blackjacks: 0, peak: start, rebuys: 0, start });
 
+/** A username as it's matched: case, spaces at the ends and runs of spaces don't count. */
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
 /** Wallets nobody has touched in this long are forgotten. */
 const WALLET_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 /** Most wallets kept at once. A wallet is about 1 KB saved, so this bounds the save file too. */
@@ -78,6 +88,8 @@ const LEADERBOARD_SIZE = 10;
 
 export class Wallets {
   private readonly map = new Map<string, Wallet>();
+  /** Every username taken, by nameKey, and whose it is (a token). */
+  private readonly names = new Map<string, string>();
 
   /**
    * `inUse` says whether a token is seated at any table; those wallets are never evicted. `start`
@@ -107,23 +119,56 @@ export class Wallets {
   }
 
   /**
-   * Makes room for a new wallet by dropping the one used longest ago that isn't at a table. At
-   * the cap that's almost always an abandoned or throwaway wallet, never someone playing now.
+   * Makes room for a new wallet by dropping the one used longest ago that isn't at a table and has
+   * no password. At the cap that's almost always an abandoned or throwaway wallet, never someone
+   * playing now, and never an account someone can log back in to.
    */
   private evictOldest() {
     let oldest: Wallet | undefined;
-    for (const w of this.map.values()) if (!this.inUse(w.token) && (!oldest || w.lastSeen < oldest.lastSeen)) oldest = w;
+    for (const w of this.map.values()) if (!this.inUse(w.token) && !w.password && (!oldest || w.lastSeen < oldest.lastSeen)) oldest = w;
     if (!oldest) throw new GameError('The server is full right now. Try again later.');
-    this.map.delete(oldest.token);
+    this.forget(oldest);
+  }
+
+  /** Drops a wallet, freeing its username. */
+  private forget(w: Wallet) {
+    this.map.delete(w.token);
+    if (w.username && this.names.get(nameKey(w.username)) === w.token) this.names.delete(nameKey(w.username));
+  }
+
+  /** Whose username this is (a token), or null if it's free. */
+  holderOf(name: string): string | null {
+    return this.names.get(nameKey(name)) ?? null;
+  }
+
+  /**
+   * Gives a token's wallet a username, opening the wallet if it's new and releasing its old name.
+   * The caller checks the name is allowed and free (server/accounts.ts).
+   */
+  setUsername(token: string, name: string): Wallet {
+    const w = this.get(token);
+    if (w.username && this.names.get(nameKey(w.username)) === token) this.names.delete(nameKey(w.username));
+    w.username = name;
+    w.name = name;
+    this.names.set(nameKey(name), token);
+    return w;
   }
 
   has(token: string) {
     return this.map.has(token);
   }
 
-  /** Adopt a wallet from saved data, e.g. on restart or when migrating per-table bankrolls. */
+  /**
+   * Adopt a wallet from saved data, e.g. on restart or when migrating per-table bankrolls. Its
+   * username goes back in the index; should two saved wallets somehow share one, the second
+   * loses it and is asked for a new one, as someone without a username is.
+   */
   put(w: Wallet) {
     this.map.set(w.token, w);
+    if (!w.username) return;
+    const holder = this.names.get(nameKey(w.username));
+    if (holder && holder !== w.token) delete w.username;
+    else this.names.set(nameKey(w.username), w.token);
   }
 
   /**
@@ -142,7 +187,7 @@ export class Wallets {
   /** Forget wallets idle for months that aren't sitting at any table. */
   prune() {
     const cutoff = Date.now() - WALLET_TTL_MS;
-    for (const [token, w] of this.map) if (w.lastSeen < cutoff && !this.inUse(token)) this.map.delete(token);
+    for (const [token, w] of this.map) if (w.lastSeen < cutoff && !this.inUse(token)) this.forget(w);
   }
 
   get size() {
@@ -183,7 +228,7 @@ export class Wallets {
     if (!w) return null;
     // Your own finds, each with its code, so its card back takes you back to its table.
     const backs = (w.backs ?? []).filter(isThemeCode).map((code) => ({ look: lookOf(code), code }));
-    return { ...record(w), name: w.name ?? null, total: holdings(w) + staked, bankroll: w.bankroll, backs };
+    return { ...record(w), name: w.name ?? null, username: w.username ?? null, hasPassword: !!w.password, total: holdings(w) + staked, bankroll: w.bankroll, backs };
   }
 
   /**

@@ -308,7 +308,6 @@ function AccountSection({ profile, setProfile }: { profile: Profile; setProfile:
   if (!name) return null;
   const toggle = (what: 'password' | 'login') => setOpen((o) => (o === what ? null : what));
   const leave = () => {
-    if (!window.confirm(`Log out of ${name} on this browser? You can log back in with your username and password.`)) return;
     logOut();
     location.assign('/');
   };

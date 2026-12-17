@@ -527,7 +527,6 @@ function Entrance({
           <LeaderboardArt />
           <span class="door-text">
             <span class="door-name">Leaderboard</span>
-            <span class="door-tagline">Who's up the most, all time</span>
           </span>
         </a>
 
@@ -539,7 +538,6 @@ function Entrance({
               The Vault
               <span class="door-soon-badge">Coming soon</span>
             </span>
-            <span class="door-tagline">Rare things to spend your winnings on</span>
           </span>
         </div>
 

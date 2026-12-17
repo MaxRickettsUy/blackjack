@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import {
+  SPOTS,
   type Bets,
   LIMITS,
   POCKETS,
@@ -14,6 +15,7 @@ import type { RouletteStats } from '../../shared/types.ts';
 import { npcName } from '../npc.ts';
 import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
+import { noteObjectives } from '../objectives.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type RouletteNpc, newRouletteNpc, rouletteNpcBankroll, rouletteNpcBets } from './npc.ts';
 
@@ -242,6 +244,8 @@ export class RouletteRoom extends Table<RoulettePlayer, RouletteNpc> {
         if (net > 0) s.won++;
         s.biggestWin = Math.max(s.biggestWin, net);
         s.net += net;
+        const straight = wins.some((w) => SPOTS.get(w.spot)?.kind === 'straight');
+        noteObjectives(p.wallet, ['roulette.spin', ...(net > 0 ? (['roulette.ahead'] as const) : []), ...(straight ? (['roulette.straight'] as const) : [])]);
       }
       p.wallet.lastSeen = Date.now();
       p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);

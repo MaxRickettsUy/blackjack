@@ -9615,3 +9615,185 @@ button.c-ring {
 .account .signup-form .unlock-actions .btn {
   flex: none;
 }
+
+/* ─── Daily objectives: the lobby's card, the menu's list, and the note at the table ──────── */
+
+.today {
+  margin: 0 0 clamp(20px, 3vw, 28px);
+}
+
+.today-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.today-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 24px;
+  font-variation-settings: 'opsz' 28;
+}
+
+.today-meta {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.objectives {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Three across in the lobby on a computer; one under another on a phone and in the menu. */
+@media (min-width: 761px) {
+  .today .objectives {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(12px, 2vw, 20px);
+  }
+}
+
+.objective {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(0 0 0 / 0.12));
+}
+
+.objective.done {
+  border-color: rgb(201 164 92 / 0.5);
+}
+
+.objective-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.objective-tier {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.objective.tier-medium .objective-tier {
+  color: var(--brass);
+}
+
+.objective.tier-hard .objective-tier {
+  color: var(--brass-hi);
+}
+
+.objective-reward {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--brass-hi);
+}
+
+.objective.done .objective-reward {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--up);
+}
+
+.objective-label {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.objective.done .objective-label {
+  color: var(--muted);
+}
+
+.objective-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.objective-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+
+.objective-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--brass-lo), var(--brass-hi));
+  transition: width 0.4s var(--ease-out);
+}
+
+.objective.done .objective-fill {
+  background: var(--up);
+}
+
+.objective-count {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-objectives {
+  margin-bottom: 18px;
+}
+
+.menu-objectives .panel-title .today-meta {
+  margin-left: 6px;
+}
+
+/* At the table, a note across the top for a few seconds as one is done. */
+.objective-note {
+  position: fixed;
+  left: 50%;
+  top: calc(76px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 45;
+  display: grid;
+  gap: 2px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--leather);
+  border: 1px solid rgb(201 164 92 / 0.6);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.8);
+  text-align: center;
+  animation: toast-in 0.3s var(--ease-out) both;
+}
+
+.objective-note-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+}
+
+.objective-note-label {
+  font-size: 15px;
+}

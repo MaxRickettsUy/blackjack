@@ -21,6 +21,7 @@ import { type Npc, newNpc, npcBankroll, npcBet, npcPlay, npcSides, npcTakesInsur
 import { DEAL_STEP } from '../shared/holdem.ts';
 import { themeMinBet } from './secrets.ts';
 import { GameError, NO_TIMERS, RECENT, type Seat, Table, type Vacate, newId } from './table.ts';
+import { noteObjectives } from './objectives.ts';
 import type { Wallets } from './wallets.ts';
 
 export { GameError, NO_TIMERS, isGameError } from './table.ts';
@@ -736,6 +737,12 @@ export class Room extends Table<Player, Npc> {
         else if (outcome === 'push') p.wallet.stats.pushed++;
         else p.wallet.stats.lost++;
         if (outcome === 'blackjack') p.wallet.stats.blackjacks++;
+        // Each hand on its own, in order, so a winning run follows the hands as they're played.
+        if (!p.npc) {
+          const won = outcome === 'win' || outcome === 'blackjack';
+          const lost = outcome === 'lose' || outcome === 'surrender';
+          noteObjectives(p.wallet, ['blackjack.hand', ...(won ? (['blackjack.win'] as const) : []), ...(lost ? (['blackjack.loss'] as const) : []), ...(outcome === 'blackjack' ? (['blackjack.natural'] as const) : [])]);
+        }
       }
       p.lastNet = net;
       p.recent.push(net);

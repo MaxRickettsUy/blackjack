@@ -186,6 +186,7 @@ export function sampleProfile(over: Partial<Profile> = {}): Profile {
     // What's left of the profit once the other games' nets are taken out.
     blackjackNet: 440 - 136 + 60 - 45 - 25 + 20,
     found: 2,
+    objectives: 7,
     ...over,
   };
 }

@@ -2,7 +2,7 @@
 
 Three things to do each day, one easy, one medium and one hard, each paying out when it's done: $25, $100 and $250. They give people a reason to come back daily and to try the games they don't usually play.
 
-Nothing is built yet. This is for review.
+Built: `shared/objectives.ts`, `server/objectives.ts`, `src/components/Objectives.tsx`, with each game reporting what happened as a round settles. Tested in `test/objectives.test.ts`, and on a real server (ten hands of Hold'em, and a dollar on every roulette number for a single-number hit).
 
 ## The decisions
 

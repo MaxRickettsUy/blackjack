@@ -1,4 +1,5 @@
 import { Pencil, Sparkles, Trophy, UserRound } from 'lucide-preact';
+import { TodayCard } from './Objectives.tsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, TableListing } from '../../shared/types.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
@@ -541,6 +542,8 @@ function Entrance({
             </span>
           </div>
         </div>
+
+        <TodayCard />
 
         <nav class="doors" aria-label="Games">
           {GAMES.map((g) => (

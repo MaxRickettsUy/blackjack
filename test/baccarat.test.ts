@@ -23,6 +23,9 @@ import { type BaccaratKind, baccaratNpcBets, baccaratNpcOf } from '../server/bac
 import { BaccaratRoom, type BaccaratShoe, type BaccaratSnapshot, TIMING } from '../server/baccarat/room.ts';
 import { Wallets } from '../server/wallets.ts';
 
+/** House money that came in along the way (a daily objective done mid-test): not won, and not lost. */
+const given = (w: { stats: { granted?: number } }) => w.stats.granted ?? 0;
+
 /**
  * Baccarat (docs/baccarat-plan.md): the drawing rules case by case, the house edges from a walk
  * of every deal of an eight-deck shoe, the bets; a round from bets to paying out with no card shown
@@ -339,7 +342,7 @@ describe('a round', () => {
       const bets: Bets = {};
       for (const b of BETS) if (next(3) === 0) bets[b.id] = b.min + next(20);
       if (betTotal(bets) === 0) bets.banker = 10;
-      const before = ana.wallet.bankroll;
+      const before = ana.wallet.bankroll - given(ana.wallet);
       room.setBets('ana', bets);
       room.setReady('ana', true);
       await untilResult(room);
@@ -347,7 +350,7 @@ describe('a round', () => {
       const hands = { player: v.hands.player as Card[], banker: v.hands.banker as Card[] };
       assert.ok([...hands.player, ...hands.banker].every((c) => 'rank' in c), 'every card is up at the result');
       assert.deepEqual(v.outcome, judge(hands.player, hands.banker));
-      assert.equal(ana.wallet.bankroll, before - betTotal(bets) + payout(bets, v.outcome!).back);
+      assert.equal(ana.wallet.bankroll - given(ana.wallet), before - betTotal(bets) + payout(bets, v.outcome!).back);
       await pass(TIMING.result);
     }
     assert.equal(ana.wallet.games?.baccarat?.rounds, 1_000);

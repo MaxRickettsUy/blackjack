@@ -10,6 +10,10 @@ The all-time leaderboard is at `/leaderboard`, linked from the lobby and from th
 
 Your profile (and anyone's) shows a few numbers across everything (rounds played, best bankroll, buybacks), then a card for each game you've played, with what you're up or down at it: blackjack's hands, win rate and blackjacks; Hold'em's hands, pots won and biggest pot; baccarat's rounds, win rate and best round; roulette's spins, win rate and best spin; craps' hands, win rate, points made and longest roll; Shoveltoss's tosses, win rate and sticks hit.
 
+## Today's objectives
+
+Under the leaderboard and the Vault, the lobby shows today's three daily objectives with a bar for each and what it pays; so does the top of the table menu's Games tab. They never pop up. How they work is in [money.md](money.md#daily-objectives). Profiles count the objectives done, all time.
+
 ## Accounts
 
 On your first visit the site asks you to pick a username, an optional emoji and an optional password, before the $500 welcome (after logging out, it opens on logging back in instead). The username is yours alone (house players' names are taken), it's checked as you type, and it's how the tables, the leaderboard and profiles know you; you can change it on your profile or in a room's "Playing as" line. Without a password the account lives in that browser only. With one, logging in on the first-visit card (or "Log in to another account" on your profile) brings the same bankroll, record and card backs to any device. There's no email, so a forgotten password can't be reset.

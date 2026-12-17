@@ -1,5 +1,6 @@
 import { type HoldemPlayerView, type HoldemView, type PokerAction, dealTime, stakesLabel } from '../../shared/holdem.ts';
-import { describeHand } from '../../shared/poker.ts';
+import { CATEGORIES, describeHand } from '../../shared/poker.ts';
+import { noteObjectives } from '../objectives.ts';
 import type { HoldemStats, PublicCard } from '../../shared/types.ts';
 import { npcName, randInt } from '../npc.ts';
 import { NPC_BANKROLL } from '../rules.ts';
@@ -439,6 +440,8 @@ export class HoldemRoom extends Table<HoldemPlayer, PokerNpc> {
         if (!hand.uncontested && !hp.folded) st.showdowns++;
         st.biggestPot = Math.max(st.biggestPot, hp.won > 0 ? pot : 0);
         p.wallet.lastSeen = Date.now();
+        const flush = !hand.uncontested && !hp.folded && hp.won > 0 && !!hp.best && CATEGORIES.indexOf(hp.best.category) >= CATEGORIES.indexOf('Flush');
+        noteObjectives(p.wallet, ['holdem.hand', ...(hp.won > 0 ? (['holdem.pot'] as const) : []), ...(flush ? (['holdem.flushPot'] as const) : [])]);
       }
       if (p.npc) p.npc.staying--;
     }

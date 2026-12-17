@@ -11,6 +11,7 @@ import { THEME_CODES, codeOfLook, lookOf } from './secrets.ts';
 import { BUYBACK_BELOW, BUYBACK_NAMES, BUYBACKS_PER_DAY } from '../shared/buyback.ts';
 import { Buybacks, buybacksLeft, noteBuyback } from './buyback.ts';
 import { creditWeekly, weeklyAvailable } from './weekly.ts';
+import { objectivesView, whenObjectiveDone } from './objectives.ts';
 import { validTimeZone } from './npc.ts';
 import { giveGifts } from './gifts.ts';
 import { accountApi, cleanName, usernameProblem } from './accounts.ts';
@@ -156,6 +157,13 @@ function sendState(room: AnyTable) {
     ws.send(shared ?? JSON.stringify({ t: 'state', state: room.view(socketToken.get(ws)) } satisfies ServerMessage));
   }
 }
+
+/** A daily objective done: its player's browsers are told (the money is already in their bankroll). */
+whenObjectiveDone((token, { objective, reward }) => {
+  const message = JSON.stringify({ t: 'objective', label: objective.label, tier: objective.tier, reward } satisfies ServerMessage);
+  for (const set of sockets.values()) for (const ws of set) if (socketToken.get(ws) === token && ws.readyState === WebSocket.OPEN) ws.send(message);
+  scheduleSave();
+});
 
 function broadcast(room: AnyTable) {
   sendState(room);
@@ -573,7 +581,7 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   // The build being served, so a page left open across a deploy knows it's out of date.
   if (req.method === 'GET' && path === '/api/build') return reply(200, { build: BUILD });
-  if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile'].includes(path)) return reply(404, { error: 'Not found' });
+  if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile', '/api/objectives'].includes(path)) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
   if (path === '/api/tables') {
     // Development lists every table, private and full ones too (themed tables first), so they
@@ -594,6 +602,14 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
     return reply(200, capped);
   }
   if (path === '/api/profile') return reply(200, token ? wallets.profile(token, staked(token)) : null);
+  // Today's daily objectives (server/objectives.ts) and how far you've got, in your own day: the
+  // time zone you sat down in, else this request's x-time-zone.
+  if (path === '/api/objectives') {
+    const tz = req.headers['x-time-zone'];
+    const w = token && wallets.has(token) ? wallets.get(token) : null;
+    if (w && !validTimeZone(w.tz) && validTimeZone(tz)) w.tz = tz;
+    return reply(200, objectivesView(w, tz));
+  }
   const game = url.searchParams.get('game');
   reply(200, wallets.leaderboard(token, 50, isLeaderGame(game) ? game : 'all'));
 }

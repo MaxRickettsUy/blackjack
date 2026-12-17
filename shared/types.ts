@@ -299,6 +299,8 @@ export interface PlayerRecord {
   baccarat: BaccaratStats | null;
   /** How many of the secret tables they've found (not which, so nothing is spoiled). */
   found: number;
+  /** Daily objectives they've done, all time (shared/objectives.ts). */
+  objectives: number;
 }
 
 /** Your own profile panel: who you are, how you're doing, and the card backs you've collected. */
@@ -417,5 +419,7 @@ export type ServerMessage =
    * Christmas"): its card back (`look`) is now in your collection, and `reward` in your bankroll.
    */
   | { t: 'unlocked'; look: string; reward: number; kicker?: string }
+  /** You finished one of today's objectives (shared/objectives.ts): `reward` is in your bankroll. */
+  | { t: 'objective'; label: string; tier: 'easy' | 'medium' | 'hard'; reward: number }
   /** Someone at the table reacted; shown for a moment and not kept anywhere. */
   | { t: 'reaction'; id: number; playerId: string; emoji: string };

@@ -40,10 +40,11 @@ export function RecordStats({ record }: { record: PlayerRecord }) {
   if (rounds === 0) return <p class="profile-note">No hands played yet.</p>;
   return (
     <section class="stats" aria-label="Stats">
-      <div class="stats-row stats-overall">
+      <div class="stats-row stats-overall four">
         <Stat value={rounds} label={rounds === 1 ? 'Round played' : 'Rounds played'} />
         <Stat value={money(stats.peak)} label="Best bankroll" />
         <Stat value={stats.rebuys} label={stats.rebuys === 1 ? 'Buyback' : 'Buybacks'} />
+        <Stat value={record.objectives} label={record.objectives === 1 ? 'Objective done' : 'Objectives done'} />
       </div>
       <ul class="stats-games">
         {stats.hands > 0 && (

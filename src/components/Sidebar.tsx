@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { MenuObjectives } from './Objectives.tsx';
 import type { ComponentChildren } from 'preact';
 import type { ClientMessage, GameKind, TableView } from '../../shared/types.ts';
 import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
@@ -135,7 +136,8 @@ function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
 }
 
 /**
- * The menu's Games tab: a door to each of the other games and the leaderboard, as at the entrance.
+ * The menu's Games tab: today's objectives, then a door to each of the other games and the
+ * leaderboard, as at the entrance.
  * A game's door leaves this table for that game's room. The leaderboard is a page of its own (a
  * plain link, as at the entrance), so going back returns you to your seat.
  */
@@ -151,6 +153,7 @@ function GamesTab({ here, onGo }: { here: GameKind; onGo: (path: string) => void
   );
   return (
     <nav class="menu-games" aria-label="Games">
+      <MenuObjectives />
       {GAMES.filter((g) => g.game !== here).map((g) => row(g.path, <GameArt game={g.game} />, g.name, g.tagline))}
       {row(`/leaderboard?game=${here}`, <LeaderboardArt />, 'Leaderboard', "Who's up the most, overall and for each game", false)}
       <p class="listed-note">Going to another game takes you away from this table.</p>

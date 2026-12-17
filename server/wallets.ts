@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { isOffensiveName } from './names.ts';
 import { FIND_REWARD } from '../shared/looks.ts';
 import { isThemeCode, lookOf } from './secrets.ts';
+import type { ObjectiveProgress } from './objectives.ts';
 import { GameError } from './table.ts';
 
 /**
@@ -64,6 +65,10 @@ export interface Wallet {
   buybacks?: number[];
   /** Their time zone, from the last time they sat down, for counting buybacks by their own day. */
   tz?: string;
+  /** Today's daily objectives, as far as they've got (server/objectives.ts). Missing until they play. */
+  objectives?: ObjectiveProgress;
+  /** Daily objectives done, all time. */
+  objectivesDone?: number;
 }
 
 /** Everything a wallet holds: its bankroll and its chips on tables. */
@@ -328,6 +333,7 @@ function record(w: Wallet): PlayerRecord {
     shoveltoss: w.games?.shoveltoss ?? null,
     baccarat: w.games?.baccarat ?? null,
     found: (w.backs ?? []).filter(isThemeCode).length,
+    objectives: w.objectivesDone ?? 0,
   };
 }
 

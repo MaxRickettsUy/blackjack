@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { BUYBACKS_PER_DAY, type BuybackView } from '../shared/buyback.ts';
+import type { ObjectivesView, Tier } from '../shared/objectives.ts';
 import type { ClientMessage, GameKind, Profile, ServerMessage, TableView } from '../shared/types.ts';
 import { noteBuild } from './build.tsx';
 
@@ -154,6 +155,62 @@ function askAccount() {
   ask(2000);
 }
 
+/** This browser's time zone, for the server to count your days by; undefined if it won't say. */
+function timeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Goes up each time one of your objectives is done, so the lists showing them fetch again. */
+let objectivesStamp = 0;
+const objectivesWatchers = new Set<() => void>();
+function objectivesChanged() {
+  objectivesStamp++;
+  for (const f of objectivesWatchers) f();
+}
+
+/**
+ * Today's daily objectives and how far you've got (GET /api/objectives): null until they're
+ * known. Fetched again when one is done, and each minute, so a new day shows without a reload.
+ */
+export function useObjectives(): ObjectivesView | null {
+  const [view, setView] = useState<ObjectivesView | null>(null);
+  const [stamp, setStamp] = useState(objectivesStamp);
+  useEffect(() => {
+    const f = () => setStamp(objectivesStamp);
+    objectivesWatchers.add(f);
+    if (objectivesStamp !== stamp) f();
+    const t = setInterval(() => setStamp((s) => s + 0.001), 60_000);
+    return () => {
+      objectivesWatchers.delete(f);
+      clearInterval(t);
+    };
+  }, []);
+  useEffect(() => {
+    let gone = false;
+    const zone = timeZone();
+    void fetch('/api/objectives', { headers: { 'x-player-token': token(), ...(zone ? { 'x-time-zone': zone } : {}) } })
+      .then((r) => (r.ok ? (r.json() as Promise<ObjectivesView>) : null))
+      .then((v) => !gone && v && setView(v))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [stamp]);
+  return view;
+}
+
+/** One of your objectives just done, for the table to say so for a moment. */
+export interface ObjectiveNote {
+  id: number;
+  label: string;
+  tier: Tier;
+  reward: number;
+}
+
 /** This browser's account, kept up to date (see Account). */
 export function useAccount(): Account {
   const [drawn, redraw] = useState(accountVersion);
@@ -250,6 +307,9 @@ export interface Connection {
   /** A secret table you just found, its card back and what it added to your bankroll, until the pop-up is dismissed. */
   unlocked: Unlock | null;
   dismissUnlocked(): void;
+  /** An objective just done, until it's shown and dismissed; the next waits its turn. */
+  objectiveNote: ObjectiveNote | null;
+  dismissObjectiveNote(): void;
 }
 
 export function useConnection(): Connection {
@@ -261,6 +321,7 @@ export function useConnection(): Connection {
   const [reactions, setReactions] = useState<Reaction[]>([]);
   // In turn: a find and a gift can come on the same sit-down.
   const [unlocks, setUnlocks] = useState<Unlock[]>([]);
+  const [notes, setNotes] = useState<ObjectiveNote[]>([]);
   const [buyback, setBuyback] = useState<BuybackView | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const wanted = useRef<{ name: string; code?: string; game?: GameKind; stakes?: string; look?: string | null } | null>(null);
@@ -340,6 +401,10 @@ export function useConnection(): Connection {
         case 'unlocked':
           setUnlocks((u) => [...u, { look: msg.look, reward: msg.reward, kicker: msg.kicker }]);
           break;
+        case 'objective':
+          objectivesChanged();
+          setNotes((n) => [...n, { id: Date.now() + Math.random(), label: msg.label, tier: msg.tier, reward: msg.reward }]);
+          break;
         case 'left':
           break;
       }
@@ -418,6 +483,23 @@ export function useConnection(): Connection {
   );
 
   const dismissUnlocked = useCallback(() => setUnlocks((u) => u.slice(1)), []);
+  const dismissObjectiveNote = useCallback(() => setNotes((n) => n.slice(1)), []);
 
-  return { status, table, playerId, error, skew, join, send, leave, reactions, setEmoji, unlocked: unlocks[0] ?? null, dismissUnlocked, buyback };
+  return {
+    status,
+    table,
+    playerId,
+    error,
+    skew,
+    join,
+    send,
+    leave,
+    reactions,
+    setEmoji,
+    unlocked: unlocks[0] ?? null,
+    dismissUnlocked,
+    buyback,
+    objectiveNote: notes[0] ?? null,
+    dismissObjectiveNote,
+  };
 }

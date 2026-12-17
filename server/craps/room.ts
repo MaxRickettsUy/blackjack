@@ -5,6 +5,7 @@ import {
   type CrapsPlayerView,
   type CrapsView,
   type Dice,
+  BETS,
   LIMITS,
   type Outcome,
   type Point,
@@ -23,6 +24,7 @@ import type { CrapsStats } from '../../shared/types.ts';
 import { npcName, randInt } from '../npc.ts';
 import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
+import { noteObjectives } from '../objectives.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type CrapsNpc, crapsNpcBankroll, crapsNpcBets, crapsNpcLow, newCrapsNpc } from './npc.ts';
 
@@ -474,6 +476,9 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
         s.biggestWin = Math.max(s.biggestWin, net);
         p.wallet.lastSeen = Date.now();
         p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll + (p.wallet.onTables ?? 0));
+        const passPoint = before !== null && outcomes.some((o) => o.bet === 'pass' && o.outcome === 'win');
+        const hardways = outcomes.filter((o) => BETS.get(o.bet)?.kind === 'hard' && o.outcome === 'win').map(() => 'craps.hardway' as const);
+        noteObjectives(p.wallet, [...(passPoint ? (['craps.passPoint'] as const) : []), ...hardways]);
       }
     }
 
@@ -533,6 +538,7 @@ export class CrapsRoom extends Table<CrapsPlayer, CrapsNpc> {
         const s = crapsStats(p.wallet);
         s.hands++;
         if (p.handNet > 0) s.won++;
+        noteObjectives(p.wallet, ['craps.hand']);
         p.wallet.history.push(p.wallet.bankroll + (p.wallet.onTables ?? 0));
         if (p.wallet.history.length > HISTORY) p.wallet.history.splice(0, p.wallet.history.length - HISTORY);
       }

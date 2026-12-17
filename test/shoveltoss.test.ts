@@ -17,6 +17,9 @@ import { type ShovelKind, shovelNpcBets, shovelNpcOf } from '../server/shoveltos
 import { ShoveltossRoom, type ShoveltossSnapshot, TIMING } from '../server/shoveltoss/room.ts';
 import { Wallets } from '../server/wallets.ts';
 
+/** House money that came in along the way (a daily objective done mid-test): not won, and not lost. */
+const given = (w: { stats: { granted?: number } }) => w.stats.granted ?? 0;
+
 /**
  * Shoveltoss (docs/shoveltoss-plan.md): the landings and what each bet pays, worked out from the
  * 100 results; a toss from bets to paying out, the landing kept hidden until it's down; money,
@@ -290,7 +293,7 @@ describe('house players', () => {
       room.tossNow('ana');
       await pass(TIMING.toss);
       expected += payout({ in: 25, stick: 25 }, landing).back - 50;
-      assert.equal(ana.wallet.bankroll, expected, landing);
+      assert.equal(ana.wallet.bankroll - given(ana.wallet), expected, landing);
       await pass(TIMING.landed);
     }
   });

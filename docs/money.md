@@ -18,6 +18,10 @@ You get three buybacks a calendar day, in your own time zone (`BUYBACKS_PER_DAY`
 
 Once a week, whatever your bankroll, one of the same mini games is on the house, for up to $1,000. It's offered when you come to the casino, on the lobby or straight back at your table. It comes back on the seventh calendar day after your last one, in your own time zone: played on a Tuesday evening, it's ready again from the next Tuesday. A new player's first comes a week after their welcome, which counts as that week's. Starting it uses up the week. Its winnings count as money given, not profit.
 
+## Daily objectives
+
+Three a day, the same for everyone: an easy one for $25, a medium one for $100 and a hard one for $250, each at a different game ("Play 10 hands of Hold'em", "Win a Stick bet at Shoveltoss", "Hit a single number at roulette"). The day is your own, from midnight in your time zone, as for buybacks, and what's unfinished at midnight is gone. Each pays the moment it's done, straight into your bankroll, with a note at the table, and counts as money given, so it isn't profit. Only your own rounds with money on them count. The full list and how a day's three are chosen are in `shared/objectives.ts`; the reasons are in [objectives-plan.md](objectives-plan.md).
+
 ## Table stacks
 
 Under your money in the top bar, every game shows how you're doing at this table: Up, Down or Even since you sat down. It counts your profit, so money the house gives (buybacks, the weekly game, rewards) doesn't show as a win, and a bet still in play counts as yours until it settles. Sitting down again starts it over.
@@ -29,4 +33,5 @@ To practise with less than your whole bankroll, pick a table stack in the menu's
 - `server/wallets.ts`: wallets, bankrolls and stats
 - `server/buyback.ts` and `shared/buyback.ts`: the buyback mini games, decided on the server; `src/components/Buyback.tsx` draws them
 - `server/weekly.ts` and `src/components/Weekly.tsx`: the weekly game, the same mini games once a week
+- `shared/objectives.ts` (the objectives and each day's three), `server/objectives.ts` (counting and paying) and `src/components/Objectives.tsx`: daily objectives; each game reports what happened as a round settles. Tests: `test/objectives.test.ts`
 - Tests: `test/weekly.test.ts` (the weekly game, buybacks a day and the starting bankroll), `test/saves.test.ts`

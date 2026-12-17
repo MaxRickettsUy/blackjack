@@ -6,6 +6,9 @@ import { type RouletteKind, rouletteNpcBets, rouletteNpcOf } from '../server/rou
 import { RouletteRoom, type RouletteSnapshot, TIMING } from '../server/roulette/room.ts';
 import { Wallets } from '../server/wallets.ts';
 
+/** House money that came in along the way (a daily objective done mid-test): not won, and not lost. */
+const given = (w: { stats: { granted?: number } }) => w.stats.granted ?? 0;
+
 /**
  * Roulette (docs/casino-plan.md, part 4): the layout's spots and payouts, a spin from bets to
  * paying out, the result kept hidden until the ball lands, money, NPCs and saves.
@@ -346,7 +349,7 @@ describe('a spin', () => {
       const n = room.view().result!;
       for (const [k, p] of people.entries()) {
         expected[k] += payout(p.riding, n).back - betTotal(p.riding);
-        assert.equal(p.wallet.bankroll, expected[k]);
+        assert.equal(p.wallet.bankroll - given(p.wallet), expected[k]);
         p.sameBets = false;
       }
       await pass(TIMING.landed);
@@ -356,7 +359,7 @@ describe('a spin', () => {
     const spins = people.reduce((s, p) => s + p.wallet.games!.roulette!.spins, 0);
     assert.equal(spins, 600);
     // The stats' net is exactly what the bankrolls gained, less what was put in along the way.
-    assert.equal(net, people.reduce((s, p) => s + p.wallet.bankroll, 0) - start - topUps);
+    assert.equal(net, people.reduce((s, p) => s + p.wallet.bankroll - given(p.wallet), 0) - start - topUps);
   });
 });
 

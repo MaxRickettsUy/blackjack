@@ -23,7 +23,7 @@ Blackjack came first, so its files sit at the top of `server/` and `src/componen
 - `server/wallets.ts`: everyone's bankroll, stats and collection, the usernames taken, and the leaderboard.
 - `server/accounts.ts`: accounts (see [accounts-plan.md](accounts-plan.md)): username rules, password hashing, and the sign-up, login and password endpoints.
 - `server/npc.ts`: how busy the casino is by the players' clocks, NPC names, and blackjack's personalities. Every game's NPCs are described in [npcs.md](npcs.md).
-- `server/buyback.ts` and `server/weekly.ts`: the buyback mini games (and three a day) and the weekly game; `server/days.ts`: calendar days in a time zone, for both. `server/secrets.ts` and `server/gifts.ts`: the secret tables' codes and the Christmas gift. `server/names.ts`: names that aren't allowed.
+- `server/buyback.ts` and `server/weekly.ts`: the buyback mini games (and three a day) and the weekly game; `server/days.ts`: calendar days in a time zone, for both. `server/objectives.ts`: daily objectives' progress and pay (the list is `shared/objectives.ts`). `server/secrets.ts` and `server/gifts.ts`: the secret tables' codes and the Christmas gift. `server/names.ts`: names that aren't allowed.
 
 ## The browser
 

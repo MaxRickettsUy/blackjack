@@ -16,6 +16,7 @@ import { Shoe } from '../cards.ts';
 import { npcName } from '../npc.ts';
 import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
+import { noteObjectives } from '../objectives.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type BaccaratNpc, baccaratNpcBankroll, baccaratNpcBets, newBaccaratNpc } from './npc.ts';
 
@@ -301,6 +302,8 @@ export class BaccaratRoom extends Table<BaccaratPlayer, BaccaratNpc> {
         if (o.natural) s.naturals++;
         s.biggestWin = Math.max(s.biggestWin, net);
         s.net += net;
+        const won = (bet: string) => wins.some((w) => w.bet === bet && !w.push);
+        noteObjectives(p.wallet, ['baccarat.hand', ...(won('banker') ? (['baccarat.banker'] as const) : []), ...(won('tie') ? (['baccarat.tie'] as const) : [])]);
       }
       p.wallet.lastSeen = Date.now();
       p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);

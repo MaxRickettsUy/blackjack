@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
 import { Weekly } from './components/Weekly.tsx';
+import { ObjectiveDoneNote } from './components/Objectives.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
 import { HoldemPreview } from './components/holdem/HoldemPreview.tsx';
 import { CrapsPreview } from './components/craps/CrapsPreview.tsx';
@@ -248,6 +249,7 @@ function App() {
           {toast}
         </div>
       )}
+      {conn.objectiveNote && <ObjectiveDoneNote key={conn.objectiveNote.id} note={conn.objectiveNote} onDone={conn.dismissObjectiveNote} />}
       <Secrets />
       <Weekly />
       {conn.buyback && (

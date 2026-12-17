@@ -17,6 +17,7 @@ import type { ShoveltossStats } from '../../shared/types.ts';
 import { npcName } from '../npc.ts';
 import { NPC_BANKROLL } from '../rules.ts';
 import { GameError, NO_TIMERS, type Seat, Table, type Vacate } from '../table.ts';
+import { noteObjectives } from '../objectives.ts';
 import type { Wallet, Wallets } from '../wallets.ts';
 import { type ShovelNpc, newShovelNpc, shovelNpcBankroll, shovelNpcBets } from './npc.ts';
 
@@ -248,6 +249,7 @@ export class ShoveltossRoom extends Table<ShovelPlayer, ShovelNpc> {
         if (wins.some((w) => w.bet === 'stick' || w.bet === 'perfect')) s.sticks++;
         s.biggestWin = Math.max(s.biggestWin, net);
         s.net += net;
+        noteObjectives(p.wallet, ['shoveltoss.toss', ...(wins.some((w) => w.bet === 'stick') ? (['shoveltoss.stick'] as const) : [])]);
       }
       p.wallet.lastSeen = Date.now();
       p.wallet.stats.peak = Math.max(p.wallet.stats.peak, p.wallet.bankroll);

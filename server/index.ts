@@ -492,7 +492,8 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
       wallets,
       token,
       ip: clientIp(req),
-      allow: (kind, key) => (kind === 'signup' ? signupsPerHour : loginTries).take(key),
+      allow: (kind, key) =>
+        (kind === 'check' ? nameChecks : kind === 'signup' ? signupsPerHour : key === clientIp(req) ? loginsByIp : loginsByName).take(key),
       body: () => readJson(req),
       reply,
       profile: (t) => wallets.profile(t, staked(t)),
@@ -653,7 +654,9 @@ if (DEV) {
 const MAX_ROOMS = 500;
 /** An empty table can be closed to make room once it's been quiet this long. */
 const EVICTABLE_AFTER_MS = 15 * 60 * 1000;
-const MAX_CONNECTIONS_PER_IP = 20;
+// The limits by address are loose enough for a group on one network (friends on one Wi-Fi, an
+// office, or a phone carrier that puts many people behind one address), and still stop one script.
+const MAX_CONNECTIONS_PER_IP = 60;
 const MAX_MESSAGES_PER_SECOND = 20;
 
 /** Allows `max` events per key in any `windowMs`. */
@@ -680,13 +683,17 @@ class RateLimit {
 
 const newTablesPerMinute = new RateLimit(5, 60_000);
 const newTablesPerHour = new RateLimit(20, 60 * 60_000);
-const joinsPerMinute = new RateLimit(30, 60_000); // by address: also makes guessing codes impractical
-// The leaderboard page refreshes twice a minute and the lobby's table list six times; both share this.
-const apiReads = new RateLimit(60, 60_000);
-// Accounts (server/accounts.ts): usernames taken by an address, and logins by address and by name.
-const signupsPerHour = new RateLimit(10, 60 * 60_000);
-const loginTries = new RateLimit(10, 60_000);
-const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, apiReads, signupsPerHour, loginTries];
+const joinsPerMinute = new RateLimit(60, 60_000); // by address: also makes guessing codes impractical
+// The lobby's table list six times a minute, the leaderboard page twice, and a few reads as pages
+// open: room for some 40 people on one address at once.
+const apiReads = new RateLimit(300, 60_000);
+// Accounts (server/accounts.ts): usernames checked as they're typed and taken by an address, and
+// logins by address and by username or account (the tight one: it's what stops guessing a password).
+const nameChecks = new RateLimit(120, 60_000);
+const signupsPerHour = new RateLimit(30, 60 * 60_000);
+const loginsByIp = new RateLimit(30, 60_000);
+const loginsByName = new RateLimit(10, 60_000);
+const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, apiReads, nameChecks, signupsPerHour, loginsByIp, loginsByName];
 const connectionsByIp = new Map<string, number>();
 
 /**

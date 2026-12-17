@@ -67,8 +67,12 @@ export interface AccountContext {
   token: string | null;
   /** The visitor's address, for the limits. */
   ip: string;
-  /** False once a kind of request has been made too often by this key (an address or a name). */
-  allow(kind: 'signup' | 'login', key: string): boolean;
+  /**
+   * False once a kind of request has been made too often by this key: an address (`ip`), or for
+   * logins also a username (`name:…`) or an account (`token:…`). Checking a username as it's typed
+   * has its own, looser limit, so a few people signing up together don't use up the logins.
+   */
+  allow(kind: 'check' | 'signup' | 'login', key: string): boolean;
   /** The request's JSON body, or null. */
   body(): Promise<unknown>;
   reply(status: number, body: unknown): void;
@@ -106,7 +110,7 @@ export function accountApi(method: string, path: string, query: URLSearchParams,
   };
 
   if (method === 'GET' && path === '/api/account/check') {
-    if (!ctx.allow('login', ctx.ip)) return answer(429, { error: TOO_MANY });
+    if (!ctx.allow('check', ctx.ip)) return answer(429, { error: TOO_MANY });
     const problem = usernameProblem(wallets, cleanName(query.get('name')), token ?? '');
     return answer(200, problem ? { ok: false, error: problem } : { ok: true });
   }

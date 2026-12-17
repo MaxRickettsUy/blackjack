@@ -11,10 +11,16 @@ const NAME_KEY = 'holecard.name';
 const TABLE_KEY = 'holecard.table';
 /** The icon you show beside your name ('' for none). */
 const EMOJI_KEY = 'holecard.emoji';
-/** Set once you've been greeted with your starting chips (src/components/Welcome.tsx). */
-const WELCOMED_KEY = 'holecard.welcomed';
-/** Set once you've been told about the secret tables (src/components/Secrets.tsx). */
-const SECRETS_KEY = 'holecard.secretsShown';
+/**
+ * Set once you've been greeted with your starting chips (src/components/Welcome.tsx), and once
+ * you've been told about the secret tables (src/components/Secrets.tsx). New names for 1.0: its
+ * fresh start (RESET_SAVE) makes everyone a new player, so browsers that saw the old ones see
+ * both again. (The old 'holecard.welcomed' and 'holecard.secretsShown' are left unread.)
+ */
+const WELCOMED_KEY = 'holecard.welcomed.1';
+const SECRETS_KEY = 'holecard.secretsShown.1';
+/** Set when you log out, so the next first-visit card opens on logging back in. */
+const LOGGED_OUT_KEY = 'holecard.loggedOut';
 
 /**
  * Your buybacks left today, as the server last said (server/buyback.ts), for every game's buyback
@@ -83,6 +89,8 @@ export const markWelcomed = () => void store(WELCOMED_KEY, '1');
 /** Whether this browser has been told about the secret tables; and marking that it has. */
 export const secretsShown = () => store(SECRETS_KEY) === '1';
 export const markSecretsShown = () => void store(SECRETS_KEY, '1');
+/** Whether someone logged out on this browser (and hasn't signed up or logged in since). */
+export const loggedOut = () => store(LOGGED_OUT_KEY) === '1';
 /** Keep a name (from the profile page) for the next time you sit down. */
 export const rememberName = (name: string) => void store(NAME_KEY, name);
 /** Keep an icon (from the profile page); null for none. */
@@ -123,11 +131,13 @@ const accountWatchers = new Set<() => void>();
 /** Records what the server says the account now is (after signing up, renaming, setting a password). */
 export function setAccount(a: { username: string; hasPassword: boolean } | null) {
   account = a;
+  // Signed up or logged in again: no longer someone who logged out.
+  if (a) forget(LOGGED_OUT_KEY);
   accountVersion++;
   for (const f of accountWatchers) f();
 }
 
-/** Asks the server who this browser is, once. A failure counts as no account, so the sign-up shows. */
+/** Asks the server who this browser is, once, asking again until it answers. */
 function askAccount() {
   if (accountAsked) return;
   accountAsked = true;
@@ -190,6 +200,7 @@ export function adoptAccount(accountToken: string, name: string) {
 export function logOut() {
   // The introductions too, so a new account here gets the welcome and the secret tables.
   for (const key of [TOKEN_KEY, NAME_KEY, TABLE_KEY, WELCOMED_KEY, SECRETS_KEY]) forget(key);
+  store(LOGGED_OUT_KEY, '1');
 }
 /** This browser's player token, for the leaderboard page to find your row. */
 export const playerToken = () => token();

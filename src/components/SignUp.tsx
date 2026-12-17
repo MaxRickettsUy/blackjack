@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Profile } from '../../shared/types.ts';
 import { claim, release } from '../dialogs.ts';
-import { accountCall, adoptAccount, markWelcomed, rememberEmoji, rememberName, savedEmoji, setAccount, useAccount, welcomed } from '../net.ts';
+import { accountCall, adoptAccount, loggedOut, markWelcomed, rememberEmoji, rememberName, savedEmoji, setAccount, useAccount, welcomed } from '../net.ts';
 import { IconPicker } from './Emoji.tsx';
 import { WelcomeScene } from './Welcome.tsx';
 
@@ -63,9 +63,12 @@ function useNameCheck(name: string): { ok: boolean; error?: string } | null {
   return result && result.name === clean ? result : null;
 }
 
-/** The card that logs you in, or switches to picking a username. Can't be closed: nothing plays without one. */
+/**
+ * The card that asks for a username, or switches to logging in: opening on logging in only for
+ * someone who logged out here. Can't be closed: nothing plays without one.
+ */
 export function SignUpCard({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<'signup' | 'login'>('login');
+  const [mode, setMode] = useState<'signup' | 'login'>(() => (loggedOut() ? 'login' : 'signup'));
   return (
     <div class="overlay welcome" role="dialog" aria-modal="true" aria-labelledby="signup-title">
       <div class="unlock-card welcome-card signup-card">

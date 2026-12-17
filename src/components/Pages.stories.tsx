@@ -44,7 +44,7 @@ export const DailyOffer: StoryObj = {
       '/api/daily/start': { game: 'wheel', segments: [1000, 25, 50, 100, 25, 50, 250, 25, 50, 100, 25, 50], result: 3, payout: 100, done: true } satisfies BuybackView,
       '/api/daily/collect': { amount: 100 },
     },
-    storage: { 'holecard.welcomed': '1' },
+    storage: { 'holecard.welcomed.1': '1' },
   },
   render: () => <Daily />,
 };

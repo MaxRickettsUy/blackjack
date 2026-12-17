@@ -35,7 +35,7 @@ const meta: Meta<Args> = {
     // The open tables, and your profile (none on a first visit).
     api: (args: Args) => ({ '/api/tables': args.tables === 'some' ? sampleListings : [], '/api/profile': args.returning ? sampleProfile() : null }),
     // Greeted already, so the welcome stays shut (Pages/Welcome shows it).
-    storage: { 'holecard.welcomed': '1' },
+    storage: { 'holecard.welcomed.1': '1' },
   },
   args: { path: '/', tables: 'some', returning: true, error: '' },
   argTypes: {

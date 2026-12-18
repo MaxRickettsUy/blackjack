@@ -20,6 +20,14 @@ On your first visit the site asks you to pick a username, an optional emoji and 
 
 Your profile's "Your account" section sets or changes the password, logs in to another account, and logs out (only with a password, so an account can't be lost that way). Logging in from an account with no password warns first, because that account will be gone for good. An invite link opens the sign-up first and then sits you at the table.
 
+## Global chat
+
+Open **Chat** in the table menu, or tap the speech bubble on the table and choose **Global chat**. Everyone playing any game shares one conversation, including people at private and secret tables. Messages show your username and icon. Your table code stays private unless you type it into a message.
+
+Press Enter or tap Send. A gold dot marks unread messages. When you join or reconnect, you get up to 50 messages from the last 30 minutes. The server keeps chat in memory and starts fresh after a restart.
+
+Messages are limited to 240 characters and the server accepts up to five attempts per player every ten seconds. The same language filter used for usernames checks messages. If the server refuses a message, you can edit the draft and try again.
+
 ## Icons and reactions
 
 Pick an emoji to show beside your name, in the lobby or later from the table menu. It's remembered on your device and follows you to any table. The reaction button in the table's corner floats a quick 👍 👏 😂 😍 😮 😬 😭 😡 🔥 🎉 🤑 😤 or 💀 up from your seat for everyone, and the chat button beside it a few words ("wow", "let's go!", "cmon!", "&@#!", "omg", "insane", "okay", "rigged", "bang!"). Both come from fixed lists the server checks, and reactions are limited to a few a second.
@@ -31,5 +39,6 @@ Pick an emoji to show beside your name, in the lobby or later from the table men
 - `src/components/SignUp.tsx`: the first visit's username, logging in; `server/accounts.ts`: the account endpoints
 - `server/wallets.ts`: the standings and everyone's stats
 - `shared/emoji.ts`: the icons, reactions and quick chat lines
+- `src/components/GlobalChat.tsx`, `src/net.ts`, `server/chat.ts` and `server/index.ts` handle global chat. Preset phrases and reactions stay at the sender's table.
 - `server/names.ts`: names that aren't allowed
-- Tests: `test/leaderboard.test.ts`, `test/names.test.ts`, `test/accounts.test.ts`
+- Tests: `test/leaderboard.test.ts`, `test/names.test.ts`, `test/accounts.test.ts`, `test/chat.test.ts`

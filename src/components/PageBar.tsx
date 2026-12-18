@@ -1,6 +1,7 @@
-import { ArrowLeft, House, Play, UserRound } from 'lucide-preact';
+import { ArrowLeft, House, MessageCircle, Play, UserRound } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useContext, useEffect, useState } from 'preact/hooks';
+import { ChatShortcut } from './Emoji.tsx';
 import type { Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { lastTable, playerToken } from '../net.ts';
@@ -81,6 +82,7 @@ export function PageBar({
   narrow?: boolean;
 }) {
   const bankroll = useBankroll();
+  const chat = useContext(ChatShortcut);
   const { moved, past } = useScrolled(narrow ? 60 : 200);
   return (
     <div class={`page-bar${moved ? ' moved' : ''}${narrow ? ' narrow' : ''}`}>
@@ -93,7 +95,7 @@ export function PageBar({
         )}
         {home === 'wordmark' && (
           <a class="wordmark small page-bar-mark" href="/">
-            buddies.casino
+            buddies<span class="page-bar-tld">.casino</span>
           </a>
         )}
         {title && (
@@ -109,6 +111,20 @@ export function PageBar({
           </span>
         )}
         {extra}
+        {chat && (
+          <button
+            type="button"
+            class="btn ghost small page-bar-btn page-chat-btn"
+            onClick={chat.open}
+            aria-label={chat.unread ? 'Global chat, unread messages' : 'Global chat'}
+            aria-haspopup="dialog"
+            title="Global chat"
+          >
+            <MessageCircle size={18} aria-hidden="true" />
+            <span class="page-bar-label">Chat</span>
+            {chat.unread && <span class="chat-dot" />}
+          </button>
+        )}
         {profile && (
           <a class="btn ghost small page-bar-btn" href="/profile" aria-label="Profile" title="Profile">
             <UserRound size={15} aria-hidden="true" />

@@ -34,7 +34,7 @@ To play with friends on other networks, deploy it to any host that runs a long-l
 
 ## Around the tables
 
-- [docs/lobby.md](docs/lobby.md): the entrance and each game's room, opening and listing tables, the leaderboard, profiles, icons and reactions
+- [docs/lobby.md](docs/lobby.md): the entrance and each game's room, opening and listing tables, the leaderboard, profiles, global chat, icons and reactions
 - [docs/money.md](docs/money.md): your bankroll, buybacks and table stacks
 - [docs/secret-tables.md](docs/secret-tables.md): the secret tables, your collection of card backs, and table looks
 - [docs/npcs.md](docs/npcs.md): the house players at every game, with every number. In short, they fill empty seats at busy times by the players' local clock, give a seat up the moment a person needs it, never start a hand on their own, play with their own money, are marked with a robot at the table, and aren't saved.

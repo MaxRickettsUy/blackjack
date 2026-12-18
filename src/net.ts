@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { BUYBACKS_PER_DAY, type BuybackView } from '../shared/buyback.ts';
 import type { ObjectivesView, Tier } from '../shared/objectives.ts';
-import type { ClientMessage, GameKind, Profile, ServerMessage, TableView } from '../shared/types.ts';
+import { CHAT_HISTORY, type ChatMessage, type ClientMessage, type GameKind, type Profile, type ServerMessage, type TableView } from '../shared/types.ts';
 import { noteBuild } from './build.tsx';
 
 // Storage keys keep the app's old name: changing them would make every returning player a
@@ -274,6 +274,23 @@ export const lastTable = () => store(TABLE_KEY);
 
 export type Status = 'idle' | 'connecting' | 'open' | 'reconnecting';
 
+// Keep the unread dot across full-page links, scoped to this tab and account. No message text is saved.
+function storeReadReceipt(id: string, message: string) {
+  try {
+    sessionStorage.setItem(`holecard.chat.read.${id}`, message);
+  } catch { /* Storage can be disabled. */ }
+}
+
+function readReceipt(id: string, messages: ChatMessage[]) {
+  try {
+    const saved = sessionStorage.getItem(`holecard.chat.read.${id}`);
+    if (saved !== null) return saved;
+  } catch { /* Start with the current history read. */ }
+  const latest = messages.findLast((m) => m.publicId !== id)?.id ?? '';
+  storeReadReceipt(id, latest);
+  return latest;
+}
+
 /** A secret table you found, or one the house gave you (`kicker` says why), and what it paid. */
 export interface Unlock {
   /** The card back's look (shared/looks.ts). */
@@ -296,10 +313,18 @@ export interface Connection {
   skew: number;
   /** Sit down at the table with `code`, or open a new table playing `game` (blackjack if left out). */
   join(name: string, code?: string, game?: GameKind, stakes?: string, look?: string | null): void;
+  /** Follow global chat on pages where we aren't playing. */
+  listen(): void;
   send(msg: ClientMessage): void;
   /** Get up from the table and go to `to` (the entrance if left out). */
   leave(to?: string): void;
   reactions: Reaction[];
+  publicId: string | null;
+  messages: ChatMessage[];
+  unread: boolean;
+  markChatRead(): void;
+  /** Resolves with a reason to keep the draft, or null when accepted. */
+  sendChat(text: string): Promise<string | null>;
   /** Change your icon: saved on this device, and shown at the table if you're seated. */
   setEmoji(emoji: string | null): void;
   /** Your buyback mini game while one is open. */
@@ -319,12 +344,17 @@ export function useConnection(): Connection {
   const [error, setError] = useState<Connection['error']>(null);
   const [skew, setSkew] = useState(0);
   const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [publicId, setPublicId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [lastRead, setLastRead] = useState<string>();
+  const latest = messages.findLast((m) => m.publicId !== publicId)?.id;
+  const pendingChat = useRef<((error: string | null) => void) | null>(null);
   // In turn: a find and a gift can come on the same sit-down.
   const [unlocks, setUnlocks] = useState<Unlock[]>([]);
   const [notes, setNotes] = useState<ObjectiveNote[]>([]);
   const [buyback, setBuyback] = useState<BuybackView | null>(null);
   const ws = useRef<WebSocket | null>(null);
-  const wanted = useRef<{ name: string; code?: string; game?: GameKind; stakes?: string; look?: string | null } | null>(null);
+  const wanted = useRef<'chat' | { name: string; code?: string; game?: GameKind; stakes?: string; look?: string | null } | null>(null);
   const retry = useRef(0);
   // Sitting at a table: from its welcome until you leave or lose it.
   const seated = useRef(false);
@@ -332,15 +362,23 @@ export function useConnection(): Connection {
 
   const open = useCallback(() => {
     if (!wanted.current) return;
+    clearTimeout(retryTimer.current);
+    pendingChat.current?.('Connection changed. Check the chat before trying again.');
+    pendingChat.current = null;
     ws.current?.close();
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const sock = new WebSocket(`${proto}://${location.host}/ws`);
     ws.current = sock;
-    setStatus(retry.current ? 'reconnecting' : 'connecting');
+    // Reconnecting just for chat must never disable the lobby's table buttons.
+    setStatus(wanted.current === 'chat' ? 'idle' : retry.current ? 'reconnecting' : 'connecting');
 
     sock.onopen = () => {
       const w = wanted.current;
-      if (!w) return sock.close();
+      if (!w || ws.current !== sock) return sock.close();
+      if (w === 'chat') {
+        sock.send(JSON.stringify({ t: 'chat-join', token: token() } satisfies ClientMessage));
+        return;
+      }
       // The time zone sets how busy the table gets with NPCs: more at night, fewer in the morning.
       let tz: string | undefined;
       try {
@@ -359,14 +397,19 @@ export function useConnection(): Connection {
       if (ws.current !== sock) return;
       const msg = JSON.parse(ev.data) as ServerMessage;
       switch (msg.t) {
+        case 'chat-welcome':
         case 'welcome':
           // A reconnect after a deploy lands here first: is this page still the build being served?
           noteBuild(msg.build);
-          seated.current = true;
+          setPublicId(msg.publicId);
+          setMessages(msg.chat);
+          setLastRead(readReceipt(msg.publicId, msg.chat));
           retry.current = 0;
           setStatus('open');
+          if (msg.t === 'chat-welcome') break;
+          seated.current = true;
           setPlayerId(msg.playerId);
-          if (wanted.current) wanted.current.code = msg.code;
+          if (wanted.current && wanted.current !== 'chat') wanted.current.code = msg.code;
           store(TABLE_KEY, msg.code);
           if (location.pathname !== `/t/${msg.code}`) history.replaceState(null, '', `/t/${msg.code}`);
           break;
@@ -379,12 +422,21 @@ export function useConnection(): Connection {
           if (msg.fatal) {
             seated.current = false;
             // The table is gone (or never existed): stop sending you back to it.
-            if (wanted.current?.code && wanted.current.code === lastTable()) forget(TABLE_KEY);
-            wanted.current = null;
+            const target = wanted.current;
+            if (target && target !== 'chat' && target.code === lastTable()) forget(TABLE_KEY);
+            wanted.current = target === 'chat' ? null : 'chat';
             setStatus('idle');
             setTable(null);
-            sock.close();
+            if (wanted.current) open();
+            else sock.close();
           }
+          break;
+        case 'chat':
+          setMessages((list) => [...list.slice(1 - CHAT_HISTORY), msg.message]);
+          break;
+        case 'chat-result':
+          pendingChat.current?.(msg.error ?? null);
+          pendingChat.current = null;
           break;
         case 'reaction': {
           const r: Reaction = { id: msg.id, playerId: msg.playerId, emoji: msg.emoji };
@@ -411,9 +463,11 @@ export function useConnection(): Connection {
     };
     sock.onclose = () => {
       if (ws.current !== sock) return;
+      pendingChat.current?.('Connection lost. Check the chat before trying again.');
+      pendingChat.current = null;
       ws.current = null;
       if (!wanted.current) return;
-      setStatus('reconnecting');
+      setStatus(wanted.current === 'chat' ? 'idle' : 'reconnecting');
       const delay = Math.min(8000, 400 * 2 ** retry.current++);
       retryTimer.current = window.setTimeout(open, delay);
     };
@@ -453,31 +507,40 @@ export function useConnection(): Connection {
     [open],
   );
 
+  const listen = useCallback(() => {
+    wanted.current = 'chat';
+    retry.current = 0;
+    open();
+  }, [open]);
+
   const send = useCallback((msg: ClientMessage) => {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(msg));
   }, []);
+
+  const sendChat = useCallback((text: string) => new Promise<string | null>((resolve) => {
+    if (ws.current?.readyState !== WebSocket.OPEN) return resolve('Wait for chat to reconnect.');
+    if (pendingChat.current) return resolve('Your last message is still sending.');
+    pendingChat.current = resolve;
+    send({ t: 'chat', text });
+  }), [send]);
 
   /** Get up from the table, and go to `to`: the room of the game you were playing, usually. */
   const leave = useCallback((to = '/') => {
     send({ t: 'leave' });
     forget(TABLE_KEY); // you chose to go, so the lobby is where you return
-    wanted.current = null;
     seated.current = false;
     // Whatever went wrong at the table stays there.
     setError(null);
-    const sock = ws.current;
-    ws.current = null;
-    setTimeout(() => sock?.close(), 200);
-    setStatus('idle');
+    listen();
     setTable(null);
     setPlayerId(null);
     history.pushState(null, '', to);
-  }, [send]);
+  }, [send, listen]);
 
   const setEmoji = useCallback(
     (emoji: string | null) => {
       store(EMOJI_KEY, emoji ?? '');
-      send({ t: 'emoji', emoji });
+      if (seated.current) send({ t: 'emoji', emoji });
     },
     [send],
   );
@@ -492,9 +555,18 @@ export function useConnection(): Connection {
     error,
     skew,
     join,
+    listen,
     send,
     leave,
     reactions,
+    publicId,
+    messages,
+    unread: !!latest && latest !== lastRead,
+    markChatRead: () => {
+      setLastRead(latest);
+      if (publicId && latest) storeReadReceipt(publicId, latest);
+    },
+    sendChat,
     setEmoji,
     unlocked: unlocks[0] ?? null,
     dismissUnlocked,

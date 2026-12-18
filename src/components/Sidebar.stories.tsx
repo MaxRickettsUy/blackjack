@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
-import type { TableView } from '../../shared/types.ts';
+import { useState } from 'preact/hooks';
+import type { ChatMessage, TableView } from '../../shared/types.ts';
 import { BlackjackBank, BlackjackStackSetting } from '../games/blackjack.tsx';
 import { HoldemBank, HoldemSeatSettings } from '../games/holdem.tsx';
 import { CrapsBank, CrapsSeatSettings } from '../games/craps.tsx';
@@ -8,7 +9,8 @@ import { sampleTable as sampleHoldem } from './holdem/samples.ts';
 import { sampleCraps } from './craps/samples.ts';
 import { sampleRoulette } from './roulette/samples.ts';
 import { sampleRound } from './samples.ts';
-import { Sidebar } from './Sidebar.tsx';
+import { GlobalChat } from './GlobalChat.tsx';
+import { type MenuTab, Sidebar } from './Sidebar.tsx';
 
 type Game = 'blackjack' | 'holdem' | 'roulette' | 'craps';
 
@@ -47,15 +49,34 @@ const meta: Meta<{ game: Game }> = {
 export default meta;
 type Story = StoryObj<{ game: Game }>;
 
+function SampleMenu({ game, initial }: { game: Game; initial: MenuTab }) {
+  const { table, top } = parts(game);
+  const [tab, setTab] = useState<MenuTab>(initial);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { id: '1', publicId: 'ana', name: 'Ana', emoji: '🍀', at: Date.now(), text: 'Anyone up for poker?' },
+  ]);
+  const chat = <GlobalChat conn={{
+    status: 'open', publicId: 'me', messages, unread: false, markChatRead: () => {},
+    sendChat: async (text) => {
+      setMessages((list) => [...list, { id: String(list.length + 1), publicId: 'me', name: 'Max', emoji: '🦊', at: Date.now(), text }]);
+      return null;
+    },
+  }} />;
+  return (
+    <div class="room" style={{ height: '100dvh' }}>
+      <div />
+      <Sidebar table={table} me="me" open onClose={() => {}} onGo={() => {}} send={() => {}} gameTop={top}
+        tab={tab} setTab={setTab} chat={chat} unread={false} />
+    </div>
+  );
+}
+
 export const Menu: Story = {
-  render: ({ game }) => {
-    const { table, top } = parts(game);
-    return (
-      <div class="room" style={{ height: '100dvh', minHeight: '700px', justifyContent: 'flex-end' }}>
-        <Sidebar table={table} me="me" open onClose={() => {}} onGo={() => {}} send={() => {}} gameTop={top} />
-      </div>
-    );
-  },
+  render: ({ game }) => <SampleMenu game={game} initial="games" />,
+};
+
+export const Chat: Story = {
+  render: ({ game }) => <SampleMenu game={game} initial="chat" />,
 };
 
 /** On a phone the menu is a sheet from the bottom. */

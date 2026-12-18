@@ -8,7 +8,7 @@ import '@fontsource-variable/hanken-grotesk';
 import './styles.css';
 
 import { LogOut, Menu } from 'lucide-preact';
-import { render } from 'preact';
+import { type ComponentChildren, render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
@@ -26,7 +26,9 @@ import { Secrets } from './components/Secrets.tsx';
 import { FirstVisit } from './components/SignUp.tsx';
 import { Snow } from './components/Snow.tsx';
 import { PlayerPage, ProfilePage, UnlockPopup } from './components/Profile.tsx';
-import { Sidebar } from './components/Sidebar.tsx';
+import { type MenuTab, Sidebar } from './components/Sidebar.tsx';
+import { ChatShortcut } from './components/Emoji.tsx';
+import { GlobalChat, PageChat } from './components/GlobalChat.tsx';
 import { money } from './format.ts';
 import { isLookId, lookBack } from '../shared/looks.ts';
 import { lastTable, savedEmoji, useAccount, useConnection } from './net.ts';
@@ -41,7 +43,7 @@ import { UpdateBar, isStale, watchBuild } from './build.tsx';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
-function App() {
+function App({ children }: { children?: ComponentChildren }) {
   const conn = useConnection();
   // The address, kept as state so moving between the entrance, a game's room and an invite
   // re-renders without reloading the page.
@@ -56,6 +58,7 @@ function App() {
   };
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [tab, setTab] = useState<MenuTab>('games');
   // Your icon: kept on this device, and sent to the table when it changes.
   const [emoji, setEmojiState] = useState(savedEmoji);
   const setEmoji = (e: string | null) => {
@@ -77,8 +80,10 @@ function App() {
   useEffect(() => {
     if (!account || rejoined.current) return;
     rejoined.current = true;
-    const back = code ?? lastTable();
+    // Standalone pages keep the Back to table link without taking a seat in the background.
+    const back = children ? null : code ?? lastTable();
     if (back) conn.join(account.username, back);
+    else conn.listen();
   }, [account]);
   useEffect(() => {
     const onPop = () => setPath(location.pathname);
@@ -118,9 +123,10 @@ function App() {
     new Image().src = isLookId(tableTheme) ? lookBack(tableTheme) : '/backs/default.jpg';
   }, [tableTheme]);
 
+  if (children) return <PageChat conn={conn}>{children}</PageChat>;
   if (!joined) {
     return (
-      <>
+      <PageChat conn={conn}>
         <Lobby
           // Afresh once the account is known, so the rooms start from your username.
           key={account ? 'account' : 'none'}
@@ -137,7 +143,7 @@ function App() {
         {/* The secret tables, once; then the week's free game, offered as you come in, whether to the lobby or straight to your table. */}
         <Secrets />
         <Weekly />
-      </>
+      </PageChat>
     );
   }
 
@@ -149,6 +155,7 @@ function App() {
   // from the menu's Games tab to another game's room.
   const leaveTo = (to: string) => {
     setSheet(false);
+    setTab('games');
     conn.leave(to);
     setPath(to);
     window.scrollTo(0, 0);
@@ -229,7 +236,15 @@ function App() {
       </header>
       <main class="room">
         <div class="table-col">
-          {play}
+          <ChatShortcut.Provider value={{
+            unread: conn.unread,
+            open: () => {
+              setTab('chat');
+              if (!matchMedia('(min-width: 961px)').matches) setSheet(true);
+            },
+          }}>
+            {play}
+          </ChatShortcut.Provider>
           {/* The Holiday table's snow, whichever game is wearing it. */}
           {theme === 'holiday' && <Snow />}
         </div>
@@ -242,6 +257,10 @@ function App() {
           onGo={leaveTo}
           send={conn.send}
           gameTop={menuTop}
+          tab={tab}
+          setTab={setTab}
+          unread={conn.unread}
+          chat={<GlobalChat conn={conn} />}
         />
       </main>
       {toast && (
@@ -282,11 +301,11 @@ render(
     {
   // The card gallery and the Hold'em, roulette, craps, Shoveltoss and baccarat previews are development tools: production builds leave them out.
   path === '/leaderboard' ? (
-    <LeaderboardPage />
+    <App><LeaderboardPage /></App>
   ) : path === '/profile' ? (
-    <ProfilePage />
+    <App><ProfilePage /></App>
   ) : /^\/p\/[^/]+$/.test(path) ? (
-    <PlayerPage id={decodeURIComponent(path.slice(3)).toUpperCase()} />
+    <App><PlayerPage id={decodeURIComponent(path.slice(3)).toUpperCase()} /></App>
   ) : import.meta.env.DEV && path === '/cards' ? (
     <CardGallery />
   ) : import.meta.env.DEV && path === '/holdem' ? (

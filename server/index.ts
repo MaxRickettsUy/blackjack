@@ -22,7 +22,8 @@ import type { RouletteRoom } from './roulette/room.ts';
 import type { ShoveltossRoom } from './shoveltoss/room.ts';
 import type { BaccaratRoom } from './baccarat/room.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
-import { type Wallet, Wallets, creditBuyback, findSecretTable } from './wallets.ts';
+import { GlobalChat } from './chat.ts';
+import { type Wallet, Wallets, creditBuyback, findSecretTable, publicId } from './wallets.ts';
 import { backUp, loadSave, writeSave } from './savefile.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,6 +47,7 @@ const AWAY_SEAT_MS = 5 * 60 * 1000; // free the seat of someone gone this long
 
 // ─── Rooms and persistence ───────────────────────────────────────────────
 
+const chat = new GlobalChat();
 const rooms = new Map<string, AnyTable>();
 const sockets = new Map<AnyTable, Set<WebSocket>>();
 
@@ -143,7 +145,7 @@ interface SaveFile {
 /** The reset this server's saves are made after: RESET_SAVE once it has been done, else the save's own. */
 let resetDone: string | undefined;
 
-/** Whose connection each socket is, so each gets the table as their player sees it. */
+/** Authenticated players, including those reading chat away from a table. */
 const socketToken = new WeakMap<WebSocket, string>();
 
 function sendState(room: AnyTable) {
@@ -700,6 +702,7 @@ class RateLimit {
 const newTablesPerMinute = new RateLimit(5, 60_000);
 const newTablesPerHour = new RateLimit(20, 60 * 60_000);
 const joinsPerMinute = new RateLimit(60, 60_000); // by address: also makes guessing codes impractical
+const chatLimit = new RateLimit(5, 10_000); // per player, including reconnects and other tabs
 // The lobby's table list six times a minute, the leaderboard page twice, and a few reads as pages
 // open: room for some 40 people on one address at once.
 const apiReads = new RateLimit(300, 60_000);
@@ -709,7 +712,7 @@ const nameChecks = new RateLimit(120, 60_000);
 const signupsPerHour = new RateLimit(30, 60 * 60_000);
 const loginsByIp = new RateLimit(30, 60_000);
 const loginsByName = new RateLimit(10, 60_000);
-const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, apiReads, nameChecks, signupsPerHour, loginsByIp, loginsByName];
+const limits = [newTablesPerMinute, newTablesPerHour, joinsPerMinute, chatLimit, apiReads, nameChecks, signupsPerHour, loginsByIp, loginsByName];
 const connectionsByIp = new Map<string, number>();
 
 /**
@@ -814,6 +817,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
   const send = (m: ServerMessage) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
 
   const detach = () => {
+    socketToken.delete(ws);
     if (room && token) {
       sockets.get(room)?.delete(ws);
       room.disconnect(token);
@@ -836,15 +840,22 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
       return;
     }
     try {
-      if (msg.t === 'join') {
+      if (msg.t === 'join' || msg.t === 'chat-join') {
+        if (msg.t === 'chat-join' && token) return;
         if (typeof msg.token !== 'string' || msg.token.length < 16 || msg.token.length > 64)
           return send({ t: 'error', message: 'Reload the page and try again.', fatal: true });
-        if (!joinsHere.take('join') || !joinsPerMinute.take(ip))
+        // Browsing the site doesn't use up the table-code guessing limit.
+        if (!joinsHere.take('join') || (msg.t === 'join' && !joinsPerMinute.take(ip)))
           return send({ t: 'error', message: 'Too many tries. Wait a minute and try again.', fatal: true });
         // You sit down as your username (server/accounts.ts), whatever name the browser sent. A
         // browser without one is asked for it first (src/components/SignUp.tsx).
         const name = wallets.has(msg.token) ? wallets.get(msg.token).username : undefined;
         if (!name) return send({ t: 'error', message: 'Pick a username first: reload the page.', fatal: true });
+        if (msg.t === 'chat-join') {
+          token = msg.token;
+          socketToken.set(ws, token);
+          return send({ t: 'chat-welcome', publicId: publicId(token), chat: chat.history, build: BUILD });
+        }
         detach();
         let target: AnyTable;
         if (msg.code) {
@@ -888,7 +899,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         if (!sockets.has(room)) sockets.set(room, new Set());
         sockets.get(room)!.add(ws);
         socketToken.set(ws, token);
-        send({ t: 'welcome', code: room.code, playerId: player.id, build: BUILD });
+        send({ t: 'welcome', code: room.code, playerId: player.id, build: BUILD, publicId: publicId(token), chat: chat.history });
         room.connect(token);
         // The first visit to a secret themed table adds its card back to your collection and
         // FIND_REWARD to your bankroll; so does a gift from the house that's due (server/gifts.ts).
@@ -906,6 +917,16 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           scheduleSave();
         }
         return;
+      }
+
+      if (msg.t === 'chat') {
+        if (!token || !socketToken.has(ws) || !wallets.has(token)) throw new GameError('Pick a username first.');
+        if (!chatLimit.take(token)) throw new GameError('Wait a few seconds before sending another message.');
+        const out = JSON.stringify({ t: 'chat', message: chat.post(wallets.get(token), msg.text) } satisfies ServerMessage);
+        for (const peer of wss.clients) {
+          if (socketToken.has(peer) && peer.readyState === WebSocket.OPEN) peer.send(out);
+        }
+        return send({ t: 'chat-result' });
       }
 
       if (!room || !token) return send({ t: 'error', message: 'Join a table first.' });
@@ -1041,14 +1062,15 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
         }
         case 'leave':
           room.leave(token);
-          sockets.get(room)?.delete(ws);
-          room.disconnect(token);
-          room = null;
+          detach();
           send({ t: 'left' });
           break;
       }
     } catch (e) {
-      if (isGameError(e)) send({ t: 'error', message: e.message, fatal: msg.t === 'join' });
+      if (msg?.t === 'chat') {
+        if (!isGameError(e)) console.error(e);
+        send({ t: 'chat-result', error: isGameError(e) ? e.message : 'Could not send your message.' });
+      } else if (isGameError(e)) send({ t: 'error', message: e.message, fatal: msg.t === 'join' });
       else {
         console.error(e);
         send({ t: 'error', message: 'Something went wrong on the server.' });

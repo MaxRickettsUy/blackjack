@@ -470,6 +470,20 @@ input {
   flex: none;
 }
 
+.page-chat-btn {
+  position: relative;
+}
+
+.page-bar.narrow .page-bar-bank-label {
+  display: none;
+}
+
+@media (max-width: 440px), (min-width: 561px) {
+  .page-bar.narrow .page-bar-tld {
+    display: none;
+  }
+}
+
 /* The page's name, once its own header has scrolled away. */
 .page-bar-title {
   min-width: 0;
@@ -3030,7 +3044,8 @@ a.door:hover .art-holdem .card {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--chat-bottom, 0px);
+  max-height: var(--chat-height, 100dvh);
   z-index: 30;
   /* A fixed height, so the sheet doesn't jump as you switch tabs; longer tabs scroll inside. */
   height: 86dvh;
@@ -3189,6 +3204,199 @@ a.door:hover .art-holdem .card {
 .menu-tab.on {
   background: rgb(201 164 92 / 0.18);
   color: var(--text);
+}
+
+/* ─── Global chat ───────────────────────────────────────────────────────── */
+
+.menu-tab,
+.chat-fab .react-toggle {
+  position: relative;
+}
+
+.chat-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brass-hi);
+  box-shadow: 0 0 0 2px var(--room);
+}
+
+.chat-pop .chat-link {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--brass-hi);
+  background: rgb(201 164 92 / 0.12);
+}
+
+.page-chat {
+  position: fixed;
+  width: min(400px, 100%);
+  height: min(610px, 86dvh, var(--chat-height, 100dvh));
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0;
+  border: 1px solid rgb(201 164 92 / 0.4);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #2c1a13, var(--room) 45%);
+  box-shadow: 0 18px 65px rgb(0 0 0 / 0.6);
+  color: var(--text);
+}
+
+.page-chat::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.page-chat .menu-chat {
+  height: 100%;
+  padding: 18px;
+}
+
+.page-chat .chat-head {
+  align-items: center;
+}
+
+.page-chat .chat-head .btn {
+  padding: 0;
+  width: 34px;
+}
+
+@media (max-width: 560px) {
+  .page-chat {
+    inset: auto 0 var(--chat-bottom, 0px);
+    width: 100%;
+    margin: 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .page-chat .menu-chat {
+    padding: 14px 14px max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+.menu-chat:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-head,
+.chat-by {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chat-head {
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 10px;
+}
+
+.chat-head h2 {
+  margin: 0;
+  color: var(--text);
+}
+
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair) transparent;
+  overflow-wrap: anywhere;
+}
+
+.chat-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 100%;
+  min-height: min-content;
+  gap: 6px;
+  max-width: 210px;
+  margin: auto;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.chat-empty svg {
+  color: var(--brass-hi);
+  margin-bottom: 6px;
+}
+
+.chat-empty strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.chat-message {
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.05);
+}
+
+.chat-message + .chat-message {
+  margin-top: 8px;
+}
+
+.chat-message.mine {
+  background: rgb(201 164 92 / 0.11);
+}
+
+.chat-by {
+  margin-bottom: 2px;
+}
+
+.chat-by strong {
+  color: var(--brass-hi);
+  font-size: 13.5px;
+}
+
+.chat-by time {
+  white-space: nowrap;
+}
+
+.chat-latest {
+  align-self: center;
+}
+
+.chat-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+
+.chat-compose .btn {
+  padding: 0;
+}
+
+.chat-compose input {
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+.chat-compose [role="alert"],
+.chat-compose small {
+  grid-column: 1 / -1;
+  color: var(--down);
+  font-size: 13px;
+}
+
+.chat-compose small {
+  color: var(--muted);
+  text-align: right;
 }
 
 /* The menu's Games tab: the other games and the leaderboard, as small doors (the entrance's, on a
@@ -5402,8 +5610,7 @@ a.door:hover .art-holdem .card {
 }
 
 
-/* The emoji and quick-chat cards are one size: three rows, the emoji five across and the words
-   three across. */
+/* Emoji five across, quick chat three across with a shortcut to the conversation. */
 .react-pop {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

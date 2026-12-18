@@ -14,7 +14,7 @@ export const REACTIONS = ['👍', '👏', '😂', '😍', '😮', '😬', '😭'
 export const isIcon = (e: unknown): e is string => typeof e === 'string' && (ICONS as readonly string[]).includes(e);
 /**
  * Quick chat: a few words anyone seated can send, floating up from their seat as reactions do. A
- * fixed list, checked on the server, so nobody can send the table arbitrary text.
+ * fixed list, checked on the server. Typed messages stay in global chat.
  */
 export const QUICK_CHAT = ['wow', "let's go!", 'cmon!', '&@#!', 'omg', 'insane', 'okay', 'rigged', 'bang!'] as const;
 

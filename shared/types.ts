@@ -349,7 +349,22 @@ export interface Leaderboard {
   minHands: number;
 }
 
+export const CHAT_MAX_LENGTH = 240;
+export const CHAT_HISTORY = 50;
+
+/** The sender as they appeared when they spoke, even if they rename or leave. */
+export interface ChatMessage {
+  id: string;
+  publicId: string;
+  name: string;
+  emoji: string | null;
+  text: string;
+  at: number;
+}
+
 export type ClientMessage =
+  /** Connect from a page away from a table, without taking a seat. */
+  | { t: 'chat-join'; token: string }
   | {
       t: 'join';
       /** The game to play when opening a new table (blackjack if left out); joining by code ignores it. */
@@ -390,6 +405,7 @@ export type ClientMessage =
   /** Refill a spent table stack from the bankroll. */
   | { t: 'reload' }
   | { t: 'react'; emoji: string }
+  | { t: 'chat'; text: string }
   | { t: 'bet'; amount: number }
   /** A side bet's stake for the coming round (0 takes it off). */
   | { t: 'side'; bet: SideBet; amount: number }
@@ -403,7 +419,10 @@ export type ClientMessage =
 
 export type ServerMessage =
   /** You're seated. `build` is the build the server is serving (null in development), see src/build.tsx. */
-  | { t: 'welcome'; code: string; playerId: string; build?: string | null }
+  | { t: 'welcome'; code: string; playerId: string; build?: string | null; publicId: string; chat: ChatMessage[] }
+  | { t: 'chat-welcome'; publicId: string; chat: ChatMessage[]; build?: string | null }
+  | { t: 'chat'; message: ChatMessage }
+  | { t: 'chat-result'; error?: string }
   | { t: 'state'; state: TableView }
   | { t: 'error'; message: string; fatal?: boolean }
   | { t: 'left' }

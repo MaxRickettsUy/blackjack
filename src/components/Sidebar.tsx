@@ -7,6 +7,7 @@ import { useShowTotals } from '../settings.ts';
 import { LOOKS, isLookId } from '../../shared/looks.ts';
 import { useMuted } from '../sound.ts';
 import { GAMES, GameArt, LeaderboardArt, navClick } from './Lobby.tsx';
+import { useChatViewport } from './GlobalChat.tsx';
 import { ProfileTab } from './Profile.tsx';
 
 /**
@@ -161,6 +162,8 @@ function GamesTab({ here, onGo }: { here: GameKind; onGo: (path: string) => void
   );
 }
 
+export type MenuTab = 'games' | 'chat' | 'settings' | 'profile';
+
 /**
  * The table menu, for any game. Games leads to the other games; Settings has this table's invite,
  * the game's own settings (`gameTop`, such as blackjack's table stack) and the lobby listing, then
@@ -174,6 +177,10 @@ export function Sidebar({
   onGo,
   send,
   gameTop,
+  tab,
+  setTab,
+  chat,
+  unread,
 }: {
   table: TableView;
   me: string | null;
@@ -183,11 +190,15 @@ export function Sidebar({
   onGo: (path: string) => void;
   send: (m: ClientMessage) => void;
   gameTop?: ComponentChildren;
+  tab: MenuTab;
+  setTab: (tab: MenuTab) => void;
+  chat: ComponentChildren;
+  unread: boolean;
 }) {
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'games' | 'settings' | 'profile'>('games');
   const sheet = useRef<HTMLElement>(null);
   useDragToClose(sheet, open, onClose);
+  useChatViewport(sheet, open && tab === 'chat');
   const invite = `${location.origin}/t/${table.code}`;
 
   const copy = async () => {
@@ -201,8 +212,16 @@ export function Sidebar({
   };
 
   const tabButton = (id: typeof tab, label: string) => (
-    <button type="button" role="tab" class={`menu-tab${tab === id ? ' on' : ''}`} aria-selected={tab === id} onClick={() => setTab(id)}>
+    <button
+      type="button"
+      role="tab"
+      class={`menu-tab${tab === id ? ' on' : ''}`}
+      aria-selected={tab === id}
+      aria-label={id === 'chat' && unread ? 'Chat, unread messages' : undefined}
+      onClick={() => setTab(id)}
+    >
       {label}
+      {id === 'chat' && unread && <span class="chat-dot" />}
     </button>
   );
 
@@ -217,12 +236,14 @@ export function Sidebar({
 
       <div class="menu-tabs" role="tablist" aria-label="Menu">
         {tabButton('games', 'Games')}
+        {tabButton('chat', 'Chat')}
         {tabButton('settings', 'Settings')}
         {tabButton('profile', 'Profile')}
       </div>
 
-      {/* The tabs stay at the top; what's under them scrolls. */}
-      <div class="menu-body">
+      {/* Keep the draft when checking another tab. Chat scrolls above its own input. */}
+      <div class="menu-chat" hidden={tab !== 'chat'}>{chat}</div>
+      {tab !== 'chat' && <div class="menu-body">
         {tab === 'profile' ? (
           <ProfileTab />
         ) : tab === 'games' ? (
@@ -261,7 +282,7 @@ export function Sidebar({
             <SettingsTab send={send} />
           </>
         )}
-      </div>
+      </div>}
     </aside>
   );
 }

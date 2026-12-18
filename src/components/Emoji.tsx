@@ -1,5 +1,6 @@
-import { MessageCircle, SmilePlus } from 'lucide-preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { ArrowRight, MessageCircle, SmilePlus } from 'lucide-preact';
+import { createContext } from 'preact';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { ICONS, QUICK_CHAT, REACTIONS, isQuickChat } from '../../shared/emoji.ts';
 import type { Reaction } from '../net.ts';
 
@@ -89,20 +90,30 @@ export function ReactButton({ onReact }: { onReact: (e: string) => void }) {
   );
 }
 
+/** The same conversation opens in the table menu during play and in a dialog elsewhere. */
+export const ChatShortcut = createContext<{ open: () => void; unread: boolean } | null>(null);
+
 /**
  * The quick-chat button, opposite the reaction button: a few words to send the table, which rise
  * from your seat like a reaction. Stays open for a quick few taps, as the reactions do.
  */
 export function ChatButton({ onSay }: { onSay: (line: string) => void }) {
+  const chat = useContext(ChatShortcut);
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
   return (
     <div class="react-fab chat-fab" ref={ref}>
-      <button type="button" class={`react-toggle${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Quick chat">
+      <button type="button" class={`react-toggle${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={chat?.unread ? 'Quick chat, unread global messages' : 'Quick chat'}>
         <MessageCircle size={21} aria-hidden="true" />
+        {chat?.unread && <span class="chat-dot" />}
       </button>
       {open && (
         <div class="react-pop chat-pop" role="toolbar" aria-label="Say something">
+          {chat && (
+            <button type="button" class="chat-opt chat-link" onClick={() => { setOpen(false); chat.open(); }}>
+              Global chat <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
           {QUICK_CHAT.map((line) => (
             <button key={line} type="button" class="chat-opt" onClick={() => onSay(line)}>
               {line}

@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { BETS, type SlotsView, type Spin } from '../../shared/slots.ts';
+import { noteObjectives } from '../objectives.ts';
 import { GameError, Table, type Seat } from '../table.ts';
 import type { Wallets } from '../wallets.ts';
 import { spin, symbol, type Draw } from './spin.ts';
@@ -64,6 +65,11 @@ export class SlotsRoom extends Table<Machine, never> {
       if (result.total > bet) stats.won++;
       stats.biggestWin = Math.max(stats.biggestWin, result.total - bet);
     }
+    noteObjectives(w, [
+      ...(!free ? (['slots.spin'] as const) : []),
+      ...(!free && result.bonus ? (['slots.bonus'] as const) : []),
+      ...(!result.bonus && result.total > bet ? (['slots.ahead'] as const) : []),
+    ]);
     w.lastSeen = Date.now();
     w.stats.peak = Math.max(w.stats.peak, w.bankroll);
     w.history.push(w.bankroll);

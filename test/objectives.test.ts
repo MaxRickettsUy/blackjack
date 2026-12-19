@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { OBJECTIVES, OBJECTIVE_GAMES, REWARDS, objectivesOn } from '../shared/objectives.ts';
+import { FOODS, FREE_SPINS, type Tile } from '../shared/slots.ts';
 import { noteObjectives, objectivesView, walletDay, whenObjectiveDone } from '../server/objectives.ts';
+import { SlotsRoom } from '../server/slots/room.ts';
 import { Wallets, profitOf } from '../server/wallets.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -38,11 +40,12 @@ describe('the day’s three', () => {
     assert.deepEqual(objectivesOn('2027-03-14'), objectivesOn('2027-03-14'));
   });
 
-  test('the hard one is never the same two days running, and every game has its turn within 12 days', () => {
+  test('the hard one is never the same two days running, and every game has its turn within two runs', () => {
     const days = dates('2026-12-01', 730);
     const hard = days.map((d) => objectivesOn(d)[2].game);
+    const span = OBJECTIVE_GAMES.length * 2;
     for (let i = 1; i < hard.length; i++) assert.notEqual(hard[i], hard[i - 1], days[i]);
-    for (let i = 0; i + 12 <= hard.length; i++) assert.equal(new Set(hard.slice(i, i + 12)).size, 6, days[i]);
+    for (let i = 0; i + span <= hard.length; i++) assert.equal(new Set(hard.slice(i, i + span)).size, OBJECTIVE_GAMES.length, days[i]);
   });
 });
 
@@ -113,5 +116,73 @@ describe('counting and paying', () => {
     assert.equal(view.objectives.find((o) => o.id === 'he-hands')!.progress, 2);
     const stranger = objectivesView(null, 'UTC', noon);
     assert.ok(stranger.objectives.every((o) => o.progress === 0 && !o.done));
+  });
+
+  test('slots reports paid spins, profitable rounds and free-spin bonuses', (t) => {
+    // A non-matching filler cycling all seven foods so no ingredient reaches 9.
+    let fill = 0;
+    const queue: Tile[] = [];
+    const draw = (): Tile => queue.shift() ?? FOODS[fill++ % FOODS.length];
+    const pushBoard = (tiles: Tile[]) => {
+      fill = 0;
+      for (let i = 0; i < 30; i++) queue.push(tiles[i] ?? FOODS[i % FOODS.length]);
+    };
+
+    const runOn = (id: string, play: (room: SlotsRoom, token: string, wallets: Wallets) => void) => {
+      const { noon, index } = dayWith(id);
+      t.mock.timers.enable({ apis: ['Date'], now: noon });
+      try {
+        const wallets = new Wallets(() => false, 500);
+        const token = `tok-${id}-000001`;
+        wallets.get(token).tz = 'UTC';
+        const room = new SlotsRoom('SLOT', () => {}, wallets, null, draw);
+        room.join(token, 'Ana', 'UTC');
+        play(room, token, wallets);
+        return { wallet: wallets.get(token), index };
+      } finally {
+        t.mock.timers.reset();
+        queue.length = 0;
+      }
+    };
+
+    // Triggering a bonus on a paid spin completes sl-bonus and pays $250, and free spins don't count as paid spins.
+    const bonusRun = runOn('sl-bonus', (room, token) => {
+      // Three wild domes with 27 non-matching tiles (avoid 6+ of one food so 3 wilds don't trigger a match).
+      pushBoard(['wild', 'wild', 'wild']);
+      room.play(token, 5, 0, false);
+    });
+    assert.equal(bonusRun.wallet.objectives!.done[bonusRun.index], true);
+    assert.equal(bonusRun.wallet.bankroll, 500 - 5 + REWARDS.hard);
+
+    // Paid spins count toward sl-spins; free spins in a bonus round do not.
+    const spinRun = runOn('sl-spins', (room, token) => {
+      pushBoard(['wild', 'wild', 'wild']);
+      room.play(token, 5, 0, false);
+      for (let i = 1; i <= FREE_SPINS; i++) {
+        pushBoard([]);
+        room.play(token, 5, i, true);
+      }
+    });
+    assert.equal(spinRun.wallet.objectives!.progress[spinRun.index], 1);
+
+    // Coming out ahead counts when total > bet (not break-even), and once at the end of a winning bonus round.
+    const aheadRun = runOn('sl-ahead', (room, token) => {
+      // Break-even: 9 apples pay 1× bet, so net is 0 (does not count).
+      pushBoard(Array<Tile>(9).fill('apple'));
+      room.play(token, 5, 0, false);
+      // Profitable paid spin: 9 ribs pay 4× bet (counts 1).
+      pushBoard(Array<Tile>(9).fill('ribs'));
+      room.play(token, 5, 1, false);
+      // Bonus round that wins on its last free spin (counts 1 when the bonus finishes).
+      pushBoard(['wild', 'wild', 'wild']);
+      room.play(token, 5, 2, false);
+      for (let i = 3; i < 3 + FREE_SPINS - 1; i++) {
+        pushBoard([]);
+        room.play(token, 5, i, true);
+      }
+      pushBoard(Array<Tile>(9).fill('ribs'));
+      room.play(token, 5, 3 + FREE_SPINS - 1, true);
+    });
+    assert.equal(aheadRun.wallet.objectives!.progress[aheadRun.index], 2);
   });
 });

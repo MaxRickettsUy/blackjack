@@ -14,7 +14,7 @@ export const TIERS: readonly Tier[] = ['easy', 'medium', 'hard'];
 export const REWARDS: Record<Tier, number> = { easy: 25, medium: 100, hard: 250 };
 
 /** The games objectives come from, one objective in each tier for each. */
-export const OBJECTIVE_GAMES = ['blackjack', 'holdem', 'roulette', 'baccarat', 'craps', 'shoveltoss'] as const satisfies readonly GameKind[];
+export const OBJECTIVE_GAMES = ['blackjack', 'holdem', 'roulette', 'baccarat', 'craps', 'shoveltoss', 'slots'] as const satisfies readonly GameKind[];
 export type ObjectiveGame = (typeof OBJECTIVE_GAMES)[number];
 
 /**
@@ -39,7 +39,10 @@ export type Happening =
   | 'craps.passPoint'
   | 'craps.hardway'
   | 'shoveltoss.toss'
-  | 'shoveltoss.stick';
+  | 'shoveltoss.stick'
+  | 'slots.spin'
+  | 'slots.ahead'
+  | 'slots.bonus';
 
 export interface Objective {
   id: string;
@@ -74,6 +77,9 @@ export const OBJECTIVES: readonly Objective[] = [
   { id: 'st-tosses', tier: 'easy', game: 'shoveltoss', label: 'Play 10 tosses of Shoveltoss', target: 10, counts: 'shoveltoss.toss' },
   { id: 'st-stick', tier: 'medium', game: 'shoveltoss', label: 'Win a Stick bet at Shoveltoss', target: 1, counts: 'shoveltoss.stick' },
   { id: 'st-sticks', tier: 'hard', game: 'shoveltoss', label: 'Win 2 Stick bets at Shoveltoss', target: 2, counts: 'shoveltoss.stick' },
+  { id: 'sl-spins', tier: 'easy', game: 'slots', label: 'Play 20 spins of slots', target: 20, counts: 'slots.spin' },
+  { id: 'sl-ahead', tier: 'medium', game: 'slots', label: 'Come out ahead on 5 spins at slots', target: 5, counts: 'slots.ahead' },
+  { id: 'sl-bonus', tier: 'hard', game: 'slots', label: 'Trigger a free-spin bonus at slots', target: 1, counts: 'slots.bonus' },
 ];
 
 const objectiveFor = (tier: Tier, game: ObjectiveGame) => OBJECTIVES.find((o) => o.tier === tier && o.game === game)!;
@@ -107,20 +113,21 @@ function shuffled(seed: number): ObjectiveGame[] {
 }
 
 /**
- * The order the hard objective's game goes round in: each run of six days has every game once,
- * shuffled, and a run never starts with the game the one before ended on. So the hard objective
- * is never the same two days running, and every game has its turn each week or so.
+ * The order the hard objective's game goes round in: each run has every game once, shuffled, and a
+ * run never starts with the game the one before ended on. So the hard objective is never the same
+ * two days running, and every game has its turn each week or so.
  */
 function hardRun(run: number): ObjectiveGame[] {
   const games = shuffled(run * 7919 + 17);
-  if (run > 0 && games[0] === shuffled((run - 1) * 7919 + 17)[5]) [games[0], games[1]] = [games[1], games[0]];
+  if (run > 0 && games[0] === shuffled((run - 1) * 7919 + 17)[OBJECTIVE_GAMES.length - 1]) [games[0], games[1]] = [games[1], games[0]];
   return games;
 }
 
 /** The day's three objectives, easy first, for a calendar date like 2026-12-20. */
 export function objectivesOn(day: string): Objective[] {
   const n = dayNumber(day);
-  const hard = hardRun(Math.floor(n / 6))[n % 6];
+  const count = OBJECTIVE_GAMES.length;
+  const hard = hardRun(Math.floor(n / count))[n % count];
   const random = seeded(n * 104729 + 3);
   const others = OBJECTIVE_GAMES.filter((g) => g !== hard);
   const medium = others[Math.floor(random() * others.length)];

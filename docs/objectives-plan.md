@@ -19,7 +19,7 @@ Built: `shared/objectives.ts`, `server/objectives.ts`, `src/components/Objective
 
 ## The first set
 
-One objective per game in each tier, so any day can pick three different games. Six of each; more can come once people have seen these.
+One objective per game in each tier, so any day can pick three different games.
 
 | Game | Easy ($25) | Medium ($100) | Hard ($250) |
 |---|---|---|---|
@@ -29,6 +29,7 @@ One objective per game in each tier, so any day can pick three different games. 
 | Baccarat | Play 15 hands | Win 3 Banker bets | Win a Tie bet |
 | Craps | Bet through 2 shooters' hands | Win a Pass Line bet after a point is set | Win a hardway bet |
 | Shoveltoss | Play 10 tosses | Win a Stick bet | Win 2 Stick bets |
+| Slots | Play 20 spins | Come out ahead on 5 spins | Trigger a free-spin bonus |
 
 Rough odds, to check the tiers against each other: a blackjack comes about 1 hand in 21, a Stick 1 toss in 25, a single number 1 spin in 37, a Tie about 1 hand in 10 (but it pays 8 to 1, so it's dear to chase), a hardway about 1 bet in 10. Each hard one should take most players about 45 minutes, with luck either way.
 

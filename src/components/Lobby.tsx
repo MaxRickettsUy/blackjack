@@ -582,7 +582,10 @@ export function LobbyLinks({ profile = true, leaderboard = true }: { profile?: b
           )}
         </div>
       )}
-      <p class="lobby-version">Version {__APP_VERSION__}</p>
+      <p class="lobby-version">
+        Version {__APP_VERSION__}
+        {__APP_COMMIT__ ? ` (${__APP_COMMIT__})` : ''}
+      </p>
     </footer>
   );
 }

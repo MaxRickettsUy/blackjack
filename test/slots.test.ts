@@ -126,22 +126,22 @@ test('progressive jackpot grows across lounges, pays on top of reels/bonuses, re
   loungeB.join('b', 'Bea');
 
   assert.equal(loungeA.view().jackpot.amount, JACKPOT_SEED);
-  // $50 paid spin adds 2% ($1) and is visible in every lounge.
+  // $50 paid spin adds 3% ($1.50 -> +$1 whole dollar) and is visible in every lounge.
   loungeA.play('a', 50, 0, false);
   assert.equal(loungeA.view().jackpot.amount, JACKPOT_SEED + 1);
   assert.equal(loungeB.view().jackpot.amount, JACKPOT_SEED + 1);
 
-  // Roll proportional to bet: roll=49 wins on $50 bet (and also collects the $200 ribs win).
+  // Roll proportional to bet: roll=49 wins on $50 bet (second $50 spin brings contrib to $3.00, plus $200 ribs win).
   nextRoll = 49;
   loungeB.play('b', 50, 0, false);
   const bLast = loungeB.view().players[0].last!;
-  assert.equal(bLast.jackpot, JACKPOT_SEED + 2);
-  assert.equal(bLast.paid, 200 + JACKPOT_SEED + 2);
-  assert.equal(wallets.get('b').bankroll, 500 - 50 + 200 + JACKPOT_SEED + 2);
-  assert.equal(wallets.get('b').games?.slots?.biggestWin, 200 + JACKPOT_SEED + 2 - 50);
+  assert.equal(bLast.jackpot, JACKPOT_SEED + 3);
+  assert.equal(bLast.paid, 200 + JACKPOT_SEED + 3);
+  assert.equal(wallets.get('b').bankroll, 500 - 50 + 200 + JACKPOT_SEED + 3);
+  assert.equal(wallets.get('b').games?.slots?.biggestWin, 200 + JACKPOT_SEED + 3 - 50);
   assert.equal(jackpot.amount, JACKPOT_SEED);
   assert.equal(loungeA.view().jackpot.last?.name, 'Bea');
-  assert.equal(loungeA.view().jackpot.last?.amount, JACKPOT_SEED + 2);
+  assert.equal(loungeA.view().jackpot.last?.amount, JACKPOT_SEED + 3);
 
   // Snapshot and restore keep both cents and last winner; corrupt values fall back to seed.
   const restored = new Jackpot(JSON.parse(JSON.stringify(jackpot.snapshot())), () => JACKPOT_ODDS);

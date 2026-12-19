@@ -7,7 +7,7 @@ export interface JackpotSnapshot {
 }
 
 /**
- * Casino-wide progressive jackpot for Le Shoppe De Sloppe. Every paid spin feeds 2% of its bet
+ * Casino-wide progressive jackpot for Le Shoppe De Sloppe. Every paid spin feeds 3% of its bet
  * into the pot (tracked in cents so whole-dollar bets add exact integers) and rolls with odds
  * strictly proportional to the bet (bet / JACKPOT_ODDS), so every stake has the same return per
  * dollar. Paid in whole dollars on top of the reel payout, then reseeded to $500.

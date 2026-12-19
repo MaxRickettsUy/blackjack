@@ -1,6 +1,6 @@
 # The Vault: the plan
 
-Part 8 of the casino, after the games. Nothing here is built yet.
+Part 8 of the casino, after the games. The first watch is available in the development preview at `/vault-art`. The shop and ownership system are still planned.
 
 Players win a lot of play money and have nothing to spend it on. The Vault is a shop for a few very expensive things, each made in a numbered run, so the richest players can turn winnings into something to show off. Like the other plans, each phase below ships on its own, and nothing about the games changes.
 
@@ -27,7 +27,7 @@ Players win a lot of play money and have nothing to spend it on. The Vault is a 
 | **Signed jersey** | A framed, signed game jersey | $25,000 | 25 | A jersey for the Harbor City Comets, No. 8, signed across the numbers by "Big" Deke Marlowe, in a dark wood frame behind glass |
 | **Graded holo card** | A top-grade first edition trading card | $50,000 | 15 | Emberwing, a fiery invented creature, on a shiny holo card that shifts colour as it turns, sealed in a clear slab with a Vault Grading label reading GEM MINT 10 |
 | **Gold bar** | A 1 kg bar of bullion | $100,000 | 10 | A bar of 999.9 fine gold, stamped with the Vault's mark, its weight and its serial number, which is its edition number |
-| **Gold dive watch** | A solid gold luxury dive watch | $250,000 | 3 | The Deepwater 300 in 18k gold: a turning bezel, a dark dial with gold markers, a ticking second hand and a link bracelet |
+| **BOLEX Deepwater 300** | A classic stainless steel dive watch | $250,000 | 3 | 41 mm brushed and polished 904L steel, black ceramic turning bezel, luminous markers, magnified date at 3, live hands, link bracelet and a numbered caseback |
 
 The prices sit where a good player can reach the jersey after a few weeks, and only the very top of the leaderboard reaches the watch. Every name, team, creature and mark is invented.
 
@@ -56,6 +56,7 @@ The prices sit where a good player can reach the jersey after a few weeks, and o
 - **The page:** each item on its own turning stand, lit like a jewellery case, with its name, price and how many are left ("4 of 10 left"). Tap one to see it large, drag to turn it, and buy it there.
 - **3D:** each item is modelled from shapes in three.js, with an environment light so the metals and glass look right. three.js is fetched only on the Vault page, or when you open an item from a showcase, as it's fetched only at a Shoveltoss table now. A device without WebGL, or with reduced motion, gets the still pictures instead.
 - **Stills:** a picture of each model, rendered at a development page (`/vault-art`), as the Shoveltoss door's is, and used on the leaderboard and the showcase.
+  For the watch, use **Save PNG** there and save it as `public/art/vault/deepwater-300.png`. The export uses a fixed pose, time and date so the hands always frame the name.
 
 ## 8.6 Phases
 

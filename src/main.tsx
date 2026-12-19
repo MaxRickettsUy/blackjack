@@ -9,6 +9,7 @@ import './styles.css';
 
 import { LogOut, Menu } from 'lucide-preact';
 import { type ComponentChildren, render } from 'preact';
+import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
@@ -303,6 +304,7 @@ function App({ children }: { children?: ComponentChildren }) {
 }
 
 const path = location.pathname.replace(/\/$/, '');
+const VaultArt = import.meta.env.DEV ? lazy(() => import('./components/vault/VaultArt.tsx')) : null;
 // Pages left open across a deploy reload onto the new build (src/build.tsx).
 watchBuild();
 render(
@@ -331,13 +333,15 @@ render(
     <SlotsPreview />
   ) : import.meta.env.DEV && path === '/baccarat-preview' ? (
     <BaccaratPreview />
+  ) : VaultArt && path === '/vault-art' ? (
+    <Suspense fallback={null}><VaultArt /></Suspense>
   ) : import.meta.env.DEV && path === '/shoveltoss-art' ? (
     <ShoveltossArt />
   ) : (
     <App />
   )}
     {/* A first visit picks a username (or logs in) on any page but the development tools. */}
-    {!/^\/(cards|holdem|roulette-preview|craps-preview|shoveltoss-preview|slots-preview|baccarat-preview|shoveltoss-art)$/.test(path) && <FirstVisit />}
+    {!/^\/(cards|holdem|roulette-preview|craps-preview|shoveltoss-preview|slots-preview|baccarat-preview|shoveltoss-art|vault-art)$/.test(path) && <FirstVisit />}
   </>,
   document.getElementById('app')!,
 );

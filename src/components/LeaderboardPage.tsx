@@ -2,8 +2,10 @@ import { ChevronDown } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { type LeaderGame, type Leaderboard, type LeaderRow, isLeaderGame } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { navClick, useNavigate } from '../nav.ts';
 import { playerToken } from '../net.ts';
 import { NameIcon } from './Emoji.tsx';
+import { LobbyLinks } from './Lobby.tsx';
 import { BackToTable, PageBar } from './PageBar.tsx';
 
 /** What a view counts: hands at the card games and craps (a shooter's hand), spins at roulette, tosses at Shoveltoss, and rounds of baccarat or of any overall. */
@@ -11,11 +13,13 @@ const unit = (game: LeaderGame): [string, string] =>
   game === 'roulette' || game === 'slots' ? ['spin', 'spins'] : game === 'shoveltoss' ? ['toss', 'tosses'] : game === 'all' || game === 'baccarat' ? ['round', 'rounds'] : ['hand', 'hands'];
 
 function Row({ row, game }: { row: LeaderRow; game: LeaderGame }) {
+  const go = useNavigate();
+  const href = row.you ? '/profile' : `/p/${row.id}`;
   return (
     <li class={`lb-row${row.you ? ' mine' : ''}${row.rank <= 3 ? ` top${row.rank}` : ''}`}>
       <span class="lb-rank">{row.rank}</span>
       {/* The name opens their profile (yours, for your own row). */}
-      <a class="lb-name" href={row.you ? '/profile' : `/p/${row.id}`}>
+      <a class="lb-name" href={href} onClick={navClick(href, go)}>
         <NameIcon emoji={row.emoji} />
         {row.name}
         {row.you && <span class="plate-you"> (you)</span>}
@@ -32,13 +36,13 @@ function Row({ row, game }: { row: LeaderRow; game: LeaderGame }) {
 /** /leaderboard: everyone's all-time standings, refreshed every half minute. */
 const VIEWS: { game: LeaderGame; label: string }[] = [
   { game: 'all', label: 'Overall' },
+  { game: 'slots', label: 'Le Shoppe De Sloppe' },
+  { game: 'shoveltoss', label: 'Shoveltoss' },
   { game: 'blackjack', label: 'Blackjack' },
-  { game: 'holdem', label: "Hold'em" },
+  { game: 'holdem', label: "Texas Hold'em" },
   { game: 'baccarat', label: 'Baccarat' },
-  { game: 'slots', label: 'Slots' },
   { game: 'roulette', label: 'Roulette' },
   { game: 'craps', label: 'Craps' },
-  { game: 'shoveltoss', label: 'Shoveltoss' },
 ];
 
 export function LeaderboardPage() {
@@ -78,7 +82,7 @@ export function LeaderboardPage() {
 
   return (
     <>
-      <PageBar home="wordmark" narrow extra={<BackToTable />} />
+      <PageBar home="wordmark" title="Leaderboard" narrow extra={<BackToTable />} />
       <main class="lb-page">
         {/* The title, and which standings: overall or one game's, picked from a list. */}
         <div class="lb-top">
@@ -118,6 +122,7 @@ export function LeaderboardPage() {
             You've played {board.yourHands} {unit(game)[board.yourHands === 1 ? 0 : 1]}. {board.minHands - board.yourHands} more to be ranked.
           </p>
         )}
+        <LobbyLinks profile={false} leaderboard={false} />
       </main>
     </>
   );

@@ -398,7 +398,7 @@ input {
   color: var(--down);
 }
 
-@media (max-width: 820px) {
+@media (max-width: 760px) {
   .lobby {
     grid-template-columns: minmax(0, 520px);
     gap: 36px;
@@ -474,14 +474,9 @@ input {
   position: relative;
 }
 
-.page-bar.narrow .page-bar-bank-label {
+.page-bar.narrow .page-bar-bank-label,
+.page-bar.narrow .page-bar-tld {
   display: none;
-}
-
-@media (max-width: 440px), (min-width: 561px) {
-  .page-bar.narrow .page-bar-tld {
-    display: none;
-  }
 }
 
 /* The page's name, once its own header has scrolled away. */
@@ -506,6 +501,11 @@ input {
 .page-bar-title.on {
   opacity: 1;
   transform: none;
+}
+
+.page-bar.narrow .page-bar-title {
+  font-size: 18px;
+  color: var(--muted);
 }
 
 .page-bar-gap {
@@ -585,7 +585,8 @@ input {
   margin: 14px auto 0;
 }
 
-/* A door for each game: its table in miniature over its name, three across. */
+/* A door for each game: its table in miniature over its name, three across. An incomplete last
+   row (1 or 2 games) centres cleanly on the 6-track grid instead of leaving orphan columns. */
 .doors {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -594,6 +595,15 @@ input {
 
 .doors > .door {
   grid-column: span 2;
+}
+
+@media (min-width: 761px) {
+  .doors > .door:last-child:nth-child(3n + 1) {
+    grid-column: 3 / span 2;
+  }
+  .doors > .door:nth-last-child(2):nth-child(3n + 1) {
+    grid-column: 2 / span 2;
+  }
 }
 
 .door {
@@ -878,7 +888,8 @@ a.door:hover .art-podium .first {
   margin-top: 36px;
 }
 
-.floor .lobby-foot {
+.floor .lobby-foot,
+.lb-page .lobby-foot {
   text-align: center;
 }
 
@@ -978,19 +989,34 @@ a.door:hover .art-dice .cp-die:last-child {
   transform: rotate(24deg) translate(4px, 6px);
 }
 
-/* Shoveltoss: a still of the 3D pit, a shovel stuck in it. It's 2 by 1, so every door's shape
-   crops a little off its sides or its top and bottom, with the pit kept in the middle. */
-.art-shoveltoss .art-felt {
+/* Shoveltoss & Slots: photographic door stills with a gentle hover zoom. */
+.art-shoveltoss .art-felt,
+.art-slots .art-felt {
   border-radius: 14px;
   overflow: hidden;
+  container-type: inline-size;
+}
+
+.art-shoveltoss .art-felt {
   background: #22344a;
+}
+
+.art-slots .art-felt {
+  background: #21100b;
 }
 
 .art-scene {
   position: absolute;
   inset: 0;
-  background: url('/art/shoveltoss.jpg') 50% 62% / cover no-repeat;
   transition: transform 0.35s var(--ease-out);
+}
+
+.art-shoveltoss .art-scene {
+  background: url('/art/shoveltoss.jpg') 50% 62% / cover no-repeat;
+}
+
+.art-slots .art-scene {
+  background: url('/art/slots/door.jpg') center 39% / cover no-repeat;
 }
 
 a.door:hover .art-scene {
@@ -998,12 +1024,8 @@ a.door:hover .art-scene {
 }
 
 /* In a small door (a phone's, the menu's), closer in on the pit so the shovel still shows. */
-.art-shoveltoss .art-felt {
-  container-type: inline-size;
-}
-
 @container (max-width: 260px) {
-  .art-scene {
+  .art-shoveltoss .art-scene {
     background-size: auto 150%;
     background-position: 53% 64%;
   }
@@ -1177,6 +1199,54 @@ a.door:hover .art-holdem .card {
   margin: 10px auto 14px;
   max-width: 52ch;
   font-size: 16.5px;
+}
+
+/* Live casino-wide progressive jackpot callout on the Slots room and Home door. */
+.door-jackpot {
+  color: var(--brass-hi);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-jackpot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgb(201 164 92 / 0.45);
+  background: radial-gradient(ellipse 90% 100% at 50% 0%, rgb(201 164 92 / 0.16), rgb(255 255 255 / 0.03) 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 8px 22px -12px rgb(0 0 0 / 0.7);
+}
+
+.room-jackpot-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brass-hi);
+}
+
+.room-jackpot-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.room-jackpot-amount {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--text);
+}
+
+.room-jackpot-last {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* "Playing as 🦊 Max ✎": your saved name, in place of the name field. */
@@ -1388,8 +1458,12 @@ a.door:hover .art-holdem .card {
 }
 
 /* On a narrow phone the table's top bar keeps just "buddies": it shares the bar with your chips,
-   the way out and the menu. */
+   rules, the way out and the menu. */
 @media (max-width: 420px) {
+  .topbar {
+    gap: 6px;
+    padding-inline: 10px;
+  }
   .topbar .wordmark-tld {
     display: none;
   }
@@ -1443,8 +1517,9 @@ a.door:hover .art-holdem .card {
   font-variation-settings: 'opsz' 24;
 }
 
-/* Leave table, in the top bar: an exit icon on a phone (matching the sound and menu buttons), a
-   labelled button on desktop. It sits at the right, after the bankroll when that shows. */
+/* Rules & Leave table, in the top bar: icons on a phone (matching the menu button), labelled
+   buttons on desktop. Rules starts the right-hand group unless the bankroll does (on phones). */
+.rules-btn,
 .leave-btn {
   display: inline-flex;
   align-items: center;
@@ -1452,7 +1527,6 @@ a.door:hover .art-holdem .card {
   gap: 7px;
   height: 36px;
   min-width: 36px;
-  margin-left: auto;
   padding: 0;
   border-radius: 8px;
   border: 1px solid rgb(201 164 92 / 0.3);
@@ -1463,21 +1537,29 @@ a.door:hover .art-holdem .card {
   cursor: pointer;
 }
 
-/* Leave starts the right-hand group, unless the bankroll does (on phones). */
-.topbar-bank ~ .leave-btn {
+.rules-btn {
+  margin-left: auto;
+}
+
+.topbar-bank ~ .rules-btn {
   margin-left: 0;
 }
 
+.rules-label,
 .leave-label {
   display: none;
 }
 
 @media (min-width: 961px) {
-  .topbar-bank ~ .leave-btn,
+  .rules-btn,
   .leave-btn {
-    margin-left: auto;
     padding: 0 14px;
   }
+  .topbar-bank ~ .rules-btn,
+  .rules-btn {
+    margin-left: auto;
+  }
+  .rules-label,
   .leave-label {
     display: inline;
   }
@@ -1609,7 +1691,7 @@ a.door:hover .art-holdem .card {
   .topbar-bank.wide-too {
     display: flex;
   }
-  .topbar-bank.wide-too ~ .leave-btn {
+  .topbar-bank.wide-too ~ .rules-btn {
     margin-left: 0;
   }
   .room {
@@ -4265,8 +4347,13 @@ a.door:hover .art-holdem .card {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* Four numbers go two by two on a phone, and in the menu's panel. */
-@media (max-width: 520px) {
+/* Per-game cards with four metrics use a balanced 2×2 grid so they don't feel cramped next to 3-stat games. */
+.stats-games .stats-row.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Overall's four numbers also go two by two on a phone, and in the menu's panel. */
+@media (max-width: 560px) {
   .stats-row.four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4876,7 +4963,7 @@ a.door:hover .art-holdem .card {
   color: var(--down);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .lb-title {
     font-size: 32px;
   }
@@ -5433,14 +5520,11 @@ a.door:hover .art-holdem .card {
   }
 }
 
-@media (max-width: 400px) {
+/* Small phones need a touch less type for the topbar label, all five actions, and four bet buttons. */
+@media (max-width: 420px) {
   .topbar-label {
     display: none;
   }
-}
-
-/* The smallest phones (320px) need a touch less type for all five actions and four bet buttons. */
-@media (max-width: 360px) {
   .c-me-row.turn {
     gap: 8px;
   }
@@ -5624,7 +5708,7 @@ a.door:hover .art-holdem .card {
   animation: fade-in 0.15s ease both;
 }
 
-@media (max-width: 400px) {
+@media (max-width: 420px) {
   .react-opt {
     font-size: 19px;
   }
@@ -7142,14 +7226,42 @@ a.door:hover .art-holdem .card {
   bottom: calc(100% + 6px);
 }
 
-/* Upright, zero's corner is at the top, so its card opens downwards. */
-.rl-board:not(.wide) .rl-corner-zero .react-pop {
-  top: calc(100% + 6px);
-  bottom: auto;
+/* Wide, zero's corner is at the bottom-left, so its card opens rightwards from it. */
+.rl-board.wide .rl-corner-zero .react-pop {
+  left: 0;
+  right: auto;
 }
 
-/* Wide, zero's corner is at the left, so its card opens rightwards from it. */
-.rl-board.wide .rl-corner-zero .react-pop {
+/* Portrait roulette: quick chat on the left, reactions on the right, under the layout. */
+.rl-corners {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 2px 4px 0;
+}
+
+.rl-corners .react-fab {
+  position: relative;
+  inset: auto;
+}
+
+.rl-corners .react-toggle {
+  width: 34px;
+  height: 34px;
+}
+
+.rl-corners .react-pop {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+}
+
+.rl-corners .chat-fab .react-pop {
   left: 0;
   right: auto;
 }
@@ -8513,7 +8625,8 @@ button.c-ring {
   margin: 0 0 8px;
 }
 
-.cp-rules-body ul {
+.cp-rules-body ul,
+.cp-rules-body ol {
   display: grid;
   gap: 6px;
   margin: 0 0 8px;
@@ -8989,15 +9102,18 @@ button.c-ring {
 .sv-corners {
   position: absolute;
   z-index: 8;
-  top: 8px;
+  left: 8px;
   right: 8px;
+  bottom: 8px;
   display: flex;
-  gap: 6px;
+  justify-content: space-between;
+  pointer-events: none;
 }
 
 .sv-corners .react-fab {
   position: relative;
   inset: auto;
+  pointer-events: auto;
 }
 
 .sv-corners .react-toggle {
@@ -9008,8 +9124,13 @@ button.c-ring {
 .sv-corners .react-pop {
   position: absolute;
   right: 0;
-  top: calc(100% + 6px);
-  bottom: auto;
+  bottom: calc(100% + 6px);
+  top: auto;
+}
+
+.sv-corners .chat-fab .react-pop {
+  left: 0;
+  right: auto;
 }
 
 /* The bets: In and Out across the top, Stick and Perfect stick under them. */
@@ -9128,7 +9249,7 @@ button.c-ring {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .sv-spot-wins {
     display: none;
   }
@@ -10003,8 +10124,4 @@ button.c-ring {
 
 .objective-note-label {
   font-size: 15px;
-}
-
-.art-scene.art-slots {
-  background: url('/art/slots/door.jpg') center 39% / cover no-repeat;
 }

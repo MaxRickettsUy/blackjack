@@ -2,8 +2,11 @@ import { Pencil, Sparkles, Trophy, UserRound } from 'lucide-preact';
 import { TodayCard } from './Objectives.tsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card, GameKind, TableListing } from '../../shared/types.ts';
+import type { JackpotView } from '../../shared/slots.ts';
 import { STAKES, stakesLabel } from '../../shared/holdem.ts';
 import { LOOKS, LOOK_IDS, type LookId, isLookId, lookBack } from '../../shared/looks.ts';
+import { money } from '../format.ts';
+import { navClick, useNavigate } from '../nav.ts';
 import { playerToken, saveNameAndIcon } from '../net.ts';
 import { BackTile } from './Profile.tsx';
 import { PlayingCard } from './Card.tsx';
@@ -37,6 +40,26 @@ function useOpenTables(enabled: boolean) {
     return () => clearInterval(t);
   }, [enabled]);
   return tables;
+}
+
+/** Shared casino-wide progressive jackpot for Le Shoppe De Sloppe, refreshed alongside open tables. */
+function useSlotsJackpot(enabled: boolean) {
+  const [jackpot, setJackpot] = useState<JackpotView | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/jackpot');
+        if (res.ok) setJackpot((await res.json()) as JackpotView);
+      } catch {
+        /* keep last pot; try again next time */
+      }
+    };
+    void load();
+    const t = setInterval(load, 10_000);
+    return () => clearInterval(t);
+  }, [enabled]);
+  return jackpot;
 }
 
 interface GameInfo {
@@ -115,11 +138,73 @@ export const GAMES: GameInfo[] = [
   },
 ];
 
+/** How to play slots, in the slots room. */
+function SlotsHow() {
+  return (
+    <section class="room-how" aria-label="How to play">
+      <h2 class="open-title">How to play</h2>
+      <ol>
+        <li>Choose a bet from $1 to $50. Nine matching ingredients anywhere on the reels pay.</li>
+        <li>Matches fall into the trough. Each cascade adds 1× to the multiplier, up to 12×.</li>
+        <li>Golden domes reveal wilds or doubles. Three give 10 free spins with a lasting multiplier. Four or more start Le Grand Buffet at 5×.</li>
+      </ol>
+      <p class="room-how-note">Six friends can play independently, sharing the progressive jackpot. Select a name to watch their machine.</p>
+    </section>
+  );
+}
+
+/** How to play blackjack, in the blackjack room. */
+function BlackjackHow() {
+  return (
+    <section class="room-how" aria-label="How to play">
+      <h2 class="open-title">How to play</h2>
+      <ol>
+        <li>Put down a bet from $10, add optional side bets (Perfect Pairs, Lucky Ladies, Bust It) if you like, and press Deal me in.</li>
+        <li>You and the dealer each get two cards. Face cards count 10, aces 1 or 11; beat the dealer without going over 21.</li>
+        <li>Hit for another card, Stand to hold, Double for one last card, Split matching ranks, or Surrender half your bet.</li>
+        <li>Blackjack pays 3 to 2 and the dealer stands on all 17s.</li>
+      </ol>
+      <p class="room-how-note">Basic play on the main hand has the best odds. Turn on strategy hints at the table any time with the lightbulb.</p>
+    </section>
+  );
+}
+
+/** How to play Texas Hold'em, in the poker room. */
+function HoldemHow() {
+  return (
+    <section class="room-how" aria-label="How to play">
+      <h2 class="open-title">How to play</h2>
+      <ol>
+        <li>Bring up to 100 big blinds from your bankroll to the table. Blinds move clockwise after each hand.</li>
+        <li>Everyone gets two hole cards, followed by the flop (three community cards), turn (one) and river (one).</li>
+        <li>Check, Call, Bet, Raise or Fold on each street. It's no-limit, so you can push all-in at any time.</li>
+        <li>Win with the best five-card hand at showdown, or take the pot uncontested if everyone else folds.</li>
+      </ol>
+      <p class="room-how-note">You can top up your stack or sit out a hand any time from the table menu.</p>
+    </section>
+  );
+}
+
+/** How to play roulette, in the roulette room. */
+function RouletteHow() {
+  return (
+    <section class="room-how" aria-label="How to play">
+      <h2 class="open-title">How to play</h2>
+      <ol>
+        <li>Pick a chip (from $1) and tap any number, split, street, corner, dozen, column, or even-money box on the layout.</li>
+        <li>Press Spin when you're done betting. Everyone at the table shares one wheel and one layout in their own chip colour.</li>
+        <li>Straight-up numbers pay 35 to 1, splits 17 to 1, corners 8 to 1, dozens and columns 2 to 1, and even-money bets 1 to 1.</li>
+      </ol>
+      <p class="room-how-note">Single-zero European wheel. Every spin is independent, whatever the recent numbers show.</p>
+    </section>
+  );
+}
+
 /** How a hand of craps goes, in the craps room (docs/craps-plan.md, 5.7). */
 function CrapsHow() {
   return (
-    <section class="room-how" aria-label="How a hand goes">
-      <h2 class="open-title">How a hand goes</h2>
+    <section class="room-how" aria-label="How to play">
+      <h2 class="open-title">How to play</h2>
       <ol>
         <li>Bet the Pass Line, then the shooter throws. A 7 or 11 wins, and a 2, 3 or 12 loses.</li>
         <li>Any other number becomes the point, and the puck on its box shows ON.</li>
@@ -134,8 +219,8 @@ function CrapsHow() {
 /** How a round goes, in the baccarat room (docs/baccarat-plan.md, 6.7). */
 function BaccaratHow() {
   return (
-    <section class="room-how" aria-label="How a round goes">
-      <h2 class="open-title">How a round goes</h2>
+    <section class="room-how" aria-label="How to play">
+      <h2 class="open-title">How to play</h2>
       <ol>
         <li>Put chips on Player or Banker, and on Tie or a Pair if you like. Then press Deal.</li>
         <li>The dealer deals two cards to each hand. Tens and faces count 0, aces 1, and a total over 9 keeps only its last digit, so 7 and 8 make 5.</li>
@@ -151,8 +236,8 @@ function BaccaratHow() {
 /** How a toss goes, in the Shoveltoss room (docs/shoveltoss-plan.md). */
 function ShovelHow() {
   return (
-    <section class="room-how" aria-label="How a toss goes">
-      <h2 class="open-title">How a toss goes</h2>
+    <section class="room-how" aria-label="How to play">
+      <h2 class="open-title">How to play</h2>
       <ol>
         <li>Put chips on In or Out, and on Stick or Perfect stick if you like. Then press Toss.</li>
         <li>The house throws the shovel over the pit. It lands out of the pit, in it, or stuck blade first in the dirt.</li>
@@ -281,7 +366,13 @@ const ART: Record<Exclude<GameKind, 'roulette' | 'craps' | 'shoveltoss' | 'slots
 
 export function GameArt({ game }: { game: GameKind }) {
   if (game === 'slots') {
-    return <div class="art art-shoveltoss" aria-hidden="true"><div class="art-felt"><div class="art-scene art-slots" /></div></div>;
+    return (
+      <div class="art art-slots" aria-hidden="true">
+        <div class="art-felt">
+          <div class="art-scene" />
+        </div>
+      </div>
+    );
   }
   if (game === 'shoveltoss') {
     return (
@@ -355,14 +446,7 @@ export function VaultArt() {
   );
 }
 
-/** An in-app link: a plain link for new tabs and copied addresses, a page change otherwise. */
-export function navClick(path: string, go: (path: string) => void) {
-  return (e: MouseEvent) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    go(path);
-  };
-}
+export { navClick };
 
 function OpenTables({
   tables,
@@ -478,19 +562,20 @@ function NameField({
  * The links at the foot of the page; the entrance and the game rooms have the profile as a button at
  * the top instead, and the entrance the leaderboard as a door.
  */
-function LobbyLinks({ profile = true, leaderboard = true }: { profile?: boolean; leaderboard?: boolean }) {
+export function LobbyLinks({ profile = true, leaderboard = true }: { profile?: boolean; leaderboard?: boolean }) {
+  const go = useNavigate();
   return (
     <footer class="lobby-foot">
       {(profile || leaderboard) && (
         <div class="lobby-links">
           {leaderboard && (
-            <a class="btn ghost small" href="/leaderboard">
+            <a class="btn ghost small" href="/leaderboard" onClick={navClick('/leaderboard', go)}>
               <Trophy size={15} aria-hidden="true" />
               Leaderboard
             </a>
           )}
           {profile && (
-            <a class="btn ghost small" href="/profile">
+            <a class="btn ghost small" href="/profile" onClick={navClick('/profile', go)}>
               <UserRound size={15} aria-hidden="true" />
               Profile
             </a>
@@ -514,12 +599,14 @@ function LobbyError({ error }: { error: string | null }) {
 /** The way in: a door for each game, and a code for a table you've been told about. */
 function Entrance({
   tables,
+  jackpot,
   busy,
   error,
   go,
   onCode,
 }: {
   tables: TableListing[] | null;
+  jackpot: JackpotView | null;
   busy: boolean;
   error: string | null;
   go: (path: string) => void;
@@ -535,10 +622,9 @@ function Entrance({
           <p class="lede">bet hard. win it back</p>
         </header>
 
-        {/* The leaderboard and the Vault, two square doors side by side over the games. The leaderboard
-            is its own page, so a plain link; the Vault isn't open yet, so not a link at all. */}
+        {/* The leaderboard and the Vault, two square doors side by side over the games. */}
         <div class="floor-extras">
-          <a class="door" href="/leaderboard">
+          <a class="door" href="/leaderboard" onClick={navClick('/leaderboard', go)}>
             <LeaderboardArt />
             <span class="door-text">
               <span class="door-name">Leaderboard</span>
@@ -573,7 +659,15 @@ function Entrance({
                 </span>
                 <span class="door-tagline">{g.tagline}</span>
                 {/* What it costs, then who's playing on a line of its own (held open until the tables load, so the door doesn't grow). */}
-                <span class="door-meta">{g.stakes}</span>
+                <span class="door-meta">
+                  {g.stakes}
+                  {g.game === 'slots' && jackpot ? (
+                    <>
+                      {' · '}
+                      <span class="door-jackpot">Jackpot {money(jackpot.amount)}</span>
+                    </>
+                  ) : null}
+                </span>
                 <span class="door-meta door-playing">{tables ? whoIsPlaying(tables, g.game) : '\u00a0'}</span>
               </span>
             </a>
@@ -614,6 +708,7 @@ function Entrance({
 function GameRoom({
   info,
   tables,
+  jackpot,
   name,
   onName,
   emoji,
@@ -625,6 +720,7 @@ function GameRoom({
 }: {
   info: GameInfo;
   tables: TableListing[] | null;
+  jackpot: JackpotView | null;
   name: string;
   onName: (n: string) => void;
   emoji: string | null;
@@ -721,6 +817,20 @@ function GameRoom({
           <div class="room-intro">
             <h1 class="wordmark">{info.name}</h1>
             <p class="lede">{info.blurb}</p>
+            {info.game === 'slots' && jackpot && (
+              <div class="room-jackpot" aria-label={`Progressive jackpot ${money(jackpot.amount)}`}>
+                <span class="room-jackpot-main">
+                  <Trophy size={16} aria-hidden="true" />
+                  <span class="room-jackpot-label">Progressive Jackpot</span>
+                  <strong class="room-jackpot-amount">{money(jackpot.amount)}</strong>
+                </span>
+                {jackpot.last && (
+                  <span class="room-jackpot-last">
+                    Last won by {jackpot.last.name} ({money(jackpot.last.amount)})
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
@@ -776,17 +886,10 @@ function GameRoom({
           </form>
 
           {/* The game's rules, after the tables and Open your own: under the tables on a wide screen, last on a phone. */}
-          {info.game === 'slots' && (
-            <section class="room-how">
-              <h2 class="open-title">How to play</h2>
-              <ol>
-                <li>Choose a bet from $1 to $50. Nine matching ingredients anywhere on the reels pay.</li>
-                <li>Matches fall into the trough. Each cascade adds 1× to the multiplier, up to 12×.</li>
-                <li>Golden domes reveal wilds or doubles. Three give 10 free spins with a lasting multiplier. Four or more start Le Grand Buffet at 5×.</li>
-              </ol>
-              <p class="room-how-note">Six friends can play independently. Select a name to watch their machine.</p>
-            </section>
-          )}
+          {info.game === 'slots' && <SlotsHow />}
+          {info.game === 'blackjack' && <BlackjackHow />}
+          {info.game === 'holdem' && <HoldemHow />}
+          {info.game === 'roulette' && <RouletteHow />}
           {info.game === 'craps' && <CrapsHow />}
           {info.game === 'shoveltoss' && <ShovelHow />}
           {info.game === 'baccarat' && <BaccaratHow />}
@@ -863,7 +966,7 @@ function Invite({
           <a class="lobby-leaders" href="/" onClick={navClick('/', go)}>
             ← See every game
           </a>
-          <LobbyLinks />
+          <LobbyLinks profile={false} />
         </div>
       </main>
     </>
@@ -898,6 +1001,7 @@ export function Lobby({
   const info = game && GAMES.find((g) => g.game === game)!;
   // The list is for people arriving at the front door; an invite link goes straight to its table.
   const tables = useOpenTables(!code);
+  const jackpot = useSlotsJackpot(!code && (!info || info.game === 'slots'));
 
   useEffect(() => {
     document.title = info ? `${info.name} | buddies.casino` : 'buddies.casino';
@@ -910,6 +1014,7 @@ export function Lobby({
       key={info.game}
       info={info}
       tables={tables}
+      jackpot={jackpot}
       name={name}
       onName={setName}
       emoji={emoji}
@@ -922,6 +1027,7 @@ export function Lobby({
   ) : (
     <Entrance
       tables={tables}
+      jackpot={jackpot}
       busy={busy}
       error={error}
       go={go}

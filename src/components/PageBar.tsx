@@ -6,7 +6,7 @@ import type { Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
 import { lastTable, playerToken } from '../net.ts';
 import { BANKROLL_CHANGED } from './Weekly.tsx';
-import { navClick } from './Lobby.tsx';
+import { navClick, useNavigate } from '../nav.ts';
 
 /** Your bankroll, for the pages away from a table: null until it's known, or if you've never sat down. */
 export function useBankroll(): number | null {
@@ -34,10 +34,12 @@ export function useBankroll(): number | null {
 
 /** Back to the table you were last at, or, if none, into the casino. */
 export function BackToTable() {
+  const go = useNavigate();
   const table = lastTable();
+  const href = table ? `/t/${table}` : '/';
   const label = table ? `Back to table ${table}` : 'Play';
   return (
-    <a class="btn ghost small page-bar-btn" href={table ? `/t/${table}` : '/'} aria-label={label} title={label}>
+    <a class="btn ghost small page-bar-btn" href={href} onClick={navClick(href, go)} aria-label={label} title={label}>
       {table ? <ArrowLeft size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
       <span class="page-bar-label">{label}</span>
     </a>
@@ -81,6 +83,8 @@ export function PageBar({
   /** The narrow pages' width (the leaderboard and profiles), rather than the casino floor's. */
   narrow?: boolean;
 }) {
+  const nav = useNavigate();
+  const navigate = go ?? nav;
   const bankroll = useBankroll();
   const chat = useContext(ChatShortcut);
   const { moved, past } = useScrolled(narrow ? 60 : 200);
@@ -88,13 +92,13 @@ export function PageBar({
     <div class={`page-bar${moved ? ' moved' : ''}${narrow ? ' narrow' : ''}`}>
       <div class="page-bar-in">
         {home === 'button' && (
-          <a class="btn ghost small page-bar-btn" href="/" onClick={go ? navClick('/', go) : undefined} aria-label="Home" title="Home">
+          <a class="btn ghost small page-bar-btn" href="/" onClick={navClick('/', navigate)} aria-label="Home" title="Home">
             <House size={15} aria-hidden="true" />
             <span class="page-bar-label">Home</span>
           </a>
         )}
         {home === 'wordmark' && (
-          <a class="wordmark small page-bar-mark" href="/">
+          <a class="wordmark small page-bar-mark" href="/" onClick={navClick('/', navigate)}>
             buddies<span class="page-bar-tld">.casino</span>
           </a>
         )}
@@ -126,7 +130,7 @@ export function PageBar({
           </button>
         )}
         {profile && (
-          <a class="btn ghost small page-bar-btn" href="/profile" aria-label="Profile" title="Profile">
+          <a class="btn ghost small page-bar-btn" href="/profile" onClick={navClick('/profile', navigate)} aria-label="Profile" title="Profile">
             <UserRound size={15} aria-hidden="true" />
             <span class="page-bar-label">Profile</span>
           </a>

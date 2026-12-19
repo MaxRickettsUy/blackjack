@@ -6,7 +6,8 @@ import { BUYBACK_NAMES, type BuybackGame } from '../../shared/buyback.ts';
 import { useShowTotals } from '../settings.ts';
 import { LOOKS, isLookId } from '../../shared/looks.ts';
 import { useMuted } from '../sound.ts';
-import { GAMES, GameArt, LeaderboardArt, navClick } from './Lobby.tsx';
+import { GAMES, GameArt, LeaderboardArt } from './Lobby.tsx';
+import { navClick, useNavigate } from '../nav.ts';
 import { useChatViewport } from './GlobalChat.tsx';
 import { ProfileTab } from './Profile.tsx';
 
@@ -143,8 +144,9 @@ function SettingsTab({ send }: { send: (m: ClientMessage) => void }) {
  * plain link, as at the entrance), so going back returns you to your seat.
  */
 function GamesTab({ here, onGo }: { here: GameKind; onGo: (path: string) => void }) {
+  const go = useNavigate();
   const row = (path: string, art: ComponentChildren, name: string, line: string, leave = true) => (
-    <a key={path} class="menu-game" href={path} onClick={leave ? navClick(path, onGo) : undefined}>
+    <a key={path} class="menu-game" href={path} onClick={navClick(path, leave ? onGo : go)}>
       {art}
       <span class="menu-game-text">
         <span class="menu-game-name">{name}</span>

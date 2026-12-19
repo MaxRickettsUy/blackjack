@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { useState } from 'preact/hooks';
 import type { ChatMessage, GameKind, TableView } from '../../shared/types.ts';
-import { money } from '../format.ts';
 import { BaccaratBank } from '../games/baccarat.tsx';
 import { BlackjackBank, BlackjackStackSetting } from '../games/blackjack.tsx';
 import { CrapsBank, CrapsSeatSettings } from '../games/craps.tsx';
 import { HoldemBank, HoldemSeatSettings } from '../games/holdem.tsx';
 import { RouletteBank } from '../games/roulette.tsx';
 import { ShoveltossBank } from '../games/shoveltoss.tsx';
+import { SlotsBank } from '../games/slots.tsx';
 import { sampleBaccarat } from './baccarat/Baccarat.stories.tsx';
 import { sampleCraps } from './craps/samples.ts';
 import { GlobalChat } from './GlobalChat.tsx';
@@ -17,7 +17,6 @@ import { sampleObjectives, sampleRound } from './samples.ts';
 import { sampleShoveltoss } from './shoveltoss/Shoveltoss.stories.tsx';
 import { type MenuTab, Sidebar } from './Sidebar.tsx';
 import { sampleSlots } from './slots/Slots.stories.tsx';
-import { TopbarBank } from './TopbarBank.tsx';
 
 type Game = GameKind;
 
@@ -51,16 +50,7 @@ function parts(game: Game) {
   if (game === 'slots') {
     const table = sampleSlots();
     const me = table.players.find((p) => p.id === 'me')!;
-    return {
-      table: table as TableView,
-      bank: (
-        <TopbarBank net={table.nets[me.id]}>
-          <span class="topbar-label">Bankroll</span>
-          <span class="topbar-value">{money(me.bank)}</span>
-        </TopbarBank>
-      ),
-      top: null,
-    };
+    return { table: table as TableView, bank: <SlotsBank me={me} net={table.nets[me.id]} />, top: null };
   }
   const table = sampleRoulette('landed', 5);
   const me = table.players.find((p) => p.id === 'me')!;

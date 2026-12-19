@@ -14,25 +14,47 @@ const title = (grand: boolean) => grand ? 'Le Grand Buffet' : 'Feeding Frenzy';
 const cheers = ['', 'Bon Appétit!', 'Très Sloppy!', 'Holy Hog!', 'Le Grand Sloppe'];
 const tier = (x: number) => x >= MAX_WIN ? 4 : x >= 100 ? 3 : x >= 40 ? 2 : x >= 10 ? 1 : 0;
 
-function Rules({ close }: { close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
+export function SlotsRules({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
-    <dialog class="sl-rules" ref={ref} onClose={close} aria-label="How to play">
-      <button aria-label="Close rules" onClick={close}><X /></button>
-      <h2>Le Shoppe De Sloppe</h2>
-      <p>Choose a bet and spin. At least {MATCH} of the same ingredient anywhere pay once per type. The win display includes any returned stake.</p>
-      <div class="sl-pays">{FOODS.map(t => <span key={t}>{t} <b>{PAYS[t]}×</b></span>)}</div>
-      <h3>Slop Cascades</h3>
-      <p>Winning ingredients fall into the trough. Each refill adds 1× to the multiplier, up to 12×. A spin ends when no matches remain or after 20 boards.</p>
-      <h3>Chef’s Special</h3>
-      <p>Golden domes land on the first board only. A wild counts toward every ingredient. Each 2× doubles that board’s payout. Domes clear with a match.</p>
-      <h3>Feeding Frenzy</h3>
-      <p>Three domes on a paid spin give {FREE_SPINS} free spins at your bet. Your multiplier starts at 1× and carries over. Four or more unlock Le Grand Buffet starting at 5×. Free spins can’t retrigger.</p>
-      <h3>Progressive Jackpot</h3>
-      <p>Starts at {money(JACKPOT_SEED)} and grows by {JACKPOT_CONTRIB_CENTS}% of every paid spin across the casino. Any paid spin can win it, with higher bets giving proportionally better odds (1 in {JACKPOT_ODDS.toLocaleString()} per dollar bet), paid on top of the {MAX_WIN.toLocaleString()}× cap.</p>
-      <p>Maximum reel payout is {MAX_WIN.toLocaleString()}× your bet across the entire round, including free spins. Estimated long-run return is about 96% before the progressive jackpot.</p>
-    </dialog>
+    <div class="overlay cp-rules" role="dialog" aria-modal="true" aria-labelledby="sl-rules-title" onClick={onClose}>
+      <div class="cp-rules-card" onClick={(e) => e.stopPropagation()}>
+        <header class="cp-rules-head">
+          <h2 id="sl-rules-title">Le Shoppe De Sloppe</h2>
+          <button type="button" class="cp-rules-close" onClick={onClose} aria-label="Close" autoFocus>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <div class="cp-rules-body">
+          <section>
+            <h3>The basics</h3>
+            <p>Choose a bet and spin. At least {MATCH} of the same ingredient anywhere pay once per type. The win display includes any returned stake.</p>
+            <div class="sl-pays">{FOODS.map(t => <span key={t}>{t} <b>{PAYS[t]}×</b></span>)}</div>
+          </section>
+          <section>
+            <h3>Slop Cascades</h3>
+            <p>Winning ingredients fall into the trough. Each refill adds 1× to the multiplier, up to 12×. A spin ends when no matches remain or after 20 boards.</p>
+          </section>
+          <section>
+            <h3>Chef’s Special</h3>
+            <p>Golden domes land on the first board only. A wild counts toward every ingredient. Each 2× doubles that board’s payout. Domes clear with a match.</p>
+          </section>
+          <section>
+            <h3>Feeding Frenzy</h3>
+            <p>Three domes on a paid spin give {FREE_SPINS} free spins at your bet. Your multiplier starts at 1× and carries over. Four or more unlock Le Grand Buffet starting at 5×. Free spins can’t retrigger.</p>
+          </section>
+          <section>
+            <h3>Progressive Jackpot</h3>
+            <p>Starts at {money(JACKPOT_SEED)} and grows by {JACKPOT_CONTRIB_CENTS}% of every paid spin across the casino. Any paid spin can win it, with higher bets giving proportionally better odds (1 in {JACKPOT_ODDS.toLocaleString()} per dollar bet), paid on top of the {MAX_WIN.toLocaleString()}× cap.</p>
+            <p>Maximum reel payout is {MAX_WIN.toLocaleString()}× your bet across the entire round, including free spins. Estimated long-run return is about 96% before the progressive jackpot.</p>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -41,12 +63,17 @@ interface Props {
   player: SlotPlayer;
   jackpot?: JackpotView;
   play?: (bet: number) => void;
+  onSpinning?: (spinning: boolean) => void;
   pending?: boolean;
   tools?: preact.ComponentChildren;
+  /** Show the inline Rules button in `.sl-tools` (false when the table top bar supplies one). */
+  showRules?: boolean;
+  /** Quick chat (left) and reactions (right) flanking the status bar under the cabinet. */
+  corners?: [preact.ComponentChildren, preact.ComponentChildren];
   children?: preact.ComponentChildren;
 }
 
-export function Machine({ player, jackpot, play, pending, tools, children }: Props) {
+export function Machine({ player, jackpot, play, onSpinning, pending, tools, corners, showRules = true, children }: Props) {
   const { bank, last, bonus, serial } = player;
   const [stake, setStake] = useState(bonus?.bet ?? last?.bet ?? 5);
   const [rules, setRules] = useState(false);
@@ -77,6 +104,10 @@ export function Machine({ player, jackpot, play, pending, tools, children }: Pro
   const index = BETS.indexOf(bet);
   const label = !play ? 'Watching' : free ? 'Free spin' : 'Spin';
   const frame = useRef<Frame>({ phase: 'idle', step: finalStep(last), ms: 0, feast: !!bonus });
+  useLayoutEffect(() => {
+    onSpinning?.(active && !!play);
+    return () => onSpinning?.(false);
+  }, [active, !!play, onSpinning]);
   useMusette(music && !muted, night, phase === 'match' || phase === 'drop');
 
   useEffect(() => {
@@ -243,7 +274,7 @@ export function Machine({ player, jackpot, play, pending, tools, children }: Pro
   return (
     <section class="sl-room" data-spinning={active && !!play || undefined} aria-label="Le Shoppe De Sloppe">
       <div class="sl-tools">
-        <button onClick={() => setRules(true)} aria-label="How to play"><CircleHelp size={19}/> Rules</button>
+        {showRules && <button onClick={() => setRules(true)} aria-label="How to play"><CircleHelp size={19}/> Rules</button>}
         <button onClick={() => setMusic(!music)} aria-label="Music" title={music ? 'Turn music off' : 'Turn music on'} aria-pressed={music}><Music size={18}/></button>
         <button onClick={mute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeX size={19}/> : <Volume2 size={19}/>}</button>
         {tools}
@@ -298,12 +329,16 @@ export function Machine({ player, jackpot, play, pending, tools, children }: Pro
           </button>}
         </div>
       </div>
-      <div class="sl-info" role="status">
-        <span>{caption}</span>
-        {play && bonus && (!active || running) && <button disabled={!!pending} onClick={() => { setBanner(''); setRunning(!running); }}>{running ? 'Pause' : 'Play free spins'}</button>}
+      <div class={'sl-info' + (corners ? ' has-corners' : '')} role="status">
+        {corners && <div class="sl-corner sl-corner-left">{corners[0]}</div>}
+        <div class="sl-info-mid">
+          <span>{caption}</span>
+          {play && bonus && (!active || running) && <button disabled={!!pending} onClick={() => { setBanner(''); setRunning(!running); }}>{running ? 'Pause' : 'Play free spins'}</button>}
+        </div>
+        {corners && <div class="sl-corner sl-corner-right">{corners[1]}</div>}
       </div>
       {children}
-      {rules && <Rules close={() => setRules(false)} />}
+      {rules && <SlotsRules onClose={() => setRules(false)} />}
     </section>
   );
 }

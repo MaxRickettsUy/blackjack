@@ -7,11 +7,12 @@ import '@fontsource-variable/bodoni-moda/opsz-italic.css';
 import '@fontsource-variable/hanken-grotesk';
 import './styles.css';
 
-import { LogOut, Menu } from 'lucide-preact';
-import { type ComponentChildren, render } from 'preact';
+import { CircleHelp, LogOut, Menu } from 'lucide-preact';
+import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { settleCardsNow } from './components/Card.tsx';
 import { BuybackModal } from './components/Buyback.tsx';
+import { GameRules } from './components/GameRules.tsx';
 import { Weekly } from './components/Weekly.tsx';
 import { ObjectiveDoneNote } from './components/Objectives.tsx';
 import { CardGallery } from './components/CardGallery.tsx';
@@ -37,31 +38,36 @@ import { HoldemBank, HoldemPlay, HoldemSeatSettings } from './games/holdem.tsx';
 import { CrapsBank, CrapsPlay, CrapsSeatSettings } from './games/craps.tsx';
 import { ShoveltossBank, ShoveltossPlay } from './games/shoveltoss.tsx';
 import { BaccaratBank, BaccaratPlay } from './games/baccarat.tsx';
-import { SlotsPlay } from './games/slots.tsx';
+import { SlotsBank, SlotsPlay } from './games/slots.tsx';
 import { SlotsPreview } from './components/slots/SlotsPreview.tsx';
-import { TopbarBank } from './components/TopbarBank.tsx';
 import { BaccaratPreview } from './components/baccarat/BaccaratPreview.tsx';
 import { RouletteBank, RoulettePlay } from './games/roulette.tsx';
 import { UpdateBar, isStale, watchBuild } from './build.tsx';
+import { Navigate } from './nav.ts';
 
 const codeFromPath = (path: string) => path.match(/^\/t\/([A-Za-z]{4})\/?$/)?.[1]?.toUpperCase() ?? null;
 
-function App({ children }: { children?: ComponentChildren }) {
+type StandaloneRoute = { kind: 'leaderboard' } | { kind: 'profile' } | { kind: 'player'; id: string };
+function standaloneRoute(pathname: string): StandaloneRoute | null {
+  const clean = pathname.replace(/\/$/, '') || '/';
+  if (clean === '/leaderboard') return { kind: 'leaderboard' };
+  if (clean === '/profile') return { kind: 'profile' };
+  if (/^\/p\/[^/]+$/.test(clean)) return { kind: 'player', id: decodeURIComponent(clean.slice(3)).toUpperCase() };
+  return null;
+}
+
+function App() {
   const conn = useConnection();
-  // The address, kept as state so moving between the entrance, a game's room and an invite
-  // re-renders without reloading the page.
-  const [path, setPath] = useState(() => location.pathname);
-  const code = codeFromPath(path);
-  const go = (to: string) => {
-    // Out of date: load the next page fresh, onto the new build, rather than moving within this one.
-    if (isStale()) return location.assign(to);
-    if (to !== location.pathname) history.pushState(null, '', to);
-    setPath(to);
-    window.scrollTo(0, 0);
-  };
+  // The address, kept as state so moving between every page re-renders in-app without reloading.
+  const [path, setPath] = useState(() => location.pathname + location.search);
+  const pathname = path.split('?')[0];
+  const standalone = standaloneRoute(pathname);
+  const code = codeFromPath(pathname);
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [tab, setTab] = useState<MenuTab>('games');
+  const [slotSpinning, setSlotSpinning] = useState(false);
   // Your icon: kept on this device, and sent to the table when it changes.
   const [emoji, setEmojiState] = useState(savedEmoji);
   const setEmoji = (e: string | null) => {
@@ -84,14 +90,16 @@ function App({ children }: { children?: ComponentChildren }) {
     if (!account || rejoined.current) return;
     rejoined.current = true;
     // Standalone pages keep the Back to table link without taking a seat in the background.
-    const back = children ? null : code ?? lastTable();
+    const back = standalone ? null : code ?? lastTable();
     if (back) conn.join(account.username, back);
     else conn.listen();
   }, [account]);
   useEffect(() => {
     const onPop = () => {
       if (isStale()) return location.reload();
-      setPath(location.pathname);
+      setSheet(false);
+      setRulesOpen(false);
+      setPath(location.pathname + location.search);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -104,23 +112,63 @@ function App({ children }: { children?: ComponentChildren }) {
     return () => clearTimeout(t);
   }, [conn.error]);
 
-  const joined = conn.table && conn.playerId;
+  const joined = Boolean(conn.table && conn.playerId);
+  const go = (to: string) => {
+    // Out of date: load the next page fresh, onto the new build, rather than moving within this one.
+    if (isStale()) return location.assign(to);
+    setSheet(false);
+    setRulesOpen(false);
+    const targetPath = to.split('?')[0];
+    const targetStandalone = standaloneRoute(targetPath);
+    const targetCode = codeFromPath(targetPath);
+    if (targetStandalone) {
+      // Keep any live seat connected so "Back to table" returns straight away.
+      if (to !== location.pathname + location.search) history.pushState(null, '', to);
+      setPath(to);
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (targetCode) {
+      if (joined && conn.table!.code !== targetCode) {
+        setTab('games');
+        conn.leave(to);
+      } else if (to !== location.pathname + location.search) {
+        history.pushState(null, '', to);
+      }
+      setPath(to);
+      window.scrollTo(0, 0);
+      if (account && (!joined || conn.table!.code !== targetCode)) conn.join(account.username, targetCode);
+      return;
+    }
+    if (joined) {
+      setTab('games');
+      conn.leave(to);
+    } else if (to !== location.pathname + location.search) {
+      history.pushState(null, '', to);
+    }
+    setPath(to);
+    window.scrollTo(0, 0);
+  };
+
   // Back in the lobby, pick up an icon you may have changed on the menu's Profile tab meanwhile.
   useEffect(() => {
-    if (!joined) setEmojiState(savedEmoji());
-  }, [!!joined]);
+    if (!joined) {
+      setEmojiState(savedEmoji());
+      setRulesOpen(false);
+    }
+  }, [joined]);
   // Cards already on the table when you sit down appear in place rather than flying in.
   const wasJoined = useRef(false);
   if (joined && !wasJoined.current) settleCardsNow();
-  wasJoined.current = !!joined;
+  wasJoined.current = joined;
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
     // Blackjack uses the bankroll or table stack, Hold’em uses chips, and the other games use the bankroll.
     const chips = me ? ('bankroll' in me ? me.bankroll : 'stack' in me ? me.stack : me.bank) : null;
-    // Away from a table, the lobby names its own page.
-    if (conn.table) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
-  }, [conn.table, conn.playerId]);
+    // Away from a table (or viewing Leaderboard/Profile), that page names itself.
+    if (conn.table && !standalone) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
+  }, [conn.table, conn.playerId, standalone]);
 
   // The card back is fetched as you sit down (the default, or a themed table's own), so the
   // dealer's hole card never shows blank while it loads.
@@ -129,27 +177,43 @@ function App({ children }: { children?: ComponentChildren }) {
     new Image().src = isLookId(tableTheme) ? lookBack(tableTheme) : '/backs/default.jpg';
   }, [tableTheme]);
 
-  if (children) return <PageChat conn={conn}>{children}</PageChat>;
+  if (standalone) {
+    return (
+      <Navigate.Provider value={go}>
+        <PageChat conn={conn}>
+          {standalone.kind === 'leaderboard' ? (
+            <LeaderboardPage />
+          ) : standalone.kind === 'profile' ? (
+            <ProfilePage />
+          ) : (
+            <PlayerPage key={standalone.id} id={standalone.id} />
+          )}
+        </PageChat>
+      </Navigate.Provider>
+    );
+  }
   if (!joined) {
     return (
-      <PageChat conn={conn}>
-        <Lobby
-          // Afresh once the account is known, so the rooms start from your username.
-          key={account ? 'account' : 'none'}
-          path={path}
-          code={code}
-          initialName={account?.username ?? ''}
-          busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
-          error={conn.error && !conn.error.atTable ? conn.error.message : null}
-          go={go}
-          onJoin={(name, c, game, stakes, look) => conn.join(name, c, game, stakes, look)}
-          emoji={emoji}
-          onEmoji={setEmoji}
-        />
-        {/* The secret tables, once; then the week's free game, offered as you come in, whether to the lobby or straight to your table. */}
-        <Secrets />
-        <Weekly />
-      </PageChat>
+      <Navigate.Provider value={go}>
+        <PageChat conn={conn}>
+          <Lobby
+            // Afresh once the account is known, so the rooms start from your username.
+            key={account ? 'account' : 'none'}
+            path={pathname}
+            code={code}
+            initialName={account?.username ?? ''}
+            busy={conn.status === 'connecting' || conn.status === 'reconnecting'}
+            error={conn.error && !conn.error.atTable ? conn.error.message : null}
+            go={go}
+            onJoin={(name, c, game, stakes, look) => conn.join(name, c, game, stakes, look)}
+            emoji={emoji}
+            onEmoji={setEmoji}
+          />
+          {/* The secret tables, once; then the week's free game, offered as you come in, whether to the lobby or straight to your table. */}
+          <Secrets />
+          <Weekly />
+        </PageChat>
+      </Navigate.Provider>
     );
   }
 
@@ -161,6 +225,7 @@ function App({ children }: { children?: ComponentChildren }) {
   // from the menu's Games tab to another game's room.
   const leaveTo = (to: string) => {
     setSheet(false);
+    setRulesOpen(false);
     setTab('games');
     conn.leave(to);
     if (isStale()) return location.replace(to);
@@ -195,8 +260,8 @@ function App({ children }: { children?: ComponentChildren }) {
     if (me) bank = <ShoveltossBank me={me} net={table.nets[me.id]} />;
   } else if (table.game === 'slots') {
     const me = table.players.find(p => p.id === conn.playerId);
-    play = <SlotsPlay table={table} conn={conn} />;
-    if (me) bank = <TopbarBank net={table.nets[me.id]}><span class="topbar-label">Bankroll</span><span class="topbar-value">{money(me.bank)}</span></TopbarBank>;
+    play = <SlotsPlay table={table} conn={conn} onSpinning={setSlotSpinning} />;
+    if (me) bank = <SlotsBank me={me} net={table.nets[me.id]} spinning={slotSpinning} />;
   } else if (table.game === 'craps') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <CrapsPlay table={table} conn={conn} />;
@@ -211,6 +276,7 @@ function App({ children }: { children?: ComponentChildren }) {
   }
 
   return (
+    <Navigate.Provider value={go}>
     <div
       class={`app${theme ? ' themed' : ''}`}
       data-theme={theme ?? undefined}
@@ -224,6 +290,16 @@ function App({ children }: { children?: ComponentChildren }) {
         </span>
         {conn.status !== 'open' && <span class="conn-warn">Reconnecting…</span>}
         {bank}
+        {/* How to play this game: an icon on a phone, a labelled button on desktop. */}
+        <button
+          class="rules-btn"
+          onClick={() => setRulesOpen(true)}
+          aria-label="How to play"
+          title="How to play"
+        >
+          <CircleHelp size={18} aria-hidden="true" />
+          <span class="rules-label">Rules</span>
+        </button>
         {/* Leave the table: a labelled button on desktop, an exit icon on a phone. */}
         <button
           class="leave-btn"
@@ -280,6 +356,7 @@ function App({ children }: { children?: ComponentChildren }) {
         </div>
       )}
       {conn.objectiveNote && <ObjectiveDoneNote key={conn.objectiveNote.id} note={conn.objectiveNote} onDone={conn.dismissObjectiveNote} />}
+      {rulesOpen && <GameRules game={table.game} onClose={() => setRulesOpen(false)} />}
       <Secrets />
       <Weekly />
       {conn.buyback && (
@@ -294,11 +371,12 @@ function App({ children }: { children?: ComponentChildren }) {
           onClose={conn.dismissUnlocked}
           onViewCollection={() => {
             conn.dismissUnlocked();
-            location.href = '/profile';
+            go('/profile');
           }}
         />
       )}
     </div>
+    </Navigate.Provider>
   );
 }
 
@@ -311,13 +389,7 @@ render(
     <UpdateBar />
     {
   // Production builds leave out the card gallery and game previews.
-  path === '/leaderboard' ? (
-    <App><LeaderboardPage /></App>
-  ) : path === '/profile' ? (
-    <App><ProfilePage /></App>
-  ) : /^\/p\/[^/]+$/.test(path) ? (
-    <App><PlayerPage id={decodeURIComponent(path.slice(3)).toUpperCase()} /></App>
-  ) : import.meta.env.DEV && path === '/cards' ? (
+  import.meta.env.DEV && path === '/cards' ? (
     <CardGallery />
   ) : import.meta.env.DEV && path === '/holdem' ? (
     <HoldemPreview />

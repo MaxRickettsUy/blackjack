@@ -37,7 +37,7 @@ function Game({ name, net, four, children }: { name: string; net: number; four?:
 export function RecordStats({ record }: { record: PlayerRecord }) {
   const { stats, holdem, roulette, craps, shoveltoss, baccarat, slots } = record;
   const rounds = stats.hands + (slots?.spins ?? 0) + (holdem?.hands ?? 0) + (roulette?.spins ?? 0) + (craps?.hands ?? 0) + (shoveltoss?.tosses ?? 0) + (baccarat?.rounds ?? 0);
-  if (rounds === 0) return <p class="profile-note">No hands played yet.</p>;
+  if (rounds === 0) return <p class="profile-note">No rounds played yet.</p>;
   return (
     <section class="stats" aria-label="Stats">
       <div class="stats-row stats-overall four">
@@ -47,6 +47,21 @@ export function RecordStats({ record }: { record: PlayerRecord }) {
         <Stat value={record.objectives} label={record.objectives === 1 ? 'Objective done' : 'Objectives done'} />
       </div>
       <ul class="stats-games">
+        {slots && slots.spins > 0 && (
+          <Game name="Le Shoppe De Sloppe" net={slots.net} four>
+            <Stat value={slots.spins} label="Paid spins" />
+            <Stat value={slots.bonuses} label="Bonuses" />
+            <Stat value={pct(slots.won, slots.spins)} label="Won" />
+            <Stat value={money(slots.biggestWin)} label="Best round" />
+          </Game>
+        )}
+        {shoveltoss && shoveltoss.tosses > 0 && (
+          <Game name="Shoveltoss" net={shoveltoss.net}>
+            <Stat value={shoveltoss.tosses} label="Tosses" />
+            <Stat value={pct(shoveltoss.won, shoveltoss.tosses)} label="Won" />
+            <Stat value={shoveltoss.sticks} label={shoveltoss.sticks === 1 ? 'Stick hit' : 'Sticks hit'} />
+          </Game>
+        )}
         {stats.hands > 0 && (
           <Game name="Blackjack" net={record.blackjackNet}>
             <Stat value={stats.hands} label="Hands" />
@@ -81,21 +96,6 @@ export function RecordStats({ record }: { record: PlayerRecord }) {
             <Stat value={pct(craps.won, craps.hands)} label="Won" />
             <Stat value={craps.pointsMade} label="Points made" />
             <Stat value={`${craps.longestHand} throws`} label="Longest roll" />
-          </Game>
-        )}
-        {slots && slots.spins > 0 && (
-          <Game name="Le Shoppe De Sloppe" net={slots.net} four>
-            <Stat value={slots.spins} label="Paid spins" />
-            <Stat value={slots.bonuses} label="Bonuses" />
-            <Stat value={pct(slots.won, slots.spins)} label="Won" />
-            <Stat value={money(slots.biggestWin)} label="Best round" />
-          </Game>
-        )}
-        {shoveltoss && shoveltoss.tosses > 0 && (
-          <Game name="Shoveltoss" net={shoveltoss.net}>
-            <Stat value={shoveltoss.tosses} label="Tosses" />
-            <Stat value={pct(shoveltoss.won, shoveltoss.tosses)} label="Won" />
-            <Stat value={shoveltoss.sticks} label={shoveltoss.sticks === 1 ? 'Stick hit' : 'Sticks hit'} />
           </Game>
         )}
       </ul>

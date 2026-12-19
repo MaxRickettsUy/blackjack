@@ -3,8 +3,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { LOOKS, LOOK_IDS, SECRET_HINTS, hintOf, isLookId, lookBack } from '../../shared/looks.ts';
 import type { PlayerRecord, Profile } from '../../shared/types.ts';
 import { money } from '../format.ts';
+import { navClick, useNavigate } from '../nav.ts';
 import { accountCall, logOut, playerToken, saveNameAndIcon, savedEmoji, savedName, setAccount } from '../net.ts';
 import { IconPicker, NameIcon } from './Emoji.tsx';
+import { LobbyLinks } from './Lobby.tsx';
 import { RecordStats } from './Stats.tsx';
 import { BackToTable, PageBar } from './PageBar.tsx';
 import { LoginForm, NO_RESET } from './SignUp.tsx';
@@ -186,6 +188,7 @@ function ProfileDetails({
   heading: 'h1' | 'h2';
   tile: number;
 }) {
+  const go = useNavigate();
   // Before you've sat down there's no profile on the server, but a name and icon you've set are
   // kept on this device; they're shown (and edited) from there.
   const [local, setLocal] = useState({ name: savedName(), emoji: savedEmoji() });
@@ -252,7 +255,7 @@ function ProfileDetails({
           {found.map(({ look, code }) => (
             <li key={look} class="collection-item">
               {/* A back you've found takes you back to its table. */}
-              <a class="collection-link" href={`/t/${code}`} title={`Play at the ${LOOKS[look].name.toLowerCase()}`}>
+              <a class="collection-link" href={`/t/${code}`} onClick={navClick(`/t/${code}`, go)} title={`Play at the ${LOOKS[look].name.toLowerCase()}`}>
                 <BackTile src={lookBack(look)} size={tile} />
                 <span class="collection-name">{LOOKS[look].name}</span>
                 <span class="collection-code">{code}</span>
@@ -416,9 +419,10 @@ export function ProfilePage() {
   }, []);
   return (
     <>
-      <PageBar home="wordmark" narrow profile={false} extra={<BackToTable />} />
+      <PageBar home="wordmark" title="Profile" narrow profile={false} extra={<BackToTable />} />
       <main class="lb-page profile-page">
         <ProfileDetails profile={profile} setProfile={setProfile} heading="h1" tile={84} />
+        <LobbyLinks profile={false} leaderboard={false} />
       </main>
     </>
   );
@@ -429,6 +433,7 @@ export function ProfilePage() {
  * all time, how many secret tables they've found (not which), and their stats for each game.
  */
 export function PlayerPage({ id }: { id: string }) {
+  const go = useNavigate();
   const [player, setPlayer] = useState<PlayerRecord | null | undefined>(undefined);
   useEffect(() => {
     fetch(`/api/players/${encodeURIComponent(id)}`)
@@ -441,7 +446,7 @@ export function PlayerPage({ id }: { id: string }) {
   }, [player]);
   return (
     <>
-      <PageBar home="wordmark" narrow extra={<BackToTable />} />
+      <PageBar home="wordmark" title={player?.name ?? 'Player'} narrow extra={<BackToTable />} />
       <main class="lb-page profile-page">
         <div class="profile">
           {player === undefined ? (
@@ -450,7 +455,10 @@ export function PlayerPage({ id }: { id: string }) {
             <>
               <h1 class="profile-name">Player not found</h1>
               <p class="profile-note">
-                There's no player with the ID {id}. <a href="/leaderboard">See the leaderboard</a>
+                There's no player with the ID {id}.{' '}
+                <a href="/leaderboard" onClick={navClick('/leaderboard', go)}>
+                  See the leaderboard
+                </a>
               </p>
             </>
           ) : (
@@ -475,6 +483,7 @@ export function PlayerPage({ id }: { id: string }) {
             </>
           )}
         </div>
+        <LobbyLinks profile={false} leaderboard={false} />
       </main>
     </>
   );

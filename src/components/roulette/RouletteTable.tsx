@@ -221,7 +221,7 @@ export function RouletteTable({
           result={result}
           wonSpots={wonSpots}
           wide={wide}
-          corners={onReact ? [<ChatButton key="chat" onSay={onReact} />, <ReactButton key="react" onReact={onReact} />] : undefined}
+          corners={wide && onReact ? [<ChatButton key="chat" onSay={onReact} />, <ReactButton key="react" onReact={onReact} />] : undefined}
         />
         {/* The winnings, from each winning spot to the badge of whoever bet it, as at the other games. */}
         <div class="rl-payouts" aria-hidden="true">
@@ -245,6 +245,12 @@ export function RouletteTable({
           </div>
         )}
       </div>
+      {!wide && onReact && (
+        <div class="rl-corners">
+          <ChatButton onSay={onReact} />
+          <ReactButton onReact={onReact} />
+        </div>
+      )}
     </section>
   );
 }

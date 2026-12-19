@@ -16,7 +16,7 @@
 .sl-tools { z-index: 3; }
 .sl-room button, .sl-tools select { cursor:pointer; }
 .sl-room button:disabled { cursor:default; }
-.sl-tools > button,.sl-tools select,.sl-info button,.sl-friends button,.sl-rules button {
+.sl-tools > button,.sl-tools select,.sl-info button,.sl-friends button {
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -25,16 +25,12 @@
   min-width:34px;
   padding:0 9px;
   font:600 14px var(--sans);
-  color:#ffe6ab;
-  background:#230f0bbb;
-  border:1px solid #916738;
+  color:var(--brass-hi);
+  background:rgb(27 15 11 / 0.78);
+  border:1px solid rgb(201 164 92 / 0.45);
   border-radius:20px;
 }
 .sl-tools > button[aria-pressed=false] { opacity:.55; text-decoration:line-through; }
-.sl-tools .react-fab { position:relative; inset:auto; }
-.sl-tools .react-toggle { width:34px; height:34px; color:#ffe6ab; }
-.sl-tools .react-pop { position:absolute; top:40px; right:-10px; }
-.sl-tools .chat-pop { right:-43px; }
 .sl-room .reactions { left:50%; top:68%; }
 .sl-friends button[aria-pressed=true],.sl-room .sl-info button { background:#ffdc90; color:#351608; }
 .sl-jackpot {
@@ -82,10 +78,18 @@
   color:#fff8c8;
   text-shadow:0 .45cqw #701200, 0 0 2.2cqw #ffbe26;
 }
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   .sl-jackpot-last { display:none; }
 }
-.sl-info { min-height:32px; font-size:clamp(13px,2vw,16px); font-weight:600; }
+.sl-info { min-height:36px; font-size:clamp(13px,2vw,16px); font-weight:600; width:min(100%, 960px); padding-inline:10px; }
+.sl-info.has-corners { display:grid; grid-template-columns:36px 1fr 36px; align-items:center; gap:8px; }
+.sl-info-mid { display:flex; align-items:center; justify-content:center; gap:7px; flex-wrap:wrap; text-align:center; }
+.sl-corner { position:relative; z-index:4; display:flex; }
+.sl-corner-right { justify-content:flex-end; }
+.sl-corner .react-fab { position:relative; inset:auto; }
+.sl-corner .react-toggle { width:34px; height:34px; color:var(--brass-hi); }
+.sl-corner .react-pop { position:absolute; bottom:calc(100% + 6px); right:0; }
+.sl-corner-left .react-pop { left:0; right:auto; }
 .sl-fit {
   flex:1;
   width:100%;
@@ -221,22 +225,9 @@
   animation:sl-rain 1.2s calc(var(--i) * .043s) ease-in infinite;
 }
 @keyframes sl-rain { to { top:105%; transform:rotate(400deg); } }
-.sl-rules {
-  position:relative;
-  width:min(92vw,480px);
-  border:1px solid var(--brass);
-  border-radius:20px;
-  background:#21110c;
-  color:#ffe9c2;
-  padding:24px;
-}
-.sl-rules::backdrop { background:#100705bc; }
-.sl-rules button { float:right; padding:0; }
-.sl-rules h2,.sl-rules h3 { font-family:var(--serif); font-style:italic; margin:0; color:var(--brass-hi); }
-.sl-rules p { margin:7px 0 16px; }
-.sl-pays { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:14px; }
-.sl-pays span { text-transform:capitalize; padding:4px 12px; background:#043326; border-radius:6px; }
-.sl-pays b { float:right; color:#ffce51; }
+.sl-pays { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0 4px; }
+.sl-pays span { text-transform:capitalize; padding:6px 12px; background:rgb(0 0 0 / 0.25); border:1px solid var(--hair); border-radius:8px; }
+.sl-pays b { float:right; color:var(--brass-hi); }
 
 /* The portrait frame has its own stage, with the cast alongside a taller grid. */
 @container (aspect-ratio < 1/1) {
@@ -304,8 +295,7 @@
   .sl-trough { transition:none; }
 }
 
-/* The server has settled already. Reveal the new total after the last cascade. */
-.app:has(.sl-room[data-spinning]) .topbar-bank { visibility:hidden; }
+/* The server has settled already. Keep the buyback button hidden until the last cascade lands. */
 .sl-room[data-spinning] > .btn { visibility:hidden; }
 
 /* Two staggered hops as the food hits the trough. On a rack win the diners freeze. */
@@ -394,7 +384,7 @@
 
 /* Keep the controls near the cabinet on tall phones. Preserve room for the side art
    when a bonus, a buyback or a second row of player names takes up extra space. */
-@media (orientation: portrait) and (max-width: 600px) {
+@media (orientation: portrait) and (max-width: 560px) {
   .sl-room { justify-content:safe center; }
   .sl-fit { min-height:110vw; max-height:143vw; }
 }

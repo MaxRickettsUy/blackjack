@@ -591,8 +591,9 @@ function api(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   // The build being served, so a page left open across a deploy knows it's out of date.
   if (req.method === 'GET' && path === '/api/build') return reply(200, { build: BUILD });
-  if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile', '/api/objectives'].includes(path)) return reply(404, { error: 'Not found' });
+  if (req.method !== 'GET' || !['/api/leaderboard', '/api/tables', '/api/profile', '/api/objectives', '/api/jackpot'].includes(path)) return reply(404, { error: 'Not found' });
   if (!apiReads.take(clientIp(req))) return reply(429, { error: 'Too many requests. Try again in a minute.' });
+  if (path === '/api/jackpot') return reply(200, jackpot.view());
   if (path === '/api/tables') {
     // Development lists every table, private and full ones too (themed tables first), so they
     // can be opened from the lobby while working on them. Production lists public tables with a

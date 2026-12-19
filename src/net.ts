@@ -429,7 +429,8 @@ export function useConnection(): Connection {
           setPlayerId(msg.playerId);
           if (wanted.current && wanted.current !== 'chat') wanted.current.code = msg.code;
           store(TABLE_KEY, msg.code);
-          if (location.pathname !== `/t/${msg.code}`) history.replaceState(null, '', `/t/${msg.code}`);
+          const onStandalone = /^\/(leaderboard|profile|p\/[^/]+)\/?$/.test(location.pathname);
+          if (!onStandalone && location.pathname !== `/t/${msg.code}`) history.replaceState(null, '', `/t/${msg.code}`);
           break;
         case 'state':
           setSkew(msg.state.now - Date.now());

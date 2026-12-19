@@ -5,7 +5,6 @@ import type { Reaction } from '../../net.ts';
 import { ChipStack, POKER_DENOMINATIONS } from '../Chip.tsx';
 import { ChatButton, NameIcon, ReactButton, Reactions } from '../Emoji.tsx';
 import type { SeatBets } from '../roulette/Layout.tsx';
-import { CrapsRules } from './CrapsRules.tsx';
 import { Die, DicePair, FeltDice } from './Dice.tsx';
 import { Felt, targetOf } from './Felt.tsx';
 
@@ -202,7 +201,6 @@ export function CrapsTable({
   const wide = useWide(area);
   const payouts = usePayouts(view, me, area);
   const flick = useFlick(onThrow);
-  const [rules, setRules] = useState(false);
   const seats: SeatBets[] = view.players.map((p) => ({ seat: p.seat, mine: p.id === me, npc: p.npc, bets: p.id === me && mine ? mine : p.bets }));
   const won = useMemo(() => {
     if (view.phase !== 'result') return new Set<string>();
@@ -274,7 +272,6 @@ export function CrapsTable({
           won={won}
           wide={wide}
           corners={onReact ? [<ChatButton key="chat" onSay={onReact} />, <ReactButton key="react" onReact={onReact} />] : undefined}
-          onRules={() => setRules(true)}
         />
         {diceOnFelt && <FeltDice dice={view.dice} phase={view.phase} throws={view.throws} size={wide ? 40 : 30} />}
         <div class="rl-reaction-layer">
@@ -292,7 +289,6 @@ export function CrapsTable({
           </div>
         ))}
       </div>
-      {rules && <CrapsRules onClose={() => setRules(false)} />}
     </section>
   );
 }

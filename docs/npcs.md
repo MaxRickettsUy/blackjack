@@ -219,7 +219,7 @@ Before every throw, each NPC says what it would like to change on the felt, and 
 | Hardway dreamer | 2 | $5 or $10 | Pass with about one times odds, every Hardway at a fifth of their unit, and a Yo 40% of the time when shooting |
 
 - **Sitting out:** a line bettor skips a come-out 8% of the time, unless they're shooting.
-- **Shooting:** an NPC handed the dice on a come-out bets the line first (the table minimum, for the Place bettors). They throw 1 to 5 seconds after the Roll button wakes, so 4 to 8 seconds after betting opens, or at once when every person at the table has pressed **Ready**. They never throw with no person connected.
+- **Shooting:** an NPC handed the dice on a come-out bets the line first (the table minimum, for the Place bettors). They throw 12 to 17 seconds after the Roll button wakes, so 15 to 20 seconds after betting opens, or at once when every person at the table has pressed **Ready**. They never throw with no person connected.
 
 ## Shoveltoss NPCs
 

@@ -820,9 +820,9 @@ describe('NPCs', () => {
     assert.ok(playAlone('hardway', true).placed.includes('yo'));
   });
 
-  test('an NPC shooter throws 4 to 8 seconds after betting opens, or at once when everyone is ready', async () => {
+  test('an NPC shooter throws 15 to 20 seconds after betting opens, or at once when everyone is ready', async () => {
     const { room, shooter } = setup({ npcs: true });
-    // At 0.1, NPCs take the open seats and wait 1.4 s past Roll waking.
+    // At 0.1, NPCs take the open seats and wait 12.5 s past Roll waking.
     mock.method(Math, 'random', () => 0.1);
     room.join('t-ana', 'Ana', 'UTC');
     const npcs = [...room.players.values()].filter((p) => p.npc);
@@ -831,7 +831,7 @@ describe('NPCs', () => {
     assert.equal(room.view().deadline, null, "and doesn't throw with nobody watching");
     room.connect('t-ana');
     assert.ok(room.players.get(shooter()!)!.bets.pass || room.players.get(shooter()!)!.bets.dont, 'the shooter bet the line');
-    await pass(TIMING.rollWakes + 1_350);
+    await pass(TIMING.rollWakes + 12_450);
     assert.equal(room.phase, 'betting');
     await pass(100);
     assert.equal(room.phase, 'throwing', 'they threw');

@@ -52,7 +52,7 @@ export const TIMING = {
   shooterClock: 20_000, // from then until the stickman throws for them (or the dice pass, on a come-out)
   throw: 1_500, // the dice tumbling, with nobody told how they'll land
   result: 3_000, // the throw called and the felt settled, before betting opens again
-  npcThrow: [1_000, 5_000], // an NPC shooter's wait after Roll wakes: 4 to 8 seconds after betting opens
+  npcThrow: [12_000, 17_000], // an NPC shooter's wait after Roll wakes: 15 to 20 seconds after betting opens
 };
 
 /** Missed throws in a row before the dice pass to the next shooter. */

@@ -70,3 +70,5 @@ export function useTotalsToggle(what: 'total' | 'hand name') {
  * off by default; switched in the craps table menu.
  */
 export const useDiceOnFelt = () => useBoolSetting('holecard.diceOnFelt', false);
+
+export const useSlotMusic = () => useBoolSetting('holecard.slotMusic', true);

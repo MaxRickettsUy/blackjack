@@ -37,6 +37,9 @@ import { HoldemBank, HoldemPlay, HoldemSeatSettings } from './games/holdem.tsx';
 import { CrapsBank, CrapsPlay, CrapsSeatSettings } from './games/craps.tsx';
 import { ShoveltossBank, ShoveltossPlay } from './games/shoveltoss.tsx';
 import { BaccaratBank, BaccaratPlay } from './games/baccarat.tsx';
+import { SlotsPlay } from './games/slots.tsx';
+import { SlotsPreview } from './components/slots/SlotsPreview.tsx';
+import { TopbarBank } from './components/TopbarBank.tsx';
 import { BaccaratPreview } from './components/baccarat/BaccaratPreview.tsx';
 import { RouletteBank, RoulettePlay } from './games/roulette.tsx';
 import { UpdateBar, isStale, watchBuild } from './build.tsx';
@@ -113,7 +116,7 @@ function App({ children }: { children?: ComponentChildren }) {
 
   useEffect(() => {
     const me = conn.table?.players.find((p) => p.id === conn.playerId);
-    // Your chips at this table: blackjack's bankroll (or stack), your Hold'em stack, or your bankroll at roulette, craps, Shoveltoss and baccarat.
+    // Blackjack uses the bankroll or table stack, Hold’em uses chips, and the other games use the bankroll.
     const chips = me ? ('bankroll' in me ? me.bankroll : 'stack' in me ? me.stack : me.bank) : null;
     // Away from a table, the lobby names its own page.
     if (conn.table) document.title = `Table ${conn.table.code}${chips !== null ? ` (${money(chips)})` : ''}`;
@@ -190,6 +193,10 @@ function App({ children }: { children?: ComponentChildren }) {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <ShoveltossPlay table={table} conn={conn} />;
     if (me) bank = <ShoveltossBank me={me} net={table.nets[me.id]} />;
+  } else if (table.game === 'slots') {
+    const me = table.players.find(p => p.id === conn.playerId);
+    play = <SlotsPlay table={table} conn={conn} />;
+    if (me) bank = <TopbarBank net={table.nets[me.id]}><span class="topbar-label">Bankroll</span><span class="topbar-value">{money(me.bank)}</span></TopbarBank>;
   } else if (table.game === 'craps') {
     const me = table.players.find((p) => p.id === conn.playerId);
     play = <CrapsPlay table={table} conn={conn} />;
@@ -303,7 +310,7 @@ render(
     {/* The new-version bar, over any page. */}
     <UpdateBar />
     {
-  // The card gallery and the Hold'em, roulette, craps, Shoveltoss and baccarat previews are development tools: production builds leave them out.
+  // Production builds leave out the card gallery and game previews.
   path === '/leaderboard' ? (
     <App><LeaderboardPage /></App>
   ) : path === '/profile' ? (
@@ -320,6 +327,8 @@ render(
     <CrapsPreview />
   ) : import.meta.env.DEV && path === '/shoveltoss-preview' ? (
     <ShoveltossPreview />
+  ) : import.meta.env.DEV && path === '/slots-preview' ? (
+    <SlotsPreview />
   ) : import.meta.env.DEV && path === '/baccarat-preview' ? (
     <BaccaratPreview />
   ) : import.meta.env.DEV && path === '/shoveltoss-art' ? (
@@ -328,7 +337,7 @@ render(
     <App />
   )}
     {/* A first visit picks a username (or logs in) on any page but the development tools. */}
-    {!/^\/(cards|holdem|roulette-preview|craps-preview|shoveltoss-preview|baccarat-preview|shoveltoss-art)$/.test(path) && <FirstVisit />}
+    {!/^\/(cards|holdem|roulette-preview|craps-preview|shoveltoss-preview|slots-preview|baccarat-preview|shoveltoss-art)$/.test(path) && <FirstVisit />}
   </>,
   document.getElementById('app')!,
 );

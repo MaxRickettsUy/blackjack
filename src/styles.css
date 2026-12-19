@@ -10004,3 +10004,7 @@ button.c-ring {
 .objective-note-label {
   font-size: 15px;
 }
+
+.art-scene.art-slots {
+  background: url('/art/slots/door.jpg') center 39% / cover no-repeat;
+}

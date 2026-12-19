@@ -181,6 +181,7 @@ export function sampleProfile(over: Partial<Profile> = {}): Profile {
     holdem: { hands: 86, won: 21, showdowns: 30, biggestPot: 412, net: 136 },
     roulette: { spins: 40, won: 15, biggestWin: 175, net: -60 },
     craps: { hands: 18, won: 7, pointsMade: 3, longestHand: 14, biggestWin: 120, net: 45 },
+    slots: { spins: 72, freeSpins: 10, bonuses: 1, won: 9, biggestWin: 125, net: 30 },
     shoveltoss: { tosses: 30, won: 16, sticks: 2, biggestWin: 110, net: 25 },
     baccarat: { rounds: 24, won: 11, naturals: 5, biggestWin: 90, net: -20 },
     // What's left of the profit once the other games' nets are taken out.

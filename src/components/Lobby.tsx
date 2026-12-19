@@ -14,7 +14,7 @@ import { Die } from './craps/Dice.tsx';
 /*
  * The front of the casino, in three rooms:
  *   /          the entrance: a door for each game, and joining by code
- *   /blackjack, /poker, /baccarat, /roulette, /craps, /shoveltoss
+ *   /blackjack, /poker, /baccarat, /roulette, /craps, /shoveltoss, /slots
  *              a game's own room: its house rules, its open tables, and opening a new one
  *   /t/CODE    an invite: pick a name and sit down at that table
  */
@@ -53,8 +53,17 @@ interface GameInfo {
   exclusive?: boolean;
 }
 
-/** The casino's games (docs/casino-plan.md, 1.6), Shoveltoss, our own, first. */
+/** The casino's games (docs/casino-plan.md, 1.6), our newest game first. */
 export const GAMES: GameInfo[] = [
+  {
+    game: 'slots',
+    path: '/slots',
+    name: 'Le Shoppe De Sloppe',
+    tagline: 'Slots with cascading ingredients and a midnight feast',
+    blurb: 'Spin your own reels, fill the trough and watch friends play their bonuses.',
+    stakes: 'Spins from $1',
+    exclusive: true,
+  },
   {
     game: 'shoveltoss',
     path: '/shoveltoss',
@@ -251,7 +260,7 @@ function whoIsPlaying(tables: TableListing[] | null, game: GameKind): string | n
 }
 
 /** A small scene of each game's table: the felt and a few cards, drawn for its door and its room. */
-const ART: Record<Exclude<GameKind, 'roulette' | 'craps' | 'shoveltoss'>, Card[]> = {
+const ART: Record<Exclude<GameKind, 'roulette' | 'craps' | 'shoveltoss' | 'slots'>, Card[]> = {
   blackjack: [
     { id: 'art-a', rank: 'A', suit: 'S' },
     { id: 'art-k', rank: 'K', suit: 'H' },
@@ -271,6 +280,9 @@ const ART: Record<Exclude<GameKind, 'roulette' | 'craps' | 'shoveltoss'>, Card[]
 };
 
 export function GameArt({ game }: { game: GameKind }) {
+  if (game === 'slots') {
+    return <div class="art art-shoveltoss" aria-hidden="true"><div class="art-felt"><div class="art-scene art-slots" /></div></div>;
+  }
   if (game === 'shoveltoss') {
     return (
       <div class="art art-shoveltoss" aria-hidden="true">
@@ -756,14 +768,25 @@ function GameRoom({
             <h2 class="open-title">Open your own</h2>
             <p class="room-open-copy">A fresh table with its own code. Anyone with the link can sit down.</p>
             {holdem && <StakesPicker stakes={stakes} onPick={pickStakes} />}
-            <LookPicker looks={looks} look={look} onPick={setLook} />
+            {info.game !== 'slots' && <LookPicker looks={looks} look={look} onPick={setLook} />}
             <button class="btn primary large" disabled={busy}>
-              {busy ? 'Finding your seat…' : holdem ? `Open a ${stakesName} table` : `Open a ${info.game === 'shoveltoss' ? info.name : info.name.toLowerCase()} table`}
+              {busy ? 'Finding your seat…' : info.game === 'slots' ? 'Open a slots table' : holdem ? `Open a ${stakesName} table` : `Open a ${info.game === 'shoveltoss' ? info.name : info.name.toLowerCase()} table`}
             </button>
             <LobbyError error={error} />
           </form>
 
           {/* The game's rules, after the tables and Open your own: under the tables on a wide screen, last on a phone. */}
+          {info.game === 'slots' && (
+            <section class="room-how">
+              <h2 class="open-title">How to play</h2>
+              <ol>
+                <li>Choose a bet from $1 to $50. Nine matching ingredients anywhere on the reels pay.</li>
+                <li>Matches fall into the trough. Each cascade adds 1× to the multiplier, up to 12×.</li>
+                <li>Golden domes reveal wilds or doubles. Three give 10 free spins with a lasting multiplier. Four or more start Le Grand Buffet at 5×.</li>
+              </ol>
+              <p class="room-how-note">Six friends can play independently. Select a name to watch their machine.</p>
+            </section>
+          )}
           {info.game === 'craps' && <CrapsHow />}
           {info.game === 'shoveltoss' && <ShovelHow />}
           {info.game === 'baccarat' && <BaccaratHow />}

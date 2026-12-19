@@ -1,6 +1,6 @@
 # buddies.casino
 
-Multiplayer casino games in the browser: blackjack, Texas Hold'em, baccarat, roulette, craps and Shoveltoss, a game of our own. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game.
+Multiplayer casino games in the browser: blackjack, Texas Hold'em, baccarat, roulette, craps, slots and Shoveltoss, a game of our own. One person opens a table and shares the four-letter code or invite link. Friends sit down, and each plays from their own running bankroll, shared across every game.
 
 ## Run it
 
@@ -25,6 +25,7 @@ To play with friends on other networks, deploy it to any host that runs a long-l
 
 | Game | | Rules, bets and how a round goes |
 |---|---|---|
+| Le Shoppe De Sloppe | Six-reel slots with cascading ingredients, free spins and a shared lounge | [docs/games/slots.md](docs/games/slots.md) |
 | Shoveltoss | A game of our own: bet on how a shovel lands in a pit of dirt | [docs/games/shoveltoss.md](docs/games/shoveltoss.md) |
 | Blackjack | Up to five against the dealer, with three side bets | [docs/games/blackjack.md](docs/games/blackjack.md) |
 | Texas Hold'em | No-limit poker for up to six | [docs/games/holdem.md](docs/games/holdem.md) |
@@ -37,7 +38,7 @@ To play with friends on other networks, deploy it to any host that runs a long-l
 - [docs/lobby.md](docs/lobby.md): the entrance and each game's room, opening and listing tables, the leaderboard, profiles, global chat, icons and reactions
 - [docs/money.md](docs/money.md): your bankroll, buybacks and table stacks
 - [docs/secret-tables.md](docs/secret-tables.md): the secret tables, your collection of card backs, and table looks
-- [docs/npcs.md](docs/npcs.md): the house players at every game, with every number. In short, they fill empty seats at busy times by the players' local clock, give a seat up the moment a person needs it, never start a hand on their own, play with their own money, are marked with a robot at the table, and aren't saved.
+- [docs/npcs.md](docs/npcs.md): the house players at the tables with NPCs, with every number. In short, they fill empty seats at busy times by the players' local clock, give a seat up the moment a person needs it, never start a hand on their own, play with their own money, are marked with a robot at the table, and aren't saved.
 
 ## For developers
 

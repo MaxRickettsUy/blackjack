@@ -35,8 +35,8 @@ function Game({ name, net, four, children }: { name: string; net: number; four?:
  * game they've played, with what they're up or down at it.
  */
 export function RecordStats({ record }: { record: PlayerRecord }) {
-  const { stats, holdem, roulette, craps, shoveltoss, baccarat } = record;
-  const rounds = stats.hands + (holdem?.hands ?? 0) + (roulette?.spins ?? 0) + (craps?.hands ?? 0) + (shoveltoss?.tosses ?? 0) + (baccarat?.rounds ?? 0);
+  const { stats, holdem, roulette, craps, shoveltoss, baccarat, slots } = record;
+  const rounds = stats.hands + (slots?.spins ?? 0) + (holdem?.hands ?? 0) + (roulette?.spins ?? 0) + (craps?.hands ?? 0) + (shoveltoss?.tosses ?? 0) + (baccarat?.rounds ?? 0);
   if (rounds === 0) return <p class="profile-note">No hands played yet.</p>;
   return (
     <section class="stats" aria-label="Stats">
@@ -81,6 +81,14 @@ export function RecordStats({ record }: { record: PlayerRecord }) {
             <Stat value={pct(craps.won, craps.hands)} label="Won" />
             <Stat value={craps.pointsMade} label="Points made" />
             <Stat value={`${craps.longestHand} throws`} label="Longest roll" />
+          </Game>
+        )}
+        {slots && slots.spins > 0 && (
+          <Game name="Le Shoppe De Sloppe" net={slots.net} four>
+            <Stat value={slots.spins} label="Paid spins" />
+            <Stat value={slots.bonuses} label="Bonuses" />
+            <Stat value={pct(slots.won, slots.spins)} label="Won" />
+            <Stat value={money(slots.biggestWin)} label="Best round" />
           </Game>
         )}
         {shoveltoss && shoveltoss.tosses > 0 && (

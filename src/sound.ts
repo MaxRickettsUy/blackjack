@@ -669,3 +669,28 @@ export function useBaccaratSounds(
     }
   }, [table.round, table.phase, table.hands.player.length, table.hands.banker.length, table.hands.player.filter((c) => !c.hidden).length, table.hands.banker.filter((c) => !c.hidden).length]);
 }
+
+/** Slots voices share the table's volume, mute switch and user-gesture audio unlock. */
+export function slotTone(hz: number, seconds: number, volume: number, type: OscillatorType = 'sine', end = hz, delay = 0) {
+  if (!canPlay()) return;
+  const c = ctx!;
+  const start = c.currentTime + delay;
+  const wave = c.createOscillator();
+  const gain = c.createGain();
+  wave.type = type;
+  wave.frequency.setValueAtTime(hz, start);
+  wave.frequency.exponentialRampToValueAtTime(end, start + seconds);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(volume * VOLUME, start + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
+  wave.connect(gain).connect(c.destination);
+  wave.start(start);
+  wave.stop(start + seconds);
+}
+
+export function slotRoll() {
+  if (!canPlay()) return;
+  for (let i = 0; i < 8; i++) {
+    swish(ctx!.currentTime + 0.07 * i, { from: 700, to: 150, q: 0.9, gain: 0.28, attack: 0.02, decay: 0.14 });
+  }
+}

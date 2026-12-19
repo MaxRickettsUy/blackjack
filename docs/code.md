@@ -11,9 +11,10 @@ Each game's rules, table and screens sit in files of their own, under the game's
 | [Baccarat](games/baccarat.md) | `shared/baccarat.ts` | `server/baccarat/` | `src/games/baccarat.tsx`, `src/components/baccarat/` | `baccarat` |
 | [Roulette](games/roulette.md) | `shared/roulette.ts` | `server/roulette/` | `src/games/roulette.tsx`, `src/components/roulette/` | `roulette` |
 | [Craps](games/craps.md) | `shared/craps.ts` | `server/craps/` | `src/games/craps.tsx`, `src/components/craps/` | `craps` |
+| [Le Shoppe De Sloppe](games/slots.md) | `shared/slots.ts` | `server/slots/` | `src/games/slots.tsx`, `src/components/slots/` | `slots` |
 | [Shoveltoss](games/shoveltoss.md) | `shared/shoveltoss.ts` | `server/shoveltoss/` | `src/games/shoveltoss.tsx`, `src/components/shoveltoss/` | `shoveltoss` |
 
-Blackjack came first, so its files sit at the top of `server/` and `src/components/` rather than in a folder of its own. Each server folder has a `room.ts` (the table) and an `npc.ts` (its house players); Hold'em adds `hand.ts`, one hand from the blinds to the showdown. Tests are `test/<name>.test.ts`.
+Blackjack came first, so its files sit at the top of `server/` and `src/components/` rather than in a folder of its own. Slots has a room and a spin resolver, with independent human players. Each other server folder has a `room.ts` (the table) and an `npc.ts` (its house players); Hold'em adds `hand.ts`, one hand from the blinds to the showdown. Tests are `test/<name>.test.ts`.
 
 ## The server
 
@@ -35,7 +36,7 @@ Blackjack came first, so its files sit at the top of `server/` and `src/componen
 
 ## Previews and stories
 
-In development, each table has a preview with pretend players, for working on its design: `/holdem`, `/roulette-preview`, `/craps-preview`, `/shoveltoss-preview` and `/baccarat-preview`. `/cards` shows every card face and back. `pnpm storybook` shows the components on their own, from the `*.stories.tsx` files beside them.
+In development, each table has a preview with pretend players, for working on its design: `/holdem`, `/roulette-preview`, `/craps-preview`, `/shoveltoss-preview`, `/baccarat-preview` and `/slots-preview`. `/cards` shows every card face and back. `pnpm storybook` shows the components on their own, from the `*.stories.tsx` files beside them.
 
 ## Adding a game
 

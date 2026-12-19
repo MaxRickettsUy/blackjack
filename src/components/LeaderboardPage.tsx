@@ -8,7 +8,7 @@ import { BackToTable, PageBar } from './PageBar.tsx';
 
 /** What a view counts: hands at the card games and craps (a shooter's hand), spins at roulette, tosses at Shoveltoss, and rounds of baccarat or of any overall. */
 const unit = (game: LeaderGame): [string, string] =>
-  game === 'roulette' ? ['spin', 'spins'] : game === 'shoveltoss' ? ['toss', 'tosses'] : game === 'all' || game === 'baccarat' ? ['round', 'rounds'] : ['hand', 'hands'];
+  game === 'roulette' || game === 'slots' ? ['spin', 'spins'] : game === 'shoveltoss' ? ['toss', 'tosses'] : game === 'all' || game === 'baccarat' ? ['round', 'rounds'] : ['hand', 'hands'];
 
 function Row({ row, game }: { row: LeaderRow; game: LeaderGame }) {
   return (
@@ -35,6 +35,7 @@ const VIEWS: { game: LeaderGame; label: string }[] = [
   { game: 'blackjack', label: 'Blackjack' },
   { game: 'holdem', label: "Hold'em" },
   { game: 'baccarat', label: 'Baccarat' },
+  { game: 'slots', label: 'Slots' },
   { game: 'roulette', label: 'Roulette' },
   { game: 'craps', label: 'Craps' },
   { game: 'shoveltoss', label: 'Shoveltoss' },

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { useState } from 'preact/hooks';
 import { Lobby } from './Lobby.tsx';
-import { sampleListings, sampleProfile } from './samples.ts';
+import { sampleListings, sampleObjectives, sampleProfile } from './samples.ts';
 
 /**
  * The way in: the entrance with a door per game (and the leaderboard's), each game's room with its
@@ -32,14 +32,18 @@ const meta: Meta<Args> = {
   title: 'Pages/Lobby',
   parameters: {
     layout: 'fullscreen',
-    // The open tables, and your profile (none on a first visit).
-    api: (args: Args) => ({ '/api/tables': args.tables === 'some' ? sampleListings : [], '/api/profile': args.returning ? sampleProfile() : null }),
+    // The open tables, today's objectives, and your profile (none on a first visit).
+    api: (args: Args) => ({
+      '/api/tables': args.tables === 'some' ? sampleListings : [],
+      '/api/objectives': sampleObjectives(args.returning ? 1 : 0),
+      '/api/profile': args.returning ? sampleProfile() : null,
+    }),
     // Greeted already, so the welcome stays shut (Pages/Welcome shows it).
     storage: { 'holecard.welcomed.1': '1' },
   },
   args: { path: '/', tables: 'some', returning: true, error: '' },
   argTypes: {
-    path: { control: 'inline-radio', options: ['/', '/blackjack', '/poker', '/roulette', '/craps'] },
+    path: { control: 'inline-radio', options: ['/', '/slots', '/shoveltoss', '/blackjack', '/poker', '/baccarat', '/roulette', '/craps'] },
     tables: { control: 'inline-radio', options: ['some', 'none'] },
     returning: { control: 'boolean', description: 'Someone with a bankroll and a name, or a first visit' },
   },
@@ -52,8 +56,11 @@ type Story = StoryObj<Args>;
 export const Entrance: Story = {};
 export const EntranceOnAPhone: Story = { globals: { viewport: { value: 'phone', isRotated: false } } };
 export const RoomOnAPhone: Story = { args: { path: '/poker' }, globals: { viewport: { value: 'phone', isRotated: false } } };
+export const SlotsRoom: Story = { args: { path: '/slots' } };
+export const ShoveltossRoom: Story = { args: { path: '/shoveltoss' } };
 export const BlackjackRoom: Story = { args: { path: '/blackjack' } };
 export const PokerRoom: Story = { args: { path: '/poker' } };
+export const BaccaratRoom: Story = { args: { path: '/baccarat' } };
 export const RouletteRoom: Story = { args: { path: '/roulette' } };
 export const CrapsRoom: Story = { args: { path: '/craps' } };
 export const NoOpenTables: Story = { args: { path: '/blackjack', tables: 'none' } };

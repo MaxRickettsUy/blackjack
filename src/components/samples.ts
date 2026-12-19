@@ -1,3 +1,4 @@
+import type { ObjectivesView } from '../../shared/objectives.ts';
 import type { BlackjackView, Card, HandView, Leaderboard, LeaderGame, LeaderRow, PlayerView, Profile, Rank, Suit, TableListing } from '../../shared/types.ts';
 
 /**
@@ -218,9 +219,24 @@ export function sampleLeaderboard(game: LeaderGame = 'all', youRank = 2): Leader
   return { game, top, you: top[youRank - 1] ?? null, yourHands: 212, minHands: 20 };
 }
 
+export function sampleObjectives(done = 1): ObjectivesView {
+  return {
+    day: '2026-12-18',
+    objectives: [
+      { id: 'bj-hands', tier: 'easy', game: 'blackjack', label: 'Play 20 hands of blackjack', target: 20, progress: done >= 1 ? 20 : 12, done: done >= 1, reward: 25 },
+      { id: 'sl-ahead', tier: 'medium', game: 'slots', label: 'Come out ahead on 5 spins at slots', target: 5, progress: done >= 2 ? 5 : 3, done: done >= 2, reward: 100 },
+      { id: 'rl-straight', tier: 'hard', game: 'roulette', label: 'Hit a single number at roulette', target: 1, progress: done >= 3 ? 1 : 0, done: done >= 3, reward: 250 },
+    ],
+  };
+}
+
 export const sampleListings: TableListing[] = [
+  { game: 'slots', code: 'SLOP', people: [{ name: 'Edie', emoji: '🎲' }], npcs: 0, open: 5, playing: false, private: false, theme: null },
+  { game: 'shoveltoss', code: 'DIRT', people: [{ name: 'Rosa', emoji: null }], npcs: 2, open: 3, playing: true, private: false, theme: null },
   { game: 'blackjack', code: 'MEOW', people: [{ name: 'Jules', emoji: '🌵' }], npcs: 2, open: 3, playing: true, private: false, theme: 'cat' },
   { game: 'blackjack', code: 'RKTQ', people: [], npcs: 0, open: 5, playing: false, private: false, theme: null },
   { game: 'holdem', code: 'PKRX', people: [{ name: 'Bea', emoji: null }, { name: 'Ike', emoji: '🐙' }], npcs: 2, open: 2, playing: true, private: false, theme: null, stakes: '$1/$2' },
+  { game: 'baccarat', code: 'PUNT', people: [{ name: 'Priya', emoji: null }], npcs: 3, open: 2, playing: true, private: false, theme: null },
   { game: 'roulette', code: 'SPIN', people: [], npcs: 3, open: 6, playing: false, private: false, theme: null },
+  { game: 'craps', code: 'DICE', people: [{ name: 'Otis', emoji: '🎩' }], npcs: 2, open: 3, playing: true, private: false, theme: null },
 ];

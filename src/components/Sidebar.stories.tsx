@@ -1,18 +1,25 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { useState } from 'preact/hooks';
-import type { ChatMessage, TableView } from '../../shared/types.ts';
+import type { ChatMessage, GameKind, TableView } from '../../shared/types.ts';
+import { money } from '../format.ts';
+import { BaccaratBank } from '../games/baccarat.tsx';
 import { BlackjackBank, BlackjackStackSetting } from '../games/blackjack.tsx';
-import { HoldemBank, HoldemSeatSettings } from '../games/holdem.tsx';
 import { CrapsBank, CrapsSeatSettings } from '../games/craps.tsx';
+import { HoldemBank, HoldemSeatSettings } from '../games/holdem.tsx';
 import { RouletteBank } from '../games/roulette.tsx';
-import { sampleTable as sampleHoldem } from './holdem/samples.ts';
+import { ShoveltossBank } from '../games/shoveltoss.tsx';
+import { sampleBaccarat } from './baccarat/Baccarat.stories.tsx';
 import { sampleCraps } from './craps/samples.ts';
-import { sampleRoulette } from './roulette/samples.ts';
-import { sampleRound } from './samples.ts';
 import { GlobalChat } from './GlobalChat.tsx';
+import { sampleTable as sampleHoldem } from './holdem/samples.ts';
+import { sampleRoulette } from './roulette/samples.ts';
+import { sampleObjectives, sampleRound } from './samples.ts';
+import { sampleShoveltoss } from './shoveltoss/Shoveltoss.stories.tsx';
 import { type MenuTab, Sidebar } from './Sidebar.tsx';
+import { sampleSlots } from './slots/Slots.stories.tsx';
+import { TopbarBank } from './TopbarBank.tsx';
 
-type Game = 'blackjack' | 'holdem' | 'roulette' | 'craps';
+type Game = GameKind;
 
 /** Each game's table as the menu and top bar see it, with its own parts in the menu's slots (as src/main.tsx does). */
 function parts(game: Game) {
@@ -31,6 +38,30 @@ function parts(game: Game) {
     const me = table.players.find((p) => p.id === 'me')!;
     return { table: table as TableView, bank: <CrapsBank me={me} net={table.nets[me.id]} />, top: <CrapsSeatSettings me={me} send={() => {}} /> };
   }
+  if (game === 'baccarat') {
+    const table = sampleBaccarat('result', 4);
+    const me = table.players.find((p) => p.id === 'me')!;
+    return { table: table as TableView, bank: <BaccaratBank me={me} net={table.nets[me.id]} />, top: null };
+  }
+  if (game === 'shoveltoss') {
+    const table = sampleShoveltoss('landed', 4);
+    const me = table.players.find((p) => p.id === 'me')!;
+    return { table: table as TableView, bank: <ShoveltossBank me={me} net={table.nets[me.id]} />, top: null };
+  }
+  if (game === 'slots') {
+    const table = sampleSlots();
+    const me = table.players.find((p) => p.id === 'me')!;
+    return {
+      table: table as TableView,
+      bank: (
+        <TopbarBank net={table.nets[me.id]}>
+          <span class="topbar-label">Bankroll</span>
+          <span class="topbar-value">{money(me.bank)}</span>
+        </TopbarBank>
+      ),
+      top: null,
+    };
+  }
   const table = sampleRoulette('landed', 5);
   const me = table.players.find((p) => p.id === 'me')!;
   return { table: table as TableView, bank: <RouletteBank me={me} net={table.nets[me.id]} />, top: null };
@@ -42,9 +73,9 @@ function parts(game: Game) {
  */
 const meta: Meta<{ game: Game }> = {
   title: 'Shared/Table menu',
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', api: { '/api/objectives': sampleObjectives(1) } },
   args: { game: 'blackjack' },
-  argTypes: { game: { control: 'inline-radio', options: ['blackjack', 'holdem', 'roulette', 'craps'] } },
+  argTypes: { game: { control: 'inline-radio', options: ['slots', 'shoveltoss', 'blackjack', 'holdem', 'baccarat', 'roulette', 'craps'] } },
 };
 export default meta;
 type Story = StoryObj<{ game: Game }>;

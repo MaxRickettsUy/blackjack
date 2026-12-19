@@ -35,6 +35,25 @@
 .vault-art button:hover { background: #ffffff14; }
 .vault-art button[aria-pressed=true] { background: var(--light); color: #0a1717; }
 .vault-art header button { justify-self: end; }
+.vault-art nav { display: flex; gap: 24px; align-items: center; }
+.vault-art nav a {
+  color: var(--dim);
+  text-decoration: none;
+  padding: 11px 0;
+  border-bottom: 1px solid transparent;
+  font-size: 14px;
+}
+.vault-art nav a:hover { color: var(--light); }
+.vault-art nav a[aria-current] { color: var(--brass-hi); border-color: currentColor; }
+.va-details select {
+  font: 500 15px var(--sans);
+  color: var(--light);
+  background: #10231f;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  cursor: pointer;
+}
 .va-spread {
   flex: 1;
   width: min(1240px,100%);
@@ -73,8 +92,8 @@
 .va-tools button { min-height: 46px; flex: 1; padding: 0 6px; }
 @media (max-width: 820px) {
   .vault-art { background: radial-gradient(ellipse 86% 48% at 50% 26%, #21413c, transparent), #060f0e; }
-  .vault-art header { height: 64px; grid-template-columns: auto auto; }
-  .vault-art header .va-label { display: none; }
+  .vault-art header { height: 102px; grid-template: 58px 44px / auto auto; }
+  .vault-art nav { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
   .vault-art .wordmark.small { font-size: 22px; }
   .vault-art header button { font-size: 13px; min-height: 36px; }
   .va-spread { grid-template-columns: 100%; gap: 28px; padding: 20px 0 32px; max-width: 500px; }

@@ -50,7 +50,7 @@ export function SlotsRules({ onClose }: { onClose: () => void }) {
           <section>
             <h3>Progressive Jackpot</h3>
             <p>Starts at {money(JACKPOT_SEED)} and grows by {JACKPOT_CONTRIB_CENTS}% of every paid spin across the casino. Any paid spin can win it, with higher bets giving proportionally better odds (1 in {JACKPOT_ODDS.toLocaleString()} per dollar bet), paid on top of the {MAX_WIN.toLocaleString()}× cap.</p>
-            <p>Maximum reel payout is {MAX_WIN.toLocaleString()}× your bet across the entire round, including free spins. Estimated long-run return is about 96% before the progressive jackpot.</p>
+            <p>Maximum reel payout is {MAX_WIN.toLocaleString()}× your bet across the entire round, including free spins. Estimated long-run return is about 93% including the progressive jackpot (about 90.5% on the reels plus 2.5% from the jackpot).</p>
           </section>
         </div>
       </div>

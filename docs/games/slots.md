@@ -22,7 +22,7 @@ Three domes on a paid spin trigger **Feeding Frenzy**, with ten free spins start
 
 The server resolves every board of a spin and credits it in one operation. The wallet tracks pending free spins and the counts of paid and free spins. Their sum is the next request serial. Stale requests and free requests without a bonus cannot debit a stake. The leaderboard counts paid rounds only. A table save includes the last result for reconnecting viewers.
 
-On each opening board, each cell independently has a 14% chance of each food and 1% each for wild and double. Refills draw only food. Run `node test/slots-simulation.ts` with Node 24 to replay the seeded simulation of ten million $1 rounds including all bonuses. The observed return was 96.42% with a standard error of 0.14 percentage points. About 2.18% of rounds triggered a bonus, including 0.29% that triggered the buffet. These are estimates.
+On each opening board, each cell independently has a 0.95% chance of wild, a 0.95% chance of double, and about 14.01% of each food. Refills draw only food. Run `node test/slots-simulation.ts` with Node 24 to replay the seeded simulation of $1 rounds including all bonuses. Over two million rounds, the observed reel return was 90.39% (±0.31 percentage points) plus 2.50% from the progressive jackpot (seeded at $500, fed by 2% of paid spins, won at bet / 100,000) for ~92.9% total RTP. About 1.90% of rounds trigger a bonus, including 0.24% that trigger the buffet. These are estimates.
 
 In development, `/slots-preview` runs the same resolver locally with pretend chips. Select Ribs, Feeding Frenzy or Grand Buffet to force the corresponding opening board. These controls are excluded from the production build.
 

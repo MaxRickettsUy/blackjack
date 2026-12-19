@@ -3,8 +3,8 @@ import { COLS, FOODS, FREE_SPINS, MATCH, MAX_MULT, MAX_WIN, PAYS, ROWS, falls, t
 export type Draw = (initial: boolean) => Tile;
 
 export function symbol(n: number, initial: boolean): Tile {
-  if (initial && n < 200) return n < 100 ? 'wild' : 'double';
-  return FOODS[Math.floor((n - (initial ? 200 : 0)) * 7 / (initial ? 9800 : 10000))];
+  if (initial && n < 190) return n < 95 ? 'wild' : 'double';
+  return FOODS[Math.floor((n - (initial ? 190 : 0)) * 7 / (initial ? 9810 : 10000))];
 }
 
 /** Domes appear only on the opening board. A wild counts once for each matching ingredient. */

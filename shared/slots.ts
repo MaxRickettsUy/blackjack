@@ -11,10 +11,10 @@ export const MAX_WIN = 1000;
 export const MAX_MULT = 12;
 export const MATCH = 9;
 export const PAYS: Record<Food, number> = { apple: 1, corn: 1, onion: 1, carrot: 1, cheese: 2, cabbage: 2, ribs: 4 };
-/** Shared progressive jackpot: starts at $500, grows by 2% of every paid spin, won at bet / 60,000. */
+/** Shared progressive jackpot: starts at $500, grows by 2% of every paid spin, won at bet / 100,000 (~2.5% jackpot RTP). */
 export const JACKPOT_SEED = 500;
 export const JACKPOT_CONTRIB_CENTS = 2;
-export const JACKPOT_ODDS = 60_000;
+export const JACKPOT_ODDS = 100_000;
 
 export interface JackpotLast {
   name: string;

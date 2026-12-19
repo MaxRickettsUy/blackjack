@@ -12,9 +12,14 @@ function script(...tiles: Tile[]) {
   return () => tiles.shift() ?? FOODS[i++ % FOODS.length];
 }
 
-test('the opening weights give each dome 1%, then only food refills', () => {
+test('the opening weights give each dome 0.95%, then only food refills', () => {
   const initial = Array.from({ length: 10000 }, (_, i) => symbol(i, true));
-  for (const t of [...FOODS, 'wild', 'double']) assert.equal(initial.filter(x => x === t).length, t === 'wild' || t === 'double' ? 100 : 1400);
+  assert.equal(initial.filter(x => x === 'wild').length, 95);
+  assert.equal(initial.filter(x => x === 'double').length, 95);
+  for (const t of FOODS) {
+    const count = initial.filter(x => x === t).length;
+    assert.ok(count === 1401 || count === 1402, `expected 1401 or 1402 for ${t}, got ${count}`);
+  }
   for (let i = 0; i < 10000; i++) assert.ok(FOODS.includes(symbol(i, false) as typeof FOODS[number]));
 });
 

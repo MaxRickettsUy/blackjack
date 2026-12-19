@@ -651,12 +651,26 @@ if (DEV) {
     let file = path.join(dist, path.normalize(wanted));
     // Inside the build and nowhere else: not even a folder beside it whose name starts the same.
     const inside = file.startsWith(dist + path.sep);
-    if (!inside || !existsSync(file) || statSync(file).isDirectory()) file = path.join(dist, 'index.html');
+    if (!inside || !existsSync(file) || statSync(file).isDirectory()) {
+      // Missing hashed bundles (e.g. a lazy chunk from before a deploy) are 404, not index.html.
+      if (wanted.startsWith('/assets/')) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end('Not found.');
+      }
+      file = path.join(dist, 'index.html');
+    }
     const ext = path.extname(file);
     if (ext === '.html') res.setHeader('content-security-policy', contentPolicy(req));
+    // Never store index.html in browser/proxy caches or BFCache, so a page can't revert to an old
+    // bundle whose hashed assets are still cached locally for a year.
+    const cache = file.includes(`${path.sep}assets${path.sep}`)
+      ? 'public, max-age=31536000, immutable'
+      : ext === '.html'
+        ? 'no-store'
+        : 'no-cache';
     res.writeHead(200, {
       'content-type': types[ext] ?? 'application/octet-stream',
-      'cache-control': file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'cache-control': cache,
     });
     createReadStream(file)
       .on('error', (e) => failed(res, e))

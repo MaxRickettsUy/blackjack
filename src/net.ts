@@ -165,6 +165,7 @@ function timeZone(): string | undefined {
 }
 
 /** Goes up each time one of your objectives is done, so the lists showing them fetch again. */
+let lastObjectives: ObjectivesView | null = null;
 let objectivesStamp = 0;
 const objectivesWatchers = new Set<() => void>();
 function objectivesChanged() {
@@ -174,10 +175,11 @@ function objectivesChanged() {
 
 /**
  * Today's daily objectives and how far you've got (GET /api/objectives): null until they're
- * known. Fetched again when one is done, and each minute, so a new day shows without a reload.
+ * known, then kept across page transitions while refreshing in the background. Retries with
+ * backoff if a fetch fails, and refreshes when one is done or each minute for a new day.
  */
 export function useObjectives(): ObjectivesView | null {
-  const [view, setView] = useState<ObjectivesView | null>(null);
+  const [view, setView] = useState<ObjectivesView | null>(lastObjectives);
   const [stamp, setStamp] = useState(objectivesStamp);
   useEffect(() => {
     const f = () => setStamp(objectivesStamp);
@@ -191,13 +193,27 @@ export function useObjectives(): ObjectivesView | null {
   }, []);
   useEffect(() => {
     let gone = false;
+    let retry: number | undefined;
     const zone = timeZone();
-    void fetch('/api/objectives', { headers: { 'x-player-token': token(), ...(zone ? { 'x-time-zone': zone } : {}) } })
-      .then((r) => (r.ok ? (r.json() as Promise<ObjectivesView>) : null))
-      .then((v) => !gone && v && setView(v))
-      .catch(() => {});
+    const load = (wait: number) => {
+      void fetch('/api/objectives', { headers: { 'x-player-token': token(), ...(zone ? { 'x-time-zone': zone } : {}) } })
+        .then((r) => {
+          if (!r.ok) throw new Error(`objectives: ${r.status}`);
+          return r.json() as Promise<ObjectivesView>;
+        })
+        .then((v) => {
+          if (gone) return;
+          lastObjectives = v;
+          setView(v);
+        })
+        .catch(() => {
+          if (!gone) retry = window.setTimeout(() => load(Math.min(wait * 2, 30_000)), wait);
+        });
+    };
+    load(2000);
     return () => {
       gone = true;
+      clearTimeout(retry);
     };
   }, [stamp]);
   return view;
@@ -242,6 +258,7 @@ export async function accountCall<T>(path: string, body?: unknown): Promise<T> {
  * it was last at. The caller reloads the page, which then plays as that account.
  */
 export function adoptAccount(accountToken: string, name: string) {
+  lastObjectives = null;
   store(TOKEN_KEY, accountToken);
   store(NAME_KEY, name);
   forget(TABLE_KEY);
@@ -255,6 +272,7 @@ export function adoptAccount(accountToken: string, name: string) {
  * username again. Only for an account with a password, which can be logged back in to.
  */
 export function logOut() {
+  lastObjectives = null;
   // The introductions too, so a new account here gets the welcome and the secret tables.
   for (const key of [TOKEN_KEY, NAME_KEY, TABLE_KEY, WELCOMED_KEY, SECRETS_KEY]) forget(key);
   store(LOGGED_OUT_KEY, '1');

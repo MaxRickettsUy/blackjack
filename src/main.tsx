@@ -86,7 +86,10 @@ function App({ children }: { children?: ComponentChildren }) {
     else conn.listen();
   }, [account]);
   useEffect(() => {
-    const onPop = () => setPath(location.pathname);
+    const onPop = () => {
+      if (isStale()) return location.reload();
+      setPath(location.pathname);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -157,6 +160,7 @@ function App({ children }: { children?: ComponentChildren }) {
     setSheet(false);
     setTab('games');
     conn.leave(to);
+    if (isStale()) return location.replace(to);
     setPath(to);
     window.scrollTo(0, 0);
   };

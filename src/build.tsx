@@ -26,6 +26,7 @@ const RUNNING: string | null = (() => {
 const AWAY_MS = 60_000;
 /** How often an open, visible page checks anyway. */
 const EVERY_MS = 10 * 60_000;
+const RELOAD_KEY = 'holecard.reloadedBuild';
 
 let stale = false;
 const listeners = new Set<() => void>();
@@ -42,6 +43,17 @@ export function noteBuild(build: string | null | undefined): boolean {
   return stale;
 }
 
+/** Reload onto the new build, at most once per running build in a session so a stuck cache can't loop. */
+function reloadOnce() {
+  try {
+    if (sessionStorage.getItem(RELOAD_KEY) === RUNNING) return;
+    if (RUNNING) sessionStorage.setItem(RELOAD_KEY, RUNNING);
+  } catch {
+    /* storage disabled: reload anyway */
+  }
+  location.reload();
+}
+
 async function check(): Promise<boolean> {
   if (!RUNNING) return false;
   try {
@@ -56,17 +68,28 @@ async function check(): Promise<boolean> {
 /** Starts watching. Called once, as the app starts. */
 export function watchBuild() {
   if (!RUNNING) return;
-  let hiddenAt: number | null = null;
+  let startedHidden = document.hidden;
+  let hiddenAt: number | null = startedHidden ? Date.now() : null;
   const comeBack = async () => {
-    if (await check()) location.reload();
+    if (await check()) reloadOnce();
   };
+  // A page restored from a stale cache checks straight away once visible.
+  if (!startedHidden) void comeBack();
   // Restored by Back (or Forward) exactly as it was left: the code too.
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) void comeBack();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt !== null && Date.now() - hiddenAt >= AWAY_MS) void comeBack();
+    if (document.hidden) {
+      hiddenAt = Date.now();
+    } else if (startedHidden) {
+      startedHidden = false;
+      hiddenAt = null;
+      void comeBack();
+    } else if (hiddenAt !== null && Date.now() - hiddenAt >= AWAY_MS) {
+      hiddenAt = null;
+      void comeBack();
+    }
   });
   setInterval(() => {
     if (!document.hidden) void check();

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { OBJECTIVES, OBJECTIVE_GAMES, REWARDS, objectivesOn } from '../shared/objectives.ts';
-import { FOODS, FREE_SPINS, type Tile } from '../shared/slots.ts';
+import { FOODS, FREE_SPINS, JACKPOT_ODDS, type Tile } from '../shared/slots.ts';
 import { noteObjectives, objectivesView, walletDay, whenObjectiveDone } from '../server/objectives.ts';
+import { Jackpot } from '../server/slots/jackpot.ts';
 import { SlotsRoom } from '../server/slots/room.ts';
 import { Wallets, profitOf } from '../server/wallets.ts';
 
@@ -135,7 +136,7 @@ describe('counting and paying', () => {
         const wallets = new Wallets(() => false, 500);
         const token = `tok-${id}-000001`;
         wallets.get(token).tz = 'UTC';
-        const room = new SlotsRoom('SLOT', () => {}, wallets, null, draw);
+        const room = new SlotsRoom('SLOT', () => {}, wallets, null, draw, new Jackpot(undefined, () => JACKPOT_ODDS));
         room.join(token, 'Ana', 'UTC');
         play(room, token, wallets);
         return { wallet: wallets.get(token), index };

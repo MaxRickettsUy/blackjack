@@ -21,7 +21,7 @@ export function SlotsPlay({ table, conn }: { table: SlotsView; conn: Connection 
     conn.send({ t: 'slots', bet, free: !!me.bonus, serial: me.serial });
   };
   return (
-    <Machine key={player.id} player={player} play={player === me ? play : undefined}
+    <Machine key={player.id} player={player} jackpot={table.jackpot} play={player === me ? play : undefined}
       pending={pending || conn.status !== 'open'}
       tools={<><ChatButton onSay={react} /><ReactButton onReact={react} /></>}>
       {table.players.length > 1 && (

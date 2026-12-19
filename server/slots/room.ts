@@ -3,6 +3,7 @@ import { BETS, type SlotsView, type Spin } from '../../shared/slots.ts';
 import { noteObjectives } from '../objectives.ts';
 import { GameError, Table, type Seat } from '../table.ts';
 import type { Wallets } from '../wallets.ts';
+import { Jackpot } from './jackpot.ts';
 import { spin, symbol, type Draw } from './spin.ts';
 
 interface Machine extends Seat {
@@ -26,7 +27,8 @@ export class SlotsRoom extends Table<Machine, never> {
   readonly game = 'slots';
 
   constructor(code: string, private readonly onChange: (room: SlotsRoom) => void, wallets: Wallets,
-    look: string | null = null, private readonly draw: Draw = initial => symbol(randomInt(10000), initial)) {
+    look: string | null = null, private readonly draw: Draw = initial => symbol(randomInt(10000), initial),
+    private readonly jackpot: Jackpot = new Jackpot()) {
     super(code, wallets, { seats, npcs: false, npcBankroll: 0 }, look);
   }
 
@@ -49,6 +51,12 @@ export class SlotsRoom extends Table<Machine, never> {
     const cost = free ? 0 : bet;
     if (w.bankroll < cost) throw new GameError('You don’t have enough for that bet.');
     const result = spin(bet, w.slotBonus ?? null, this.draw);
+    const wonJackpot = free ? 0 : this.jackpot.spin(bet, p.name);
+    if (wonJackpot) {
+      result.jackpot = wonJackpot;
+      result.paid += wonJackpot;
+      result.total += wonJackpot;
+    }
     p.last = result;
     p.lastSerial = serial + 1;
     w.slotBonus = result.bonus ?? undefined;
@@ -61,6 +69,7 @@ export class SlotsRoom extends Table<Machine, never> {
       stats.spins++;
       if (result.bonus) stats.bonuses++;
     }
+    if (wonJackpot) stats.biggestWin = Math.max(stats.biggestWin, result.paid - cost);
     if (!result.bonus) {
       if (result.total > bet) stats.won++;
       stats.biggestWin = Math.max(stats.biggestWin, result.total - bet);
@@ -81,6 +90,7 @@ export class SlotsRoom extends Table<Machine, never> {
     return {
       game: this.game, code: this.code, seats, deadline: null, now: Date.now(), waiting: [],
       public: this.isPublic, theme: this.dressedIn, secret: !!this.theme, nets: this.sessionNets(),
+      jackpot: this.jackpot.view(),
       players: this.seatedPlayers().map(p => {
         const stats = p.wallet.games?.slots;
         const serial = (stats?.spins ?? 0) + (stats?.freeSpins ?? 0);
@@ -100,8 +110,8 @@ export class SlotsRoom extends Table<Machine, never> {
     };
   }
 
-  static restore(saved: SlotsSnapshot, onChange: (room: SlotsRoom) => void, wallets: Wallets) {
-    const room = new SlotsRoom(saved.code, onChange, wallets, saved.look);
+  static restore(saved: SlotsSnapshot, onChange: (room: SlotsRoom) => void, wallets: Wallets, jackpot: Jackpot = new Jackpot()) {
+    const room = new SlotsRoom(saved.code, onChange, wallets, saved.look, undefined, jackpot);
     room.isPublic = saved.public && !room.theme;
     for (const p of saved.players) {
       room.players.set(p.token, { ...p, wallet: wallets.get(p.token), sockets: 0, inRound: false,

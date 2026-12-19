@@ -11,6 +11,21 @@ export const MAX_WIN = 1000;
 export const MAX_MULT = 12;
 export const MATCH = 9;
 export const PAYS: Record<Food, number> = { apple: 1, corn: 1, onion: 1, carrot: 1, cheese: 2, cabbage: 2, ribs: 4 };
+/** Shared progressive jackpot: starts at $500, grows by 2% of every paid spin, won at bet / 60,000. */
+export const JACKPOT_SEED = 500;
+export const JACKPOT_CONTRIB_CENTS = 2;
+export const JACKPOT_ODDS = 60_000;
+
+export interface JackpotLast {
+  name: string;
+  amount: number;
+  at: number;
+}
+
+export interface JackpotView {
+  amount: number;
+  last: JackpotLast | null;
+}
 
 export interface Bonus {
   grand: boolean;
@@ -35,6 +50,8 @@ export interface Spin {
   paid: number;
   total: number; // the entire round, including previous free spins
   bonus: Bonus | null;
+  /** Progressive jackpot awarded on this spin (paid on top of the 1,000× reel cap). */
+  jackpot?: number;
 }
 
 export interface SlotStats {
@@ -63,6 +80,7 @@ export interface SlotsView extends TableCommon {
   game: 'slots';
   players: SlotPlayer[];
   seats: number;
+  jackpot: JackpotView;
 }
 
 export function removed(step: Step, tile: Tile) {

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { CircleHelp, Music, Volume2, VolumeX, X } from 'lucide-preact';
-import { BETS, FOODS, FREE_SPINS, MATCH, MAX_WIN, PAYS, type SlotPlayer, type Spin, type Step } from '../../../shared/slots.ts';
+import { CircleHelp, Music, Trophy, Volume2, VolumeX, X } from 'lucide-preact';
+import { BETS, FOODS, FREE_SPINS, JACKPOT_CONTRIB_CENTS, JACKPOT_ODDS, JACKPOT_SEED, MATCH, MAX_WIN, PAYS, type JackpotView, type SlotPlayer, type Spin, type Step } from '../../../shared/slots.ts';
 import { money } from '../../format.ts';
 import { playChip, playPayout, slotRoll, slotTone, useMuted } from '../../sound.ts';
 import { useSlotMusic } from '../../settings.ts';
@@ -29,7 +29,9 @@ function Rules({ close }: { close: () => void }) {
       <p>Golden domes land on the first board only. A wild counts toward every ingredient. Each 2× doubles that board’s payout. Domes clear with a match.</p>
       <h3>Feeding Frenzy</h3>
       <p>Three domes on a paid spin give {FREE_SPINS} free spins at your bet. Your multiplier starts at 1× and carries over. Four or more unlock Le Grand Buffet starting at 5×. Free spins can’t retrigger.</p>
-      <p>Maximum payout is {MAX_WIN.toLocaleString()}× your bet across the entire round, including free spins. Estimated long-run return is about 96%.</p>
+      <h3>Progressive Jackpot</h3>
+      <p>Starts at {money(JACKPOT_SEED)} and grows by {JACKPOT_CONTRIB_CENTS}% of every paid spin across the casino. Any paid spin can win it, with higher bets giving proportionally better odds (1 in {JACKPOT_ODDS.toLocaleString()} per dollar bet), paid on top of the {MAX_WIN.toLocaleString()}× cap.</p>
+      <p>Maximum reel payout is {MAX_WIN.toLocaleString()}× your bet across the entire round, including free spins. Estimated long-run return is about 96% before the progressive jackpot.</p>
     </dialog>
   );
 }
@@ -37,13 +39,14 @@ function Rules({ close }: { close: () => void }) {
 type Frame = { phase: Phase; step: Step; previous?: Step; ms: number; feast: boolean };
 interface Props {
   player: SlotPlayer;
+  jackpot?: JackpotView;
   play?: (bet: number) => void;
   pending?: boolean;
   tools?: preact.ComponentChildren;
   children?: preact.ComponentChildren;
 }
 
-export function Machine({ player, play, pending, tools, children }: Props) {
+export function Machine({ player, jackpot, play, pending, tools, children }: Props) {
   const { bank, last, bonus, serial } = player;
   const [stake, setStake] = useState(bonus?.bet ?? last?.bet ?? 5);
   const [rules, setRules] = useState(false);
@@ -149,17 +152,21 @@ export function Machine({ player, play, pending, tools, children }: Props) {
       draw(finalStep(result), 'idle', 0, undefined, !!bonus);
       const end = free && !bonus;
       const big = tier((end ? total : paid) / result.bet);
-      const message = bonus && !free ? title(grand) : cheers[big] || (end ? 'Feast complete' : '');
+      const message = result.jackpot ? 'JACKPOT!' : bonus && !free ? title(grand) : cheers[big] || (end ? 'Feast complete' : '');
       if (message) {
         setBanner(message);
-        if (!free && bonus) {
+        if (result.jackpot) {
+          playPayout(true, 0);
+          dinnerBell();
+          flourish(4);
+        } else if (!free && bonus) {
           dinnerBell();
           if (grand) flourish(4);
         } else if (big) {
           playPayout(true, 0);
           flourish(big);
         }
-        timer = window.setTimeout(() => setBanner(''), reduced ? 1400 : 2800);
+        timer = window.setTimeout(() => setBanner(''), result.jackpot ? (reduced ? 1800 : 4500) : (reduced ? 1400 : 2800));
       }
       if (!bonus || !free) setRunning(false);
     }
@@ -229,6 +236,10 @@ export function Machine({ player, play, pending, tools, children }: Props) {
     : last ? 'Last round  ' + money(last.total - last.bet, { sign: true }) : 'Match 9 anywhere · 3 domes for free spins';
   const royal = night && (last?.grand ?? bonus?.grand);
   const backdrop = ribs ? SHOCK : night ? FEAST : SCENE;
+  const jackpotHit = banner === 'JACKPOT!' && !!last?.jackpot;
+  // Don't spoil a jackpot win by resetting the marquee before the reels settle.
+  const shownPot = active && last?.jackpot ? last.jackpot : jackpot?.amount;
+  const shownLast = active && last?.jackpot ? null : jackpot?.last ?? null;
   return (
     <section class="sl-room" data-spinning={active && !!play || undefined} aria-label="Le Shoppe De Sloppe">
       <div class="sl-tools">
@@ -237,6 +248,14 @@ export function Machine({ player, play, pending, tools, children }: Props) {
         <button onClick={mute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeX size={19}/> : <Volume2 size={19}/>}</button>
         {tools}
       </div>
+      {shownPot !== undefined && (
+        <div class={'sl-jackpot' + (jackpotHit ? ' hit' : '')} title={shownLast ? `Last won by ${shownLast.name} (${money(shownLast.amount)})` : 'Shared across every slots lounge'}>
+          <Trophy size={15} aria-hidden="true" />
+          <span class="sl-jackpot-label">Jackpot</span>
+          <strong class="sl-jackpot-amount">{money(shownPot)}</strong>
+          {shownLast && <span class="sl-jackpot-last">Last: {shownLast.name} ({money(shownLast.amount)})</span>}
+        </div>
+      )}
       <div class="sl-fit">
         <div class={'sl-cabinet' + (royal ? ' sl-royal' : '')} style={{
           '--scene': 'url(' + backdrop + ')',
@@ -270,12 +289,12 @@ export function Machine({ player, play, pending, tools, children }: Props) {
               {active ? '»' : bonus ? count : ''}
             </button>
           </div>
-          {banner && <button class={'sl-banner' + (banner === 'Feast complete' ? ' sl-summary' : '')} onClick={() => setBanner('')}>
+          {banner && <button class={'sl-banner' + (banner === 'Feast complete' ? ' sl-summary' : '') + (jackpotHit ? ' sl-jackpot-banner' : '')} onClick={() => setBanner('')}>
             {Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--i': i, left: (i * 47 % 100) + '%' }}/>)}
-            {win >= bet * 40 && <div class="sl-splats" aria-hidden="true">{Array.from({ length: 9 }, (_,i) =>
+            {(jackpotHit || win >= bet * 40) && <div class="sl-splats" aria-hidden="true">{Array.from({ length: 9 }, (_,i) =>
               <b key={i} style={{left: (i * 37 % 98) + '%', top: (i * 61 % 100) + '%', animationDelay: (i * 0.086) + 's'}} />)}</div>}
             <strong>{banner}</strong>
-            <span>{bonus && !last?.free ? '10 free spins · ' + bonus.mult + '×' : money(win)}</span>
+            <span>{jackpotHit && last?.jackpot ? (bonus && !last.free ? `${money(last.jackpot)} · ${FREE_SPINS} free spins` : money(last.jackpot)) : bonus && !last?.free ? '10 free spins · ' + bonus.mult + '×' : money(win)}</span>
           </button>}
         </div>
       </div>

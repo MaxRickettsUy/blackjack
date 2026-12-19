@@ -37,6 +37,54 @@
 .sl-tools .chat-pop { right:-43px; }
 .sl-room .reactions { left:50%; top:68%; }
 .sl-friends button[aria-pressed=true],.sl-room .sl-info button { background:#ffdc90; color:#351608; }
+.sl-jackpot {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:4px 14px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#3d1709,#1f0b05);
+  border:1px solid #d4a044;
+  box-shadow:0 0 18px -4px rgb(255 186 38 / 0.45), inset 0 1px 0 rgb(255 236 170 / 0.3);
+  color:#ffe394;
+  font-size:14px;
+  line-height:1.2;
+}
+.sl-jackpot svg { color:#ffca42; flex:none; }
+.sl-jackpot-label {
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:#e6bc6a;
+}
+.sl-jackpot-amount {
+  font-family:var(--serif);
+  font-size:18px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  color:#fff4c2;
+  text-shadow:0 0 10px rgb(255 186 38 / 0.5);
+}
+.sl-jackpot-last {
+  padding-left:8px;
+  border-left:1px solid rgb(212 160 68 / 0.35);
+  font-size:12px;
+  color:#d9b87c;
+  white-space:nowrap;
+}
+.sl-jackpot.hit {
+  border-color:#fff2a6;
+  box-shadow:0 0 26px rgb(255 204 64 / 0.85), inset 0 0 12px rgb(255 224 128 / 0.4);
+}
+.sl-jackpot-banner {
+  background:radial-gradient(ellipse,#6b1e00ee 18%,#2c0a04cc 55%, transparent);
+  color:#fff8c8;
+  text-shadow:0 .45cqw #701200, 0 0 2.2cqw #ffbe26;
+}
+@media (max-width: 520px) {
+  .sl-jackpot-last { display:none; }
+}
 .sl-info { min-height:32px; font-size:clamp(13px,2vw,16px); font-weight:600; }
 .sl-fit {
   flex:1;

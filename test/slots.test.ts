@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FOODS, MAX_WIN, type Tile } from '../shared/slots.ts';
+import { FOODS, JACKPOT_ODDS, JACKPOT_SEED, MAX_WIN, type Tile } from '../shared/slots.ts';
+import { Jackpot } from '../server/slots/jackpot.ts';
 import { SlotsRoom } from '../server/slots/room.ts';
 import { spin, symbol } from '../server/slots/spin.ts';
 import { openTable, restoreTable, saveTable } from '../server/games.ts';
@@ -62,7 +63,7 @@ test('Grand Buffet carries the multiplier through misses, without retriggering, 
 
 test('duplicate, stale, unaffordable, invalid and unseated moves cannot spend chips', () => {
   const wallets = new Wallets(() => false, 5);
-  const room = new SlotsRoom('PIGS', () => {}, wallets, null, script());
+  const room = new SlotsRoom('PIGS', () => {}, wallets, null, script(), new Jackpot(undefined, () => JACKPOT_ODDS));
   const a = room.join('a','Ana');
   room.connect('a');
   const b = room.join('b','Bea');
@@ -84,7 +85,7 @@ test('duplicate, stale, unaffordable, invalid and unseated moves cannot spend ch
 
 test('a bonus survives a save, another lounge and zero balance, with one paid stake only', () => {
   const wallets = new Wallets(() => false, 5);
-  const room = new SlotsRoom('PIGS', () => {}, wallets, null, script('double','double','double'));
+  const room = new SlotsRoom('PIGS', () => {}, wallets, null, script('double','double','double'), new Jackpot(undefined, () => JACKPOT_ODDS));
   room.join('a','Ana');
   room.connect('a');
   room.play('a',5,0,false);
@@ -98,7 +99,7 @@ test('a bonus survives a save, another lounge and zero balance, with one paid st
   assert.deepEqual(restored.view().players[0].bonus, w.slotBonus);
   assert.equal(restored.view().players[0].last?.bonus?.left, 10);
   assert.ok(openTable('slots', 'SLOP', () => {}, loaded) instanceof SlotsRoom);
-  const other = new SlotsRoom('PORK', () => {}, loaded, null, script());
+  const other = new SlotsRoom('PORK', () => {}, loaded, null, script(), new Jackpot(undefined, () => JACKPOT_ODDS));
   other.join('a','Ana');
   other.connect('a');
   assert.throws(() => other.play('a',1,1,true));
@@ -108,4 +109,51 @@ test('a bonus survives a save, another lounge and zero balance, with one paid st
   assert.equal(w.slotBonus, undefined);
   assert.deepEqual(w.games?.slots, { spins: 1, freeSpins: 10, won: 0, bonuses: 1, net: -5, biggestWin: 0 });
   assert.throws(() => other.play('a',5,11,true));
+});
+
+test('progressive jackpot grows across lounges, pays on top of reels/bonuses, reseeds and restores', () => {
+  let nextRoll = JACKPOT_ODDS;
+  const jackpot = new Jackpot(undefined, () => nextRoll);
+  const wallets = new Wallets(() => false, 500);
+  const loungeA = new SlotsRoom('PIGA', () => {}, wallets, null, script(), jackpot);
+  const loungeB = new SlotsRoom('PIGB', () => {}, wallets, null, script(...Array(9).fill('ribs')), jackpot);
+  loungeA.join('a', 'Ana');
+  loungeB.join('b', 'Bea');
+
+  assert.equal(loungeA.view().jackpot.amount, JACKPOT_SEED);
+  // $50 paid spin adds 2% ($1) and is visible in every lounge.
+  loungeA.play('a', 50, 0, false);
+  assert.equal(loungeA.view().jackpot.amount, JACKPOT_SEED + 1);
+  assert.equal(loungeB.view().jackpot.amount, JACKPOT_SEED + 1);
+
+  // Roll proportional to bet: roll=49 wins on $50 bet (and also collects the $200 ribs win).
+  nextRoll = 49;
+  loungeB.play('b', 50, 0, false);
+  const bLast = loungeB.view().players[0].last!;
+  assert.equal(bLast.jackpot, JACKPOT_SEED + 2);
+  assert.equal(bLast.paid, 200 + JACKPOT_SEED + 2);
+  assert.equal(wallets.get('b').bankroll, 500 - 50 + 200 + JACKPOT_SEED + 2);
+  assert.equal(wallets.get('b').games?.slots?.biggestWin, 200 + JACKPOT_SEED + 2 - 50);
+  assert.equal(jackpot.amount, JACKPOT_SEED);
+  assert.equal(loungeA.view().jackpot.last?.name, 'Bea');
+  assert.equal(loungeA.view().jackpot.last?.amount, JACKPOT_SEED + 2);
+
+  // Snapshot and restore keep both cents and last winner; corrupt values fall back to seed.
+  const restored = new Jackpot(JSON.parse(JSON.stringify(jackpot.snapshot())), () => JACKPOT_ODDS);
+  assert.deepEqual(restored.view(), jackpot.view());
+  assert.equal(new Jackpot({ cents: 10 }).amount, JACKPOT_SEED);
+
+  // Winning jackpot on the same $1 spin that triggers a bonus never breaks subsequent free spins.
+  const combo = new SlotsRoom('PIGC', () => {}, wallets, null, script('double', 'double', 'double'), jackpot);
+  combo.join('c', 'Cal');
+  nextRoll = 0;
+  combo.play('c', 1, 0, false);
+  assert.equal(combo.view().players[0].last?.jackpot, JACKPOT_SEED);
+  assert.equal(combo.view().players[0].bonus?.left, 10);
+  // Free spins neither feed nor win the jackpot, and reel wins still pay normally.
+  nextRoll = 0;
+  const before = jackpot.snapshot().cents;
+  combo.play('c', 1, 1, true);
+  assert.equal(combo.view().players[0].last?.jackpot, undefined);
+  assert.equal(jackpot.snapshot().cents, before);
 });

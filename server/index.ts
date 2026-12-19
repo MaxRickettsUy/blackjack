@@ -21,6 +21,7 @@ import type { CrapsRoom } from './craps/room.ts';
 import type { RouletteRoom } from './roulette/room.ts';
 import type { ShoveltossRoom } from './shoveltoss/room.ts';
 import type { BaccaratRoom } from './baccarat/room.ts';
+import { Jackpot, type JackpotSnapshot } from './slots/jackpot.ts';
 import { GameError, NO_TIMERS, Room, isGameError, newCode } from './room.ts';
 import { GlobalChat } from './chat.ts';
 import { type Wallet, Wallets, creditBuyback, findSecretTable, publicId } from './wallets.ts';
@@ -92,6 +93,8 @@ const POKER_MOVES = ['fold', 'check', 'call', 'bet', 'raise', 'allin'];
 const buybacks = new Buybacks();
 /** Weekly games (server/weekly.ts): the same games as buybacks, kept apart so one can't stand in for the other. */
 const weeklies = new Buybacks();
+/** Casino-wide progressive jackpot shared by every slots lounge. */
+const jackpot = new Jackpot();
 const wallets = new Wallets((token) => [...rooms.values()].some((r) => r.players.has(token)));
 
 /**
@@ -123,7 +126,7 @@ function openPermanentTables() {
       console.warn(`Permanent table ${code} was ${GAME_NAMES[existing.game].toLowerCase()}; opening it as ${GAME_NAMES[game].toLowerCase()}`);
       existing.destroy();
     }
-    rooms.set(code, openTable(game, code, broadcast, wallets));
+    rooms.set(code, openTable(game, code, broadcast, wallets, undefined, undefined, jackpot));
   }
   const list = [...PERMANENT].map(([code, game]) => (game === 'blackjack' ? code : `${code} (${GAME_NAMES[game]})`));
   console.log(`Permanent tables: ${list.join(', ')}`);
@@ -138,6 +141,8 @@ interface SaveFile {
   version: 2 | 3;
   wallets: Wallet[];
   rooms: TableSnapshot[];
+  /** Shared slots progressive jackpot state. */
+  jackpot?: JackpotSnapshot;
   /** The RESET_SAVE this save was made after, if any. */
   reset?: string;
 }
@@ -170,8 +175,9 @@ whenObjectiveDone((token, { objective, reward }) => {
 function broadcast(room: AnyTable) {
   sendState(room);
   // A wallet is shared between tables, so anyone also seated elsewhere shows the new balance there too.
+  // Slots lounges also share the progressive jackpot, so every open slots lounge sees the pot update.
   for (const other of rooms.values()) {
-    if (other !== room && [...room.players.keys()].some((t) => other.players.has(t))) sendState(other);
+    if (other !== room && ((room.game === 'slots' && other.game === 'slots') || [...room.players.keys()].some((t) => other.players.has(t)))) sendState(other);
   }
   scheduleSave();
 }
@@ -188,7 +194,7 @@ let saveFailed = false;
 function save() {
   saveTimer = null;
   try {
-    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map(saveTable), reset: resetDone };
+    const data: SaveFile = { version: 3, wallets: wallets.snapshot(staked), rooms: [...rooms.values()].map(saveTable), jackpot: jackpot.snapshot(), reset: resetDone };
     // Never half-written, and backed up hourly and daily (server/savefile.ts).
     writeSave(DATA_FILE, JSON.stringify(data));
     backUp(DATA_FILE);
@@ -232,6 +238,7 @@ function load() {
       }
       if (backedUp) {
         resetDone = RESET_SAVE;
+        jackpot.reset();
         const people = Array.isArray(data) ? 0 : data.wallets.length;
         console.log(`Reset the save (RESET_SAVE=${RESET_SAVE}): ${people} wallet(s) and their tables moved to ${backup}; starting fresh`);
         save();
@@ -242,12 +249,13 @@ function load() {
     // Older saves are a bare list of tables, each holding its own bankrolls; Room.restore turns
     // those into wallets.
     const saved = Array.isArray(data) ? { wallets: [], rooms: data } : data;
+    jackpot.restore('jackpot' in saved ? saved.jackpot : undefined);
     for (const w of saved.wallets) wallets.put(w);
     for (const s of saved.rooms) {
       // One table that can't come back is left out (its chips go home below), not everyone.
       let table: ReturnType<typeof restoreTable> = null;
       try {
-        table = restoreTable(s, broadcast, wallets);
+        table = restoreTable(s, broadcast, wallets, jackpot);
       } catch (e) {
         console.error(`Left out saved table ${s.code}: it couldn't be restored:`, e);
         continue;
@@ -894,7 +902,7 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
           if (!newTablesPerMinute.take(ip) || !newTablesPerHour.take(ip))
             return send({ t: 'error', message: "You've opened a lot of tables. Wait a bit before opening another.", fatal: true });
           makeRoomForTable();
-          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets, typeof msg.stakes === 'string' ? msg.stakes : undefined, look);
+          target = openTable(game, newCode((c) => rooms.has(c)), broadcast, wallets, typeof msg.stakes === 'string' ? msg.stakes : undefined, look, jackpot);
           rooms.set(target.code, target);
         }
         let player;
